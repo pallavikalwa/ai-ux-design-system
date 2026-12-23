@@ -2,6 +2,9 @@ export const ITEMS = [
   // ---------- Fresh ----------
   {
     id: 'milk',
+    veg: true,
+    inStock: true,
+    popularity: 95,
     name: 'Fresh Milk',
     brand: 'Milkly',
     price: 34,
@@ -18,6 +21,9 @@ export const ITEMS = [
   },
   {
     id: 'bread',
+    veg: true,
+    inStock: true,
+    popularity: 90,
     name: 'Brown Bread',
     brand: 'Crustly',
     price: 45,
@@ -34,6 +40,9 @@ export const ITEMS = [
   },
   {
     id: 'eggs',
+    veg: true,
+    inStock: true,
+    popularity: 92,
     name: 'Brown Eggs',
     brand: 'Yolkly',
     price: 65,
@@ -50,6 +59,9 @@ export const ITEMS = [
   },
   {
     id: 'paneer',
+    veg: true,
+    inStock: true,
+    popularity: 88,
     name: 'Malai Paneer',
     brand: 'Dairy Craft',
     price: 95,
@@ -66,6 +78,9 @@ export const ITEMS = [
   },
   {
     id: 'tomatoes',
+    veg: true,
+    inStock: true,
+    popularity: 80,
     name: 'Red Tomatoes',
     brand: 'Farmly',
     price: 30,
@@ -82,6 +97,9 @@ export const ITEMS = [
   },
   {
     id: 'onions',
+    veg: true,
+    inStock: true,
+    popularity: 75,
     name: 'Fresh Onions',
     brand: 'Farmly',
     price: 40,
@@ -98,6 +116,9 @@ export const ITEMS = [
   },
   {
     id: 'rice',
+    veg: true,
+    inStock: true,
+    popularity: 85,
     name: 'Basmati Rice',
     brand: 'Grainly',
     price: 140,
@@ -116,6 +137,9 @@ export const ITEMS = [
   // ---------- Snacks ----------
   {
     id: 'coffee',
+    veg: true,
+    inStock: true,
+    popularity: 98,
     name: 'Instant Coffee Jar',
     brand: 'Brewly',
     price: 185,
@@ -132,6 +156,9 @@ export const ITEMS = [
   },
   {
     id: 'chips',
+    veg: true,
+    inStock: true,
+    popularity: 86,
     name: 'Magic Masala Chips',
     brand: 'Crunchly',
     price: 20,
@@ -148,6 +175,9 @@ export const ITEMS = [
   },
   {
     id: 'chocolate',
+    veg: true,
+    inStock: true,
+    popularity: 78,
     name: 'Dark Chocolate Bar',
     brand: 'Cocoa Co.',
     price: 100,
@@ -164,10 +194,13 @@ export const ITEMS = [
   },
   {
     id: 'almonds',
+    veg: true,
+    inStock: true,
+    popularity: 82,
     name: 'Roasted Almonds',
     brand: 'Nutty',
     price: 145,
-    mrp: 175,
+    mrp: 155,
     unit: '200 g',
     rating: 4.8,
     aisle: 'Snacks',
@@ -182,10 +215,13 @@ export const ITEMS = [
   // ---------- Beauty ----------
   {
     id: 'sunscreen',
+    veg: false,
+    inStock: true,
+    popularity: 84,
     name: 'SPF 50 Sunscreen',
     brand: 'Glowly',
     price: 299,
-    mrp: 349,
+    mrp: 315,
     unit: '50 ml',
     rating: 4.6,
     aisle: 'Beauty',
@@ -198,6 +234,9 @@ export const ITEMS = [
   },
   {
     id: 'facewash',
+    veg: false,
+    inStock: true,
+    popularity: 76,
     name: 'Hydrating Face Wash',
     brand: 'Purely',
     price: 179,
@@ -214,6 +253,9 @@ export const ITEMS = [
   },
   {
     id: 'lipbalm',
+    veg: false,
+    inStock: false,
+    popularity: 70,
     name: 'Lip Balm',
     brand: 'Softly',
     price: 95,
@@ -230,6 +272,9 @@ export const ITEMS = [
   },
   {
     id: 'aloe',
+    veg: false,
+    inStock: true,
+    popularity: 72,
     name: 'Aloe Vera Gel',
     brand: 'Farmly',
     price: 120,
@@ -248,6 +293,9 @@ export const ITEMS = [
   // ---------- Electronics ----------
   {
     id: 'charger',
+    veg: false,
+    inStock: true,
+    popularity: 90,
     name: 'USB-C Fast Charger',
     brand: 'Voltiq',
     price: 349,
@@ -264,6 +312,9 @@ export const ITEMS = [
   },
   {
     id: 'earbuds',
+    veg: false,
+    inStock: true,
+    popularity: 94,
     name: 'Wireless Earbuds',
     brand: 'Beatly',
     price: 899,
@@ -280,10 +331,13 @@ export const ITEMS = [
   },
   {
     id: 'batteries',
+    veg: false,
+    inStock: false,
+    popularity: 68,
     name: 'AA Batteries Pack',
     brand: 'Powerly',
     price: 110,
-    mrp: 140,
+    mrp: 118,
     unit: '4 pcs',
     rating: 4.6,
     aisle: 'Electronics',
@@ -296,6 +350,9 @@ export const ITEMS = [
   },
   {
     id: 'cable',
+    veg: false,
+    inStock: true,
+    popularity: 74,
     name: 'Braided Charging Cable',
     brand: 'Voltiq',
     price: 199,
@@ -314,6 +371,9 @@ export const ITEMS = [
   // ---------- Health ----------
   {
     id: 'gummies',
+    veg: true,
+    inStock: true,
+    popularity: 79,
     name: 'Multivitamin Gummies',
     brand: 'Vitaly',
     price: 249,
@@ -330,10 +390,13 @@ export const ITEMS = [
   },
   {
     id: 'electrolyte',
+    veg: true,
+    inStock: true,
+    popularity: 73,
     name: 'Electrolyte Drink',
     brand: 'Hydraly',
     price: 45,
-    mrp: 55,
+    mrp: 49,
     unit: '500 ml',
     rating: 4.7,
     aisle: 'Health',
@@ -346,10 +409,13 @@ export const ITEMS = [
   },
   {
     id: 'proteinbar',
+    veg: true,
+    inStock: true,
+    popularity: 77,
     name: 'Protein Bar',
     brand: 'Fitly',
     price: 75,
-    mrp: 90,
+    mrp: 80,
     unit: '60 g',
     rating: 4.5,
     aisle: 'Health',
@@ -362,6 +428,9 @@ export const ITEMS = [
   },
   {
     id: 'bandages',
+    veg: true,
+    inStock: true,
+    popularity: 66,
     name: 'First Aid Bandages',
     brand: 'Medly',
     price: 60,

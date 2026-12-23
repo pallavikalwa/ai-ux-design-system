@@ -5,7 +5,7 @@ function NavButton({ active, label, icon: Icon, badge, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      aria-label={badge ? `${label}, ${badge} items in bag` : label}
+      aria-label={badge ? `${label}, ${badge} ${badge === 1 ? 'item' : 'items'} in bag` : label}
       aria-current={active ? 'page' : undefined}
       className="relative flex h-[60px] w-[58px] flex-col items-center justify-center gap-0.5"
     >

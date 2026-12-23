@@ -12,6 +12,7 @@ import BagStage from './components/BagStage'
 import ReceiptStage from './components/ReceiptStage'
 import TrackerStage from './components/TrackerStage'
 import Onboarding from './components/Onboarding'
+import WishlistStage from './components/WishlistStage'
 import { ITEMS, computeBill, makeOrderId } from './data/items'
 
 export default function App() {
@@ -77,9 +78,31 @@ export default function App() {
     })
   }, [])
 
-  const toggleFav = useCallback((id) => {
-    setFavs((prev) => ({ ...prev, [id]: !prev[id] }))
-  }, [])
+  const toggleFav = useCallback(
+    (id) => {
+      const willAdd = !favs[id]
+      setFavs((prev) => ({ ...prev, [id]: !prev[id] }))
+      showToast(willAdd ? 'Added to Wishlist' : 'Removed from Wishlist')
+    },
+    [favs, showToast],
+  )
+
+  const moveToBag = useCallback(
+    (id) => {
+      setBag((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }))
+      setFavs((prev) => {
+        const next = { ...prev }
+        delete next[id]
+        return next
+      })
+      const item = ITEMS.find((entry) => entry.id === id)
+      showToast(`${item ? item.name : 'Item'} moved to bag`)
+    },
+    [showToast],
+  )
+
+  const wishlistItems = useMemo(() => ITEMS.filter((item) => favs[item.id]), [favs])
+  const wishlistCount = wishlistItems.length
 
   const toggleSetting = useCallback((key) => {
     setSettings((prev) => ({ ...prev, [key]: !prev[key] }))
@@ -93,6 +116,11 @@ export default function App() {
     }
     setView(null)
     setTab(nextTab)
+  }
+
+  const openWishlist = () => {
+    setSheet(null)
+    setView('wishlist')
   }
 
   const openAi = () => {
@@ -158,17 +186,47 @@ export default function App() {
                 onMic={() => setSheet('mic')}
                 onOpenAi={openAi}
                 onProfile={() => selectTab('profile')}
+                onOpenWishlist={openWishlist}
+                wishlistCount={wishlistCount}
               />
             )}
 
-            {tab === 'category' && <CategoryStage {...productProps} />}
+            {tab === 'category' && (
+              <CategoryStage
+                {...productProps}
+                onOpenWishlist={openWishlist}
+                wishlistCount={wishlistCount}
+              />
+            )}
 
             {tab === 'profile' && (
-              <ProfileStage order={order} settings={settings} onToggleSetting={toggleSetting} />
+              <ProfileStage
+                order={order}
+                settings={settings}
+                onToggleSetting={toggleSetting}
+                wishlistCount={wishlistCount}
+                onOpenWishlist={openWishlist}
+              />
             )}
 
             {/* overlays */}
             {view === 'ai' && <AiHubStage onBack={() => setView(null)} onOpenMode={setSheet} />}
+
+            {view === 'wishlist' && (
+              <WishlistStage
+                items={wishlistItems}
+                bag={bag}
+                onInc={inc}
+                onDec={dec}
+                onToggleFav={toggleFav}
+                onMoveToBag={moveToBag}
+                onBack={() => setView(null)}
+                onExplore={() => {
+                  setView(null)
+                  setTab('home')
+                }}
+              />
+            )}
 
             {view === 'bag' && (
               <BagStage
@@ -186,7 +244,9 @@ export default function App() {
               <ReceiptStage order={order} onConfirm={() => setView('track')} onHome={resetToHome} />
             )}
 
-            {view === 'track' && order && <TrackerStage order={order} onHome={resetToHome} />}
+            {view === 'track' && order && (
+              <TrackerStage order={order} onHome={resetToHome} onToast={showToast} />
+            )}
 
             {/* floating 5-tab bottom navigation */}
             {view === null && (

@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Mic, Search, SlidersHorizontal, Sparkles, Zap } from 'lucide-react'
+import { Heart, Mic, Search, SlidersHorizontal, Sparkles, Zap } from 'lucide-react'
 import { AISLES, ITEMS } from '../data/items'
 import { AISLE_ICONS } from '../data/categoryMeta'
+import { DEFAULT_FILTERS, applyFilters, countActiveFilters } from '../data/filters'
 import ProductCard from './ProductCard'
 import UserAvatar from './UserAvatar'
+import FilterSortBar from './FilterSortBar'
+import FilterDrawer from './FilterDrawer'
 
 function Rail({ eyebrow, title, items, bag, favs, onToggleFav, onAdd, onInc, onDec }) {
   return (
@@ -47,13 +50,20 @@ export default function HomeStage({
   onMic,
   onOpenAi,
   onProfile,
+  onOpenWishlist,
+  wishlistCount = 0,
 }) {
   const [query, setQuery] = useState('')
   const [aisle, setAisle] = useState('All')
+  const [filters, setFilters] = useState(DEFAULT_FILTERS)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+
+  const patchFilters = (patch) => setFilters((prev) => ({ ...prev, ...patch }))
+  const resetFilters = () => setFilters(DEFAULT_FILTERS)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return ITEMS.filter((item) => {
+    const base = ITEMS.filter((item) => {
       const inAisle = aisle === 'All' || item.aisle === aisle
       const inQuery =
         !q ||
@@ -62,20 +72,24 @@ export default function HomeStage({
         item.aisle.toLowerCase().includes(q)
       return inAisle && inQuery
     })
-  }, [query, aisle])
+    return applyFilters(base, filters)
+  }, [query, aisle, filters])
 
   const bestSellers = filtered.filter((item) => item.bestseller)
   const buyAgain = filtered.filter((item) => item.buyAgain)
-  const filtersActive = query.trim() !== '' || aisle !== 'All'
+  const scopeActive = query.trim() !== '' || aisle !== 'All'
+  const activeCount = countActiveFilters(filters)
+  const filtersActive = scopeActive || activeCount > 0 || filters.sort !== 'popular'
 
   const clearFilters = () => {
     setQuery('')
     setAisle('All')
+    setFilters(DEFAULT_FILTERS)
   }
 
   return (
     <div className="relative h-full w-full">
-      <div className="no-scrollbar h-[812px] w-[375px] overflow-y-auto bg-canvas">
+      <div className="no-scrollbar h-[812px] w-[375px] overflow-y-auto overflow-x-hidden bg-canvas">
         {/* sticky frosted header */}
         <header className="sticky top-0 z-30 border-b border-white/70 bg-white/75 px-4 pb-3 pt-3.5 backdrop-blur-xl">
           <div className="flex items-start justify-between gap-3">
@@ -93,14 +107,35 @@ export default function HomeStage({
                 </span>
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onProfile}
-              aria-label="Open profile"
-              className="mt-0.5 shrink-0 rounded-full ring-2 ring-white shadow-[0_12px_22px_-10px_rgba(23,24,26,0.5)] transition active:scale-95"
-            >
-              <UserAvatar className="h-10 w-10" />
-            </button>
+            <div className="mt-0.5 flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={onOpenWishlist}
+                aria-label={`Wishlist, ${wishlistCount} ${wishlistCount === 1 ? 'item' : 'items'}`}
+                className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white text-neutral-600 ring-1 ring-black/5 shadow-[0_12px_22px_-14px_rgba(23,24,26,0.5)] transition active:scale-95"
+              >
+                <Heart
+                  className={`h-[18px] w-[18px] ${wishlistCount ? 'fill-rose-500 text-rose-500' : ''}`}
+                  strokeWidth={2.2}
+                />
+                {wishlistCount > 0 && (
+                  <span
+                    key={wishlistCount}
+                    className="animate-pop absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9.5px] font-extrabold text-white ring-2 ring-white"
+                  >
+                    {wishlistCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={onProfile}
+                aria-label="Open profile"
+                className="rounded-full ring-2 ring-white shadow-[0_12px_22px_-10px_rgba(23,24,26,0.5)] transition active:scale-95"
+              >
+                <UserAvatar className="h-10 w-10" />
+              </button>
+            </div>
           </div>
         </header>
 
@@ -167,16 +202,24 @@ export default function HomeStage({
             })}
           </div>
 
+          {/* filter and sort bar (search results + feed) */}
+          <FilterSortBar
+            filters={filters}
+            onChange={patchFilters}
+            onOpenFilters={() => setDrawerOpen(true)}
+            resultCount={filtered.length}
+          />
+
           {filtered.length === 0 ? (
             <div className="mt-6 rounded-[1.7rem] bg-white px-5 py-8 text-center ring-1 ring-black/[0.04] shadow-[0_18px_36px_-24px_rgba(23,24,26,0.5)]">
               <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-[1.2rem] bg-accent/10 text-accent">
                 <SlidersHorizontal className="h-6 w-6" />
               </span>
               <h3 className="mt-3 text-[15px] font-extrabold text-neutral-900">
-                {query.trim() ? `No matches for “${query.trim()}”` : `Nothing in ${aisle} yet`}
+                {query.trim() ? `No matches for “${query.trim()}”` : 'No items match these filters'}
               </h3>
               <p className="mt-1 text-[11.5px] font-medium text-neutral-500">
-                Try a different spelling or browse all items.
+                Try a different spelling, or clear the filters to see all items.
               </p>
               <button
                 type="button"
@@ -189,8 +232,8 @@ export default function HomeStage({
           ) : (
             <>
               <Rail
-                eyebrow="FRESH PICKS"
-                title="For you"
+                eyebrow={query.trim() || aisle !== 'All' ? 'SEARCH RESULTS' : 'FRESH PICKS'}
+                title={query.trim() || aisle !== 'All' ? 'Showing results' : 'For you'}
                 items={filtered}
                 bag={bag}
                 favs={favs}
@@ -243,6 +286,16 @@ export default function HomeStage({
           </p>
         </main>
       </div>
+
+      {drawerOpen && (
+        <FilterDrawer
+          filters={filters}
+          onChange={patchFilters}
+          onReset={resetFilters}
+          resultCount={filtered.length}
+          onClose={() => setDrawerOpen(false)}
+        />
+      )}
     </div>
   )
 }

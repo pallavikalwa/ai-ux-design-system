@@ -14,6 +14,7 @@ export default function ProductCard({
   index = 0,
 }) {
   const rail = layout === 'rail'
+  const outOfStock = item.inStock === false
 
   return (
     <article
@@ -25,8 +26,13 @@ export default function ProductCard({
       <div
         className={`relative flex items-center justify-center overflow-hidden rounded-[1.2rem] bg-gradient-to-br ${item.tint} ${
           rail ? 'h-[112px]' : 'h-[124px]'
-        }`}
+        } ${outOfStock ? 'opacity-70 saturate-[0.7]' : ''}`}
       >
+        {outOfStock && (
+          <span className="absolute bottom-2 left-2 z-10 rounded-full bg-neutral-900/85 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-white">
+            Out of stock
+          </span>
+        )}
         <span className="absolute bottom-2.5 left-1/2 h-2.5 w-16 -translate-x-1/2 rounded-[50%] bg-black/10 blur-[5px]" />
         <div
           className="h-[80%] w-[72%] -rotate-3 transition-transform duration-500 group-hover:scale-105"
@@ -83,7 +89,16 @@ export default function ProductCard({
             </span>
           </div>
 
-          {qty === 0 ? (
+          {outOfStock && qty === 0 ? (
+            <button
+              type="button"
+              disabled
+              aria-label={`${item.name} is out of stock`}
+              className="flex h-8 shrink-0 items-center justify-center rounded-[0.7rem] bg-neutral-200 px-2.5 text-[10px] font-extrabold uppercase tracking-wide text-neutral-500"
+            >
+              Sold out
+            </button>
+          ) : qty === 0 ? (
             <button
               type="button"
               onClick={() => onAdd(item.id)}

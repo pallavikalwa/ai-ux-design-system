@@ -215,6 +215,12 @@
   }
 }
 
+@keyframes routeDash {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
 @keyframes softBounce {
   0%,
   100% {
@@ -270,6 +276,9 @@
 }
 .animate-soft-bounce {
   animation: softBounce 1.8s ease-in-out infinite;
+}
+.map-route-dash {
+  animation: routeDash 0.8s linear infinite;
 }
 
 /* ---------- helpers ---------- */

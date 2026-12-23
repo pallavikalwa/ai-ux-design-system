@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Check, Minus, Plus, ReceiptText, RotateCcw, ShoppingBag, Sparkles } from 'lucide-react'
+import { ArrowLeft, Check, Minus, Plus, ReceiptText, RotateCcw, Sparkles } from 'lucide-react'
 import ProductImage from './ProductImage'
+import BrandedBag from './BrandedBag'
 import { formatINR } from '../data/items'
 
 const DROP_START = 700
@@ -14,7 +15,6 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
   const [drops, setDrops] = useState([])
   const [landed, setLanded] = useState(0)
   const [slot, setSlot] = useState(0)
-  const [bagFailed, setBagFailed] = useState(false)
   const timers = useRef([])
 
   useEffect(() => {
@@ -156,17 +156,12 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
 
               {/* 3D bag anchored bottom-centre, in front of the falling items */}
               <div className="absolute bottom-0 left-1/2 z-10 flex h-[244px] w-[244px] -translate-x-1/2 items-end justify-center">
-                {bagFailed ? (
-                  <ShoppingBag className="mb-6 h-36 w-36 text-emerald-500" strokeWidth={1.4} />
-                ) : (
-                  <img
-                    src="/images/bag.png"
-                    alt="QuickAI grocery bag"
-                    draggable={false}
-                    onError={() => setBagFailed(true)}
-                    className="h-full w-full select-none object-contain drop-shadow-[0_20px_18px_rgba(23,24,26,0.16)]"
-                  />
-                )}
+                <BrandedBag
+                  alt="QuickAI branded grocery bag"
+                  className="h-full w-full"
+                  iconClassName="mb-6 h-36 w-36 text-emerald-500"
+                  imgClassName="drop-shadow-[0_20px_18px_rgba(23,24,26,0.16)]"
+                />
               </div>
             </div>
 

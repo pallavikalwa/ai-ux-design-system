@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Bike, Home, Zap } from 'lucide-react'
-import ProductImage from './ProductImage'
+import BrandedBag from './BrandedBag'
 import { formatINR } from '../data/items'
 
 function Barcode({ value }) {
@@ -81,13 +81,11 @@ export default function ReceiptStage({ order, onConfirm, onHome }) {
             <div className="mt-3 flex flex-col items-center">
               <div className="relative h-[94px] w-[94px]">
                 <span className="absolute -bottom-0.5 left-1/2 h-3 w-16 -translate-x-1/2 rounded-[50%] bg-black/15 blur-[5px]" />
-                <ProductImage
-                  src="/images/bag.png"
-                  alt="QuickAI grocery bag"
-                  emoji="🛍️"
-                  badgeClassName="from-emerald-100 to-emerald-50"
-                  className="relative h-[94px] w-[94px] rounded-[1.7rem]"
-                  emojiClassName="text-5xl"
+                <BrandedBag
+                  compact
+                  alt="QuickAI branded grocery bag"
+                  className="relative h-[94px] w-[94px]"
+                  iconClassName="h-14 w-14 text-emerald-500"
                   imgClassName="drop-shadow-[0_12px_12px_rgba(23,24,26,0.22)]"
                 />
               </div>

@@ -2,7 +2,9 @@ import {
   Banknote,
   Bell,
   Briefcase,
+  ChevronRight,
   CreditCard,
+  Heart,
   House,
   MapPin,
   MessageSquareText,
@@ -76,7 +78,7 @@ function ToggleRow({ label, desc, icon: Icon, checked, onChange }) {
   )
 }
 
-export default function ProfileStage({ order, settings, onToggleSetting }) {
+export default function ProfileStage({ order, settings, onToggleSetting, wishlistCount = 0, onOpenWishlist }) {
   return (
     <div className="relative h-full w-full">
       <div className="no-scrollbar h-[812px] w-[375px] overflow-y-auto bg-canvas">
@@ -106,6 +108,35 @@ export default function ProfileStage({ order, settings, onToggleSetting }) {
               </div>
             </div>
           </section>
+
+          {/* wishlist shortcut */}
+          <button
+            type="button"
+            onClick={onOpenWishlist}
+            aria-label={`Your Wishlist, ${wishlistCount} ${wishlistCount === 1 ? 'item' : 'items'}`}
+            className="mt-3 flex w-full items-center gap-3 rounded-[1.6rem] bg-white p-4 text-left ring-1 ring-black/[0.04] shadow-[0_18px_36px_-24px_rgba(23,24,26,0.5)] transition hover:-translate-y-0.5 active:scale-[0.98]"
+          >
+            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.9rem] bg-rose-50 text-rose-500 ring-1 ring-rose-500/15">
+              <Heart className="h-[18px] w-[18px] fill-rose-500" />
+              {wishlistCount > 0 && (
+                <span
+                  key={wishlistCount}
+                  className="animate-pop absolute -right-1.5 -top-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9.5px] font-extrabold text-white ring-2 ring-white"
+                >
+                  {wishlistCount}
+                </span>
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-extrabold tracking-tight text-neutral-900">Your Wishlist</span>
+              <span className="mt-0.5 block text-[10.5px] font-medium text-neutral-400">
+                {wishlistCount === 0
+                  ? 'No saved items yet · tap a heart to save'
+                  : `${wishlistCount} saved ${wishlistCount === 1 ? 'item' : 'items'} · move to bag in one tap`}
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-neutral-300" />
+          </button>
 
           {/* saved addresses */}
           <Section title="Saved Addresses" icon={MapPin}>

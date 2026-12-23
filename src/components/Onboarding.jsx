@@ -8,9 +8,9 @@ import {
   LocateFixed,
   MapPin,
   PencilLine,
-  ShoppingBag,
   Zap,
 } from 'lucide-react'
+import BrandedBag from './BrandedBag'
 
 const STEPS = ['splash', 'welcome', 'otp', 'location', 'notify', 'done']
 const OTP_LENGTH = 6
@@ -62,24 +62,17 @@ function SecondaryButton({ children, onClick }) {
 }
 
 function SplashBag() {
-  const [failed, setFailed] = useState(false)
   return (
     <div className="relative h-[300px] w-[300px]">
       {/* soft ambient contact shadow that blends into the canvas */}
       <span className="absolute bottom-8 left-1/2 h-10 w-56 -translate-x-1/2 rounded-[50%] bg-neutral-900/20 blur-2xl" />
       <span className="absolute bottom-6 left-1/2 h-5 w-36 -translate-x-1/2 rounded-[50%] bg-emerald-900/15 blur-lg" />
       <div className="animate-float absolute inset-0 flex items-center justify-center">
-        {failed ? (
-          <ShoppingBag className="h-36 w-36 text-emerald-500" strokeWidth={1.4} />
-        ) : (
-          <img
-            src="/images/bag.png"
-            alt="QuickAI 3D grocery bag"
-            draggable={false}
-            onError={() => setFailed(true)}
-            className="h-full w-full select-none object-contain drop-shadow-[0_26px_26px_rgba(23,24,26,0.16)]"
-          />
-        )}
+        <BrandedBag
+          alt="QuickAI 3D grocery bag"
+          className="h-full w-full"
+          imgClassName="drop-shadow-[0_26px_26px_rgba(23,24,26,0.16)]"
+        />
       </div>
     </div>
   )

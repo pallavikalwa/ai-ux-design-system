@@ -4,9 +4,9 @@ import ProductImage from './ProductImage'
 import { formatINR } from '../data/items'
 
 const STEPS = [
-  { label: 'Confirmed', desc: 'QuickAI received your order', icon: BadgeCheck, title: 'Order confirmed', heroDesc: 'Your order is locked in.' },
+  { label: 'Confirmed', desc: 'QuickAI received your order', icon: BadgeCheck, title: 'Your order is confirmed', heroDesc: 'Estimated delivery in 10 minutes' },
   { label: 'Packing', desc: 'Your bag is being packed', icon: Package, title: 'Packing your bag', heroDesc: 'Fresh items are going in.' },
-  { label: 'On the way', desc: 'Rider is on the route', icon: Bike, title: 'On the way', heroDesc: 'Your rider is almost there.' },
+  { label: 'On the way', desc: 'Ramu is on the route', icon: Bike, title: 'On the way', heroDesc: 'Ramu is almost at your door.' },
   { label: 'Delivered', desc: 'At your door', icon: Home, title: 'Delivered!', heroDesc: 'Enjoy your fresh groceries.' },
 ]
 
@@ -69,6 +69,32 @@ export default function TrackerStage({ order, onHome }) {
               style={{ width: `${(step / (STEPS.length - 1)) * 100}%` }}
             />
           </div>
+        </section>
+
+        {/* rider card */}
+        <section className="mt-3 flex items-center gap-3 rounded-[1.5rem] bg-white px-4 py-3 ring-1 ring-black/[0.04] shadow-[0_16px_32px_-24px_rgba(23,24,26,0.5)]">
+          <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-[15px] font-extrabold text-white ring-2 ring-white shadow-[0_12px_22px_-10px_rgba(91,77,245,0.95)]">
+            R
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-white">
+              <Bike className="h-2.5 w-2.5" />
+            </span>
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-[12.5px] font-extrabold text-neutral-900">
+              Ramu
+              <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-extrabold text-amber-600 ring-1 ring-amber-500/15">
+                ★ 4.9
+              </span>
+            </p>
+            <p className="mt-0.5 truncate text-[10.5px] font-medium text-neutral-400">
+              {step === STEPS.length - 1
+                ? 'Ramu delivered your order'
+                : 'Your delivery partner · Estimated delivery in 10 minutes'}
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[9.5px] font-extrabold uppercase tracking-wide text-emerald-700 ring-1 ring-emerald-500/15">
+            Rider
+          </span>
         </section>
 
         {/* 4-step tracker */}

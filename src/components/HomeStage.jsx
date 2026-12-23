@@ -176,9 +176,7 @@ export default function HomeStage({
                 {query.trim() ? `No matches for “${query.trim()}”` : `Nothing in ${aisle} yet`}
               </h3>
               <p className="mt-1 text-[11.5px] font-medium text-neutral-500">
-                {aisle !== 'All' && aisle !== 'Fresh' && aisle !== 'Snacks'
-                  ? 'New picks are on the way for this aisle.'
-                  : 'Try a different spelling or browse all items.'}
+                Try a different spelling or browse all items.
               </p>
               <button
                 type="button"

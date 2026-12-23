@@ -5,10 +5,38 @@ import ProductImage from './ProductImage'
 import AiAvatar from './AiAvatar'
 import { ITEMS_BY_ID, formatINR } from '../data/items'
 
-const BUNDLE_IDS = ['paneer', 'tomatoes', 'onions', 'rice']
-const QUICK_CHIP = 'Ingredients for Paneer Butter Masala for 2'
-const BUNDLE = BUNDLE_IDS.map((id) => ITEMS_BY_ID[id])
-const BUNDLE_TOTAL = BUNDLE.reduce((sum, item) => sum + item.price, 0)
+const BUNDLE_DEFS = [
+  {
+    key: 'recipe',
+    label: 'Paneer Butter Masala · Serves 2',
+    prompt: 'Ingredients for Paneer Butter Masala for 2',
+    reply: 'Here is everything you need for Paneer Butter Masala for 2 🍛',
+    ids: ['paneer', 'tomatoes', 'onions', 'rice'],
+    match: /paneer|masala|ingredient|recipe|dinner|cook|bundle/i,
+  },
+  {
+    key: 'party',
+    label: 'Party Pack · Serves 6',
+    prompt: 'Record items for a party',
+    reply: 'Party pack ready! 🎉 Snacks, almonds and a cold drink for your guests.',
+    ids: ['chips', 'chocolate', 'almonds', 'electrolyte'],
+    match: /party|guest|friend|birthday|record|snack/i,
+  },
+]
+
+const BUNDLES = Object.fromEntries(
+  BUNDLE_DEFS.map((def) => {
+    const items = def.ids.map((id) => ITEMS_BY_ID[id])
+    return [
+      def.key,
+      {
+        ...def,
+        items,
+        total: items.reduce((sum, item) => sum + item.price, 0),
+      },
+    ]
+  }),
+)
 
 const GREETING = {
   id: 'greeting',
@@ -19,7 +47,7 @@ const GREETING = {
 export default function AssistantModal({ onClose, onAdd }) {
   const [messages, setMessages] = useState([GREETING])
   const [typing, setTyping] = useState(false)
-  const [bundleShown, setBundleShown] = useState(false)
+  const [shown, setShown] = useState({})
   const [input, setInput] = useState('')
   const scrollRef = useRef(null)
   const timers = useRef([])
@@ -37,25 +65,21 @@ export default function AssistantModal({ onClose, onAdd }) {
     setMessages((prev) => [...prev, { ...message, id: `${message.role}-${Date.now()}-${Math.random()}` }])
   }
 
-  const replyWithBundle = () => {
+  const replyWithBundle = (key) => {
     setTyping(true)
     timers.current.push(
       setTimeout(() => {
         setTyping(false)
-        setBundleShown(true)
-        pushMessage({
-          role: 'assistant',
-          text: 'Here is everything you need for Paneer Butter Masala for 2 🍛',
-          bundle: true,
-        })
-      }, 950),
+        setShown((prev) => ({ ...prev, [key]: true }))
+        pushMessage({ role: 'assistant', text: BUNDLES[key].reply, bundleKey: key })
+      }, 900),
     )
   }
 
-  const askForBundle = () => {
-    if (typing || bundleShown) return
-    pushMessage({ role: 'user', text: QUICK_CHIP })
-    replyWithBundle()
+  const askForBundle = (key) => {
+    if (typing || shown[key]) return
+    pushMessage({ role: 'user', text: BUNDLES[key].prompt })
+    replyWithBundle(key)
   }
 
   const handleSend = (event) => {
@@ -64,36 +88,39 @@ export default function AssistantModal({ onClose, onAdd }) {
     if (!text || typing) return
     setInput('')
     pushMessage({ role: 'user', text })
-    const wantsRecipe = /paneer|masala|ingredient|recipe|dinner|cook|bundle/i.test(text)
-    if (wantsRecipe && !bundleShown) {
-      replyWithBundle()
+
+    const matched = BUNDLE_DEFS.find((def) => def.match.test(text) && !shown[def.key])
+    if (matched) {
+      replyWithBundle(matched.key)
       return
     }
+
     setTyping(true)
     timers.current.push(
       setTimeout(() => {
         setTyping(false)
         pushMessage({
           role: 'assistant',
-          text: bundleShown
-            ? "That bundle is already in this chat. Tap “Add Bundle” to put it in your bag."
-            : "Tell me a dish like “Paneer Butter Masala for 2” and I'll build a bundle with live prices.",
+          text: "Tell me a dish like “Paneer Butter Masala for 2” or a plan like “Record items for a party”, and I'll build a bundle with live prices.",
         })
       }, 850),
     )
   }
 
+  const quickPrompts = BUNDLE_DEFS.filter((def) => !shown[def.key])
+
   return (
     <Sheet
-      title="AI Assistant"
+      title="AI Chat"
       subtitle="Online · replies in seconds"
       onClose={onClose}
-      heightClass="h-[78%]"
+      heightClass="h-[80%]"
       headerIcon={<AiAvatar className="h-9 w-9" />}
     >
       <div ref={scrollRef} className="no-scrollbar flex-1 space-y-3 overflow-y-auto bg-canvas px-4 py-3">
         {messages.map((message) => {
           const isUser = message.role === 'user'
+          const bundle = message.bundleKey ? BUNDLES[message.bundleKey] : null
           return (
             <div
               key={message.id}
@@ -109,13 +136,13 @@ export default function AssistantModal({ onClose, onAdd }) {
               >
                 <p>{message.text}</p>
 
-                {message.bundle && (
+                {bundle && (
                   <div className="mt-2.5 w-[248px] max-w-full rounded-[1.3rem] bg-[#F7F5F2] p-3 ring-1 ring-black/[0.05]">
                     <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-accent">
-                      Paneer Butter Masala · Serves 2
+                      {bundle.label}
                     </p>
                     <div className="mt-2 space-y-2">
-                      {BUNDLE.map((item) => (
+                      {bundle.items.map((item) => (
                         <div key={item.id} className="flex items-center gap-2.5">
                           <div
                             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.7rem] bg-gradient-to-br ${item.tint} ring-1 ring-black/5`}
@@ -130,24 +157,33 @@ export default function AssistantModal({ onClose, onAdd }) {
                             />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-[11.5px] font-bold leading-tight text-neutral-900">{item.name}</p>
+                            <p className="truncate text-[11.5px] font-bold leading-tight text-neutral-900">
+                              {item.name}
+                            </p>
                             <p className="text-[10px] font-medium text-neutral-400">{item.unit}</p>
                           </div>
-                          <span className="text-[11.5px] font-extrabold text-neutral-900">{formatINR(item.price)}</span>
+                          <span className="text-[11.5px] font-extrabold text-neutral-900">
+                            {formatINR(item.price)}
+                          </span>
                         </div>
                       ))}
                     </div>
                     <div className="mt-2.5 flex items-center justify-between border-t border-dashed border-neutral-300 pt-2.5">
                       <span className="text-[11px] font-semibold text-neutral-500">Bundle total</span>
-                      <span className="text-[15px] font-extrabold text-neutral-900">{formatINR(BUNDLE_TOTAL)}</span>
+                      <span className="text-[15px] font-extrabold text-neutral-900">
+                        {formatINR(bundle.total)}
+                      </span>
                     </div>
                     <button
                       type="button"
-                      onClick={() => onAdd(BUNDLE_IDS, 'Paneer Butter Masala bundle added to your bag')}
+                      onClick={() => onAdd(bundle.ids, `${bundle.label} added to your bag`)}
                       className="mt-2.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-accent to-accent-dark text-[12.5px] font-bold text-white shadow-[0_16px_28px_-14px_rgba(91,77,245,0.95)] transition active:scale-[0.97]"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
-                      Add Bundle ({formatINR(BUNDLE_TOTAL)})
+                      Add Bundle to Cart
+                      <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-extrabold">
+                        {formatINR(bundle.total)}
+                      </span>
                     </button>
                   </div>
                 )}
@@ -172,17 +208,23 @@ export default function AssistantModal({ onClose, onAdd }) {
         )}
       </div>
 
-      {!bundleShown && (
-        <div className="border-t border-black/[0.04] bg-white px-4 pt-3">
-          <button
-            type="button"
-            onClick={askForBundle}
-            disabled={typing}
-            className="flex w-full items-center gap-2 rounded-full bg-accent/10 px-3.5 py-2.5 text-left text-[11.5px] font-bold text-accent ring-1 ring-accent/20 transition hover:bg-accent/15 active:scale-[0.98] disabled:opacity-50"
-          >
-            <Sparkles className="h-3.5 w-3.5 shrink-0" />
-            {QUICK_CHIP}
-          </button>
+      {quickPrompts.length > 0 && (
+        <div className="space-y-2 border-t border-black/[0.04] bg-white px-4 pt-3">
+          {quickPrompts.map((def) => (
+            <button
+              key={def.key}
+              type="button"
+              onClick={() => askForBundle(def.key)}
+              disabled={typing}
+              className="flex w-full items-center gap-2 rounded-full bg-accent/10 px-3.5 py-2.5 text-left text-[11.5px] font-bold text-accent ring-1 ring-accent/20 transition hover:bg-accent/15 active:scale-[0.98] disabled:opacity-50"
+            >
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <span className="min-w-0 flex-1 truncate">{def.prompt}</span>
+              <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-accent">
+                {formatINR(BUNDLES[def.key].total)}
+              </span>
+            </button>
+          ))}
         </div>
       )}
 

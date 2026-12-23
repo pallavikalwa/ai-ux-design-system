@@ -11,6 +11,7 @@ import AssistantModal from './components/AssistantModal'
 import BagStage from './components/BagStage'
 import ReceiptStage from './components/ReceiptStage'
 import TrackerStage from './components/TrackerStage'
+import Onboarding from './components/Onboarding'
 import { ITEMS, computeBill, makeOrderId } from './data/items'
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
   const [toast, setToast] = useState(null)
   const [homeKey, setHomeKey] = useState(0)
   const [settings, setSettings] = useState({ whatsapp: true, push: true, savings: false })
+  const [onboarded, setOnboarded] = useState(false)
   const toastTimer = useRef(null)
 
   const showToast = useCallback((text) => {
@@ -200,6 +202,9 @@ export default function App() {
             {sheet === 'mic' && <MicModal onClose={() => setSheet(null)} onAdd={addItems} />}
             {sheet === 'camera' && <CameraModal onClose={() => setSheet(null)} onAdd={addItems} />}
             {sheet === 'assistant' && <AssistantModal onClose={() => setSheet(null)} onAdd={addItems} />}
+
+            {/* 6-screen launch onboarding */}
+            {!onboarded && <Onboarding onFinish={() => setOnboarded(true)} />}
 
             {toast && (
               <div

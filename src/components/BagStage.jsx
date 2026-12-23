@@ -6,11 +6,13 @@ import { formatINR } from '../data/items'
 const DROP_OFFSETS = [-34, 30, -14, 22, -24, 36, -30, 14]
 const DROP_STAGGER = 380
 const DROP_LAND = 820
+const DELIVERY_SLOTS = ['Now · 11 min', 'In 30 min', 'In 1 hour']
 
 export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onFinalize }) {
   const [packKey, setPackKey] = useState(0)
   const [drops, setDrops] = useState([])
   const [landed, setLanded] = useState(0)
+  const [slot, setSlot] = useState(0)
   const timers = useRef([])
 
   useEffect(() => {
@@ -150,6 +152,33 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
                 </div>
               ))}
             </div>
+
+            {/* delivery time */}
+            <section className="mt-3 rounded-[1.5rem] bg-white px-3.5 py-3 ring-1 ring-black/[0.04] shadow-[0_18px_36px_-24px_rgba(23,24,26,0.5)]">
+              <p className="px-0.5 text-[9.5px] font-bold uppercase tracking-[0.16em] text-accent">
+                Choose Delivery Time
+              </p>
+              <div className="mt-2 flex gap-2">
+                {DELIVERY_SLOTS.map((label, i) => {
+                  const active = slot === i
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => setSlot(i)}
+                      aria-pressed={active}
+                      className={`h-9 flex-1 rounded-full px-1 text-[10.5px] font-bold transition-all duration-200 ${
+                        active
+                          ? 'bg-accent text-white shadow-[0_12px_22px_-10px_rgba(91,77,245,0.95)]'
+                          : 'bg-[#F7F5F2] text-neutral-600 ring-1 ring-black/5 hover:text-accent'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
 
             {/* itemized checklist */}
             <section className="mt-3 rounded-[1.7rem] bg-white p-3 ring-1 ring-black/[0.04] shadow-[0_18px_36px_-24px_rgba(23,24,26,0.5)]">

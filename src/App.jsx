@@ -1,0 +1,219 @@
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { CheckCircle2 } from 'lucide-react'
+import HomeStage from './components/HomeStage'
+import CategoryStage from './components/CategoryStage'
+import AiHubStage from './components/AiHubStage'
+import ProfileStage from './components/ProfileStage'
+import BottomNav from './components/BottomNav'
+import MicModal from './components/MicModal'
+import CameraModal from './components/CameraModal'
+import AssistantModal from './components/AssistantModal'
+import BagStage from './components/BagStage'
+import ReceiptStage from './components/ReceiptStage'
+import TrackerStage from './components/TrackerStage'
+import { ITEMS, computeBill, makeOrderId } from './data/items'
+
+export default function App() {
+  const [bag, setBag] = useState({})
+  const [favs, setFavs] = useState({})
+  const [tab, setTab] = useState('home') // home | category | cart | profile
+  const [view, setView] = useState(null) // null | ai | bag | receipt | track
+  const [sheet, setSheet] = useState(null) // mic | camera | assistant
+  const [order, setOrder] = useState(null)
+  const [toast, setToast] = useState(null)
+  const [homeKey, setHomeKey] = useState(0)
+  const [settings, setSettings] = useState({ whatsapp: true, push: true, savings: false })
+  const toastTimer = useRef(null)
+
+  const showToast = useCallback((text) => {
+    clearTimeout(toastTimer.current)
+    setToast({ id: Date.now(), text })
+    toastTimer.current = setTimeout(() => setToast(null), 2400)
+  }, [])
+
+  const lines = useMemo(
+    () =>
+      ITEMS.filter((item) => (bag[item.id] || 0) > 0).map((item) => ({
+        item,
+        qty: bag[item.id],
+      })),
+    [bag],
+  )
+  const bill = useMemo(() => computeBill(lines), [lines])
+  const count = lines.reduce((sum, line) => sum + line.qty, 0)
+
+  const addItems = useCallback(
+    (ids, message) => {
+      setBag((prev) => {
+        const next = { ...prev }
+        ids.forEach((id) => {
+          next[id] = (next[id] || 0) + 1
+        })
+        return next
+      })
+      setSheet(null)
+      if (message) showToast(message)
+      if (view === 'ai') {
+        setView(null)
+        setTab('home')
+      }
+    },
+    [showToast, view],
+  )
+
+  const inc = useCallback((id) => {
+    setBag((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }))
+  }, [])
+
+  const dec = useCallback((id) => {
+    setBag((prev) => {
+      const qty = (prev[id] || 0) - 1
+      const next = { ...prev }
+      if (qty <= 0) delete next[id]
+      else next[id] = qty
+      return next
+    })
+  }, [])
+
+  const toggleFav = useCallback((id) => {
+    setFavs((prev) => ({ ...prev, [id]: !prev[id] }))
+  }, [])
+
+  const toggleSetting = useCallback((key) => {
+    setSettings((prev) => ({ ...prev, [key]: !prev[key] }))
+  }, [])
+
+  const selectTab = (nextTab) => {
+    setSheet(null)
+    if (nextTab === 'cart') {
+      setView('bag')
+      return
+    }
+    setView(null)
+    setTab(nextTab)
+  }
+
+  const openAi = () => {
+    setSheet(null)
+    setView('ai')
+  }
+
+  const finalize = () => {
+    if (lines.length === 0) return
+    setOrder({
+      id: makeOrderId(),
+      at: Date.now(),
+      lines,
+      bill,
+    })
+    setView('receipt')
+  }
+
+  const resetToHome = () => {
+    setBag({})
+    setOrder(null)
+    setView(null)
+    setSheet(null)
+    setTab('home')
+    setHomeKey((k) => k + 1)
+  }
+
+  const productProps = {
+    bag,
+    favs,
+    onInc: inc,
+    onDec: dec,
+    onAdd: (id) => addItems([id]),
+    onToggleFav: toggleFav,
+  }
+
+  return (
+    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-canvas sm:p-6">
+      {/* warm studio canvas */}
+      <div className="pointer-events-none absolute -left-28 top-6 h-96 w-96 rounded-full bg-indigo-200/45 blur-3xl" />
+      <div className="pointer-events-none absolute -right-24 bottom-0 h-[28rem] w-[28rem] rounded-full bg-emerald-100/70 blur-3xl" />
+      <div className="pointer-events-none absolute right-1/4 top-10 h-56 w-56 rounded-full bg-amber-100/60 blur-3xl" />
+      <div
+        className="pointer-events-none absolute inset-0 opacity-40"
+        style={{
+          backgroundImage: 'radial-gradient(rgba(23,24,26,0.09) 1px, transparent 1px)',
+          backgroundSize: '22px 22px',
+        }}
+      />
+
+      <div className="relative">
+        {/* phone side keys (desktop frame only) */}
+        <span className="absolute -left-[3px] top-[118px] hidden h-8 w-[3px] rounded-full bg-neutral-800 sm:block" />
+        <span className="absolute -left-[3px] top-[164px] hidden h-12 w-[3px] rounded-full bg-neutral-800 sm:block" />
+        <span className="absolute -right-[3px] top-[148px] hidden h-16 w-[3px] rounded-full bg-neutral-800 sm:block" />
+
+        <div className="relative w-[375px] sm:w-auto sm:rounded-[3.2rem] sm:bg-gradient-to-b sm:from-neutral-800 sm:via-neutral-900 sm:to-black sm:p-[12px] sm:shadow-[0_60px_100px_-35px_rgba(23,24,26,0.6),0_35px_50px_-30px_rgba(23,24,26,0.45),inset_0_1px_1px_rgba(255,255,255,0.22)]">
+          <div className="relative h-[812px] w-[375px] overflow-hidden bg-canvas sm:rounded-[2.5rem] sm:ring-1 sm:ring-black/40">
+            {tab === 'home' && (
+              <HomeStage
+                key={homeKey}
+                {...productProps}
+                onMic={() => setSheet('mic')}
+                onOpenAi={openAi}
+                onProfile={() => selectTab('profile')}
+              />
+            )}
+
+            {tab === 'category' && <CategoryStage {...productProps} />}
+
+            {tab === 'profile' && (
+              <ProfileStage order={order} settings={settings} onToggleSetting={toggleSetting} />
+            )}
+
+            {/* overlays */}
+            {view === 'ai' && <AiHubStage onBack={() => setView(null)} onOpenMode={setSheet} />}
+
+            {view === 'bag' && (
+              <BagStage
+                lines={lines}
+                bill={bill}
+                count={count}
+                onInc={inc}
+                onDec={dec}
+                onBack={() => setView(null)}
+                onFinalize={finalize}
+              />
+            )}
+
+            {view === 'receipt' && order && (
+              <ReceiptStage order={order} onConfirm={() => setView('track')} onHome={resetToHome} />
+            )}
+
+            {view === 'track' && order && <TrackerStage order={order} onHome={resetToHome} />}
+
+            {/* floating 5-tab bottom navigation */}
+            {view === null && (
+              <BottomNav
+                tab={tab === 'cart' ? 'home' : tab}
+                count={count}
+                onTab={selectTab}
+                onAi={openAi}
+              />
+            )}
+
+            {/* slide-up modals */}
+            {sheet === 'mic' && <MicModal onClose={() => setSheet(null)} onAdd={addItems} />}
+            {sheet === 'camera' && <CameraModal onClose={() => setSheet(null)} onAdd={addItems} />}
+            {sheet === 'assistant' && <AssistantModal onClose={() => setSheet(null)} onAdd={addItems} />}
+
+            {toast && (
+              <div
+                key={toast.id}
+                role="status"
+                className="animate-toast pointer-events-none absolute left-1/2 top-4 z-[70] flex max-w-[330px] -translate-x-1/2 items-center gap-2 rounded-full bg-neutral-900/95 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-[0_16px_30px_-12px_rgba(0,0,0,0.5)] backdrop-blur"
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                <span className="truncate">{toast.text}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

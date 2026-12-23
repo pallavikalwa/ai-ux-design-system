@@ -1,0 +1,208 @@
+import { useEffect, useRef, useState } from 'react'
+import { Send, Sparkles } from 'lucide-react'
+import Sheet from './Sheet'
+import ProductImage from './ProductImage'
+import AiAvatar from './AiAvatar'
+import { ITEMS_BY_ID, formatINR } from '../data/items'
+
+const BUNDLE_IDS = ['paneer', 'tomatoes', 'onions', 'rice']
+const QUICK_CHIP = 'Ingredients for Paneer Butter Masala for 2'
+const BUNDLE = BUNDLE_IDS.map((id) => ITEMS_BY_ID[id])
+const BUNDLE_TOTAL = BUNDLE.reduce((sum, item) => sum + item.price, 0)
+
+const GREETING = {
+  id: 'greeting',
+  role: 'assistant',
+  text: "Hi Pallavi! 👋 Tell me what you're cooking and I'll build your grocery bundle.",
+}
+
+export default function AssistantModal({ onClose, onAdd }) {
+  const [messages, setMessages] = useState([GREETING])
+  const [typing, setTyping] = useState(false)
+  const [bundleShown, setBundleShown] = useState(false)
+  const [input, setInput] = useState('')
+  const scrollRef = useRef(null)
+  const timers = useRef([])
+
+  useEffect(() => {
+    return () => timers.current.forEach(clearTimeout)
+  }, [])
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+  }, [messages, typing])
+
+  const pushMessage = (message) => {
+    setMessages((prev) => [...prev, { ...message, id: `${message.role}-${Date.now()}-${Math.random()}` }])
+  }
+
+  const replyWithBundle = () => {
+    setTyping(true)
+    timers.current.push(
+      setTimeout(() => {
+        setTyping(false)
+        setBundleShown(true)
+        pushMessage({
+          role: 'assistant',
+          text: 'Here is everything you need for Paneer Butter Masala for 2 🍛',
+          bundle: true,
+        })
+      }, 950),
+    )
+  }
+
+  const askForBundle = () => {
+    if (typing || bundleShown) return
+    pushMessage({ role: 'user', text: QUICK_CHIP })
+    replyWithBundle()
+  }
+
+  const handleSend = (event) => {
+    event.preventDefault()
+    const text = input.trim()
+    if (!text || typing) return
+    setInput('')
+    pushMessage({ role: 'user', text })
+    const wantsRecipe = /paneer|masala|ingredient|recipe|dinner|cook|bundle/i.test(text)
+    if (wantsRecipe && !bundleShown) {
+      replyWithBundle()
+      return
+    }
+    setTyping(true)
+    timers.current.push(
+      setTimeout(() => {
+        setTyping(false)
+        pushMessage({
+          role: 'assistant',
+          text: bundleShown
+            ? "That bundle is already in this chat. Tap “Add Bundle” to put it in your bag."
+            : "Tell me a dish like “Paneer Butter Masala for 2” and I'll build a bundle with live prices.",
+        })
+      }, 850),
+    )
+  }
+
+  return (
+    <Sheet
+      title="AI Assistant"
+      subtitle="Online · replies in seconds"
+      onClose={onClose}
+      heightClass="h-[78%]"
+      headerIcon={<AiAvatar className="h-9 w-9" />}
+    >
+      <div ref={scrollRef} className="no-scrollbar flex-1 space-y-3 overflow-y-auto bg-canvas px-4 py-3">
+        {messages.map((message) => {
+          const isUser = message.role === 'user'
+          return (
+            <div
+              key={message.id}
+              className={`animate-rise flex items-end gap-2 ${isUser ? 'justify-end' : 'justify-start'}`}
+            >
+              {!isUser && <AiAvatar className="h-7 w-7" iconClassName="h-3.5 w-3.5" />}
+              <div
+                className={`max-w-[84%] rounded-[1.2rem] px-3.5 py-2.5 text-[12.5px] font-medium leading-relaxed ${
+                  isUser
+                    ? 'rounded-br-md bg-accent text-white shadow-[0_14px_24px_-14px_rgba(91,77,245,0.95)]'
+                    : 'rounded-bl-md bg-white text-neutral-800 ring-1 ring-black/[0.04] shadow-[0_14px_28px_-20px_rgba(23,24,26,0.45)]'
+                }`}
+              >
+                <p>{message.text}</p>
+
+                {message.bundle && (
+                  <div className="mt-2.5 w-[248px] max-w-full rounded-[1.3rem] bg-[#F7F5F2] p-3 ring-1 ring-black/[0.05]">
+                    <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-accent">
+                      Paneer Butter Masala · Serves 2
+                    </p>
+                    <div className="mt-2 space-y-2">
+                      {BUNDLE.map((item) => (
+                        <div key={item.id} className="flex items-center gap-2.5">
+                          <div
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.7rem] bg-gradient-to-br ${item.tint} ring-1 ring-black/5`}
+                          >
+                            <ProductImage
+                              src={item.image}
+                              alt={item.name}
+                              emoji={item.emoji}
+                              badgeClassName={item.badge}
+                              className="h-7 w-7 rounded-md"
+                              emojiClassName="text-base"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[11.5px] font-bold leading-tight text-neutral-900">{item.name}</p>
+                            <p className="text-[10px] font-medium text-neutral-400">{item.unit}</p>
+                          </div>
+                          <span className="text-[11.5px] font-extrabold text-neutral-900">{formatINR(item.price)}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-2.5 flex items-center justify-between border-t border-dashed border-neutral-300 pt-2.5">
+                      <span className="text-[11px] font-semibold text-neutral-500">Bundle total</span>
+                      <span className="text-[15px] font-extrabold text-neutral-900">{formatINR(BUNDLE_TOTAL)}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onAdd(BUNDLE_IDS, 'Paneer Butter Masala bundle added to your bag')}
+                      className="mt-2.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-accent to-accent-dark text-[12.5px] font-bold text-white shadow-[0_16px_28px_-14px_rgba(91,77,245,0.95)] transition active:scale-[0.97]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Add Bundle ({formatINR(BUNDLE_TOTAL)})
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )
+        })}
+
+        {typing && (
+          <div className="flex items-end gap-2">
+            <AiAvatar className="h-7 w-7" iconClassName="h-3.5 w-3.5" />
+            <div className="flex items-center gap-1 rounded-[1.2rem] rounded-bl-md bg-white px-4 py-3 ring-1 ring-black/[0.04]">
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  className="animate-typing h-1.5 w-1.5 rounded-full bg-neutral-400"
+                  style={{ animationDelay: `${i * 0.15}s` }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {!bundleShown && (
+        <div className="border-t border-black/[0.04] bg-white px-4 pt-3">
+          <button
+            type="button"
+            onClick={askForBundle}
+            disabled={typing}
+            className="flex w-full items-center gap-2 rounded-full bg-accent/10 px-3.5 py-2.5 text-left text-[11.5px] font-bold text-accent ring-1 ring-accent/20 transition hover:bg-accent/15 active:scale-[0.98] disabled:opacity-50"
+          >
+            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            {QUICK_CHIP}
+          </button>
+        </div>
+      )}
+
+      <form onSubmit={handleSend} className="flex items-center gap-2 bg-white px-4 pb-4 pt-3">
+        <input
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          placeholder="Ask for a recipe or a product…"
+          aria-label="Message QuickAI assistant"
+          className="h-11 min-w-0 flex-1 rounded-full bg-[#F7F5F2] px-4 text-[12.5px] font-medium text-neutral-800 outline-none ring-1 ring-black/[0.04] placeholder:text-neutral-400 focus:ring-2 focus:ring-accent/40"
+        />
+        <button
+          type="submit"
+          aria-label="Send message"
+          disabled={!input.trim() || typing}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-white shadow-[0_14px_24px_-12px_rgba(91,77,245,0.95)] transition active:scale-90 disabled:opacity-40"
+        >
+          <Send className="h-[17px] w-[17px]" />
+        </button>
+      </form>
+    </Sheet>
+  )
+}

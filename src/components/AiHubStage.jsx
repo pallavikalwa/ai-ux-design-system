@@ -23,7 +23,7 @@ const MODES = [
     desc: 'Point at a product to detect and add it',
     meta: 'Instant Coffee Jar · ₹185',
     icon: ScanLine,
-    tone: 'emerald',
+    tone: 'accent',
   },
 ]
 
@@ -72,7 +72,6 @@ export default function AiHubStage({ onBack, onOpenMode }) {
         <div className="mt-4 space-y-2.5">
           {MODES.map((mode, i) => {
             const Icon = mode.icon
-            const emerald = mode.tone === 'emerald'
             return (
               <button
                 key={mode.id}
@@ -81,23 +80,13 @@ export default function AiHubStage({ onBack, onOpenMode }) {
                 className="animate-rise flex w-full items-center gap-3 rounded-[1.5rem] bg-white p-3.5 text-left ring-1 ring-black/[0.04] shadow-[0_18px_36px_-24px_rgba(23,24,26,0.5)] transition hover:-translate-y-0.5 active:scale-[0.98]"
                 style={{ animationDelay: `${i * 60}ms` }}
               >
-                <span
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[1.1rem] ${
-                    emerald
-                      ? 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/15'
-                      : 'bg-accent/10 text-accent ring-1 ring-accent/15'
-                  }`}
-                >
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[1.1rem] bg-accent/10 text-accent ring-1 ring-accent/15">
                   <Icon className="h-5 w-5" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] font-extrabold text-neutral-900">{mode.title}</span>
                   <span className="mt-0.5 block text-[11px] font-medium text-neutral-500">{mode.desc}</span>
-                  <span
-                    className={`mt-1.5 inline-block max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                      emerald ? 'bg-emerald-50 text-emerald-700' : 'bg-accent/10 text-accent'
-                    }`}
-                  >
+                  <span className="mt-1.5 inline-block max-w-full truncate rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-bold text-accent">
                     {mode.meta}
                   </span>
                 </span>

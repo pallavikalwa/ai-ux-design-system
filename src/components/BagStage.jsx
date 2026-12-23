@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Check, Minus, Plus, ReceiptText, RotateCcw, Sparkles } from 'lucide-react'
+import { ArrowLeft, Check, Minus, Plus, ReceiptText, RotateCcw, ShoppingBag, Sparkles } from 'lucide-react'
 import ProductImage from './ProductImage'
 import { formatINR } from '../data/items'
 
-const DROP_OFFSETS = [-34, 30, -14, 22, -24, 36, -30, 14]
-const DROP_STAGGER = 380
-const DROP_LAND = 820
+const DROP_START = 700
+const DROP_STAGGER = 420
+const DROP_DURATION = 1900
+const DROP_SETTLE = 1670
 const DELIVERY_SLOTS = ['Now · 11 min', 'In 30 min', 'In 1 hour']
 
 export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onFinalize }) {
@@ -13,6 +14,7 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
   const [drops, setDrops] = useState([])
   const [landed, setLanded] = useState(0)
   const [slot, setSlot] = useState(0)
+  const [bagFailed, setBagFailed] = useState(false)
   const timers = useRef([])
 
   useEffect(() => {
@@ -22,11 +24,16 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
     setDrops(snapshot)
     setLanded(0)
     snapshot.forEach((line, i) => {
-      timers.current.push(setTimeout(() => setLanded(i + 1), DROP_STAGGER * i + DROP_LAND))
+      timers.current.push(
+        setTimeout(() => setLanded(i + 1), DROP_START + DROP_STAGGER * i + DROP_SETTLE),
+      )
     })
     if (snapshot.length > 0) {
       timers.current.push(
-        setTimeout(() => setDrops([]), DROP_STAGGER * (snapshot.length - 1) + DROP_LAND + 700),
+        setTimeout(
+          () => setDrops([]),
+          DROP_START + DROP_STAGGER * (snapshot.length - 1) + DROP_DURATION + 120,
+        ),
       )
     }
     return () => timers.current.forEach(clearTimeout)
@@ -76,17 +83,14 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
           </div>
         ) : (
           <>
-            {/* 3D packing stage */}
-            <div className="relative mt-2 h-[292px] overflow-hidden rounded-[2rem] bg-gradient-to-b from-emerald-100 via-emerald-50/60 to-white ring-1 ring-black/5 shadow-[0_20px_40px_-28px_rgba(16,185,129,0.7)]">
-              <div className="pointer-events-none absolute -left-10 top-6 h-36 w-36 rounded-full bg-white/70 blur-2xl" />
-              <div className="pointer-events-none absolute -right-8 bottom-8 h-32 w-32 rounded-full bg-emerald-200/50 blur-2xl" />
-
+            {/* 3D packing stage: transparent canvas, bag anchored bottom-centre */}
+            <div className="relative mt-1 h-[318px] overflow-hidden rounded-[2rem]">
               {/* status chip */}
               <div
-                className={`absolute left-3.5 top-3.5 z-10 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10.5px] font-bold transition-colors duration-300 ${
+                className={`absolute left-1 top-0 z-20 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10.5px] font-bold transition-colors duration-300 ${
                   allLanded
                     ? 'bg-emerald-500 text-white shadow-[0_12px_22px_-10px_rgba(16,185,129,0.95)]'
-                    : 'bg-white/85 text-neutral-600 ring-1 ring-black/5 backdrop-blur'
+                    : 'bg-white/90 text-neutral-600 ring-1 ring-black/5 shadow-[0_10px_20px_-14px_rgba(23,24,26,0.5)]'
                 }`}
               >
                 {allLanded ? (
@@ -102,55 +106,68 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
                 )}
               </div>
 
-              {/* replay button */}
+              {/* replay button in the corner */}
               <button
                 type="button"
                 onClick={() => setPackKey((k) => k + 1)}
                 aria-label="Replay packing animation"
-                className="absolute right-3.5 top-3.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-neutral-600 ring-1 ring-black/5 backdrop-blur transition hover:text-emerald-600 active:scale-90"
+                className="absolute right-1 top-0 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-neutral-600 ring-1 ring-black/5 shadow-[0_10px_20px_-14px_rgba(23,24,26,0.5)] transition hover:text-emerald-600 active:scale-90"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
 
-              {/* contact shadow under the bag */}
-              <span className="absolute bottom-4 left-1/2 h-6 w-44 -translate-x-1/2 rounded-[50%] bg-emerald-900/20 blur-lg" />
+              {/* soft ambient contact shadow under the bag */}
+              <span className="absolute bottom-3 left-1/2 z-0 h-8 w-56 -translate-x-1/2 rounded-[50%] bg-neutral-900/20 blur-2xl" />
+              <span className="absolute bottom-1 left-1/2 z-0 h-4 w-36 -translate-x-1/2 rounded-[50%] bg-emerald-900/15 blur-lg" />
 
-              {/* grocery bag */}
-              <div
-                className="absolute bottom-5 left-1/2 z-[2] h-[186px] w-[196px] -translate-x-1/2"
-                style={{ animation: 'float 4.4s ease-in-out infinite' }}
-              >
-                <ProductImage
-                  src="/images/bag.png"
-                  alt="QuickAI grocery bag"
-                  emoji="🛍️"
-                  badgeClassName="from-emerald-200/80 to-emerald-50"
-                  className="h-full w-full rounded-[2.2rem]"
-                  emojiClassName="text-[86px]"
-                  imgClassName="drop-shadow-[0_24px_22px_rgba(6,95,70,0.28)]"
-                />
-              </div>
+              {/* ordered items float in an arc above the open rim, then drop behind the front lip */}
+              {drops.map(({ item }, i) => {
+                const n = drops.length
+                const t = n === 1 ? 0 : (i / (n - 1)) * 2 - 1
+                const x = Math.round(t * 112)
+                const y = Math.round(24 + Math.abs(t) * 20)
+                return (
+                  <div
+                    key={`${packKey}-${item.id}`}
+                    className="animate-drop absolute z-0 flex h-14 w-14 items-center justify-center rounded-[1.05rem] bg-white ring-1 ring-black/[0.06] shadow-[0_14px_24px_-12px_rgba(23,24,26,0.45)]"
+                    style={{
+                      left: `calc(50% + ${x}px - 28px)`,
+                      top: `${y}px`,
+                      '--dx': `${-x}px`,
+                      '--dy': `${150 - (y - 24)}px`,
+                      animationDelay: `0ms, ${DROP_START + i * DROP_STAGGER}ms`,
+                    }}
+                  >
+                    <ProductImage
+                      src={item.image}
+                      alt={item.name}
+                      emoji={item.emoji}
+                      badgeClassName={item.badge}
+                      className="h-11 w-11 rounded-[0.85rem]"
+                      emojiClassName="text-2xl"
+                    />
+                    {/* subtle motion line under each floating item */}
+                    <span className="absolute left-1/2 top-full mt-0.5 h-3 w-px -translate-x-1/2 bg-gradient-to-b from-neutral-400/60 to-transparent" />
+                    <span className="absolute left-1/2 top-full mt-0.5 h-2 w-px -translate-x-[5px] rotate-[14deg] bg-gradient-to-b from-neutral-400/35 to-transparent" />
+                    <span className="absolute left-1/2 top-full mt-0.5 h-2 w-px translate-x-[5px] -rotate-[14deg] bg-gradient-to-b from-neutral-400/35 to-transparent" />
+                  </div>
+                )
+              })}
 
-              {/* items dropping into the bag, one by one */}
-              {drops.map(({ item }, i) => (
-                <div
-                  key={`${packKey}-${item.id}`}
-                  className="animate-drop absolute top-[96px] z-10 flex h-16 w-16 items-center justify-center rounded-[1.15rem] bg-white ring-1 ring-black/5 shadow-[0_18px_26px_-12px_rgba(23,24,26,0.4)]"
-                  style={{
-                    left: `calc(50% + ${DROP_OFFSETS[i % DROP_OFFSETS.length]}px - 32px)`,
-                    animationDelay: `${i * DROP_STAGGER}ms`,
-                  }}
-                >
-                  <ProductImage
-                    src={item.image}
-                    alt={item.name}
-                    emoji={item.emoji}
-                    badgeClassName={item.badge}
-                    className="h-12 w-12 rounded-[0.85rem]"
-                    emojiClassName="text-2xl"
+              {/* 3D bag anchored bottom-centre, in front of the falling items */}
+              <div className="absolute bottom-0 left-1/2 z-10 flex h-[244px] w-[244px] -translate-x-1/2 items-end justify-center">
+                {bagFailed ? (
+                  <ShoppingBag className="mb-6 h-36 w-36 text-emerald-500" strokeWidth={1.4} />
+                ) : (
+                  <img
+                    src="/images/bag.png"
+                    alt="QuickAI grocery bag"
+                    draggable={false}
+                    onError={() => setBagFailed(true)}
+                    className="h-full w-full select-none object-contain drop-shadow-[0_20px_18px_rgba(23,24,26,0.16)]"
                   />
-                </div>
-              ))}
+                )}
+              </div>
             </div>
 
             {/* delivery time */}

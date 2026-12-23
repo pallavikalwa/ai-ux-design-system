@@ -44,9 +44,7 @@ export default function AiHubStage({ onBack, onOpenMode }) {
             <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-accent">QuickAI hub</p>
             <h2 className="text-[18px] font-extrabold leading-tight tracking-tight text-neutral-900">AI Search</h2>
           </div>
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-accent ring-1 ring-accent/20">
-            <Sparkles className="h-[18px] w-[18px]" />
-          </span>
+          <span className="h-10 w-10" aria-hidden="true" />
         </div>
 
         {/* hero card */}

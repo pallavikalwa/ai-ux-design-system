@@ -55,23 +55,35 @@
 
 @keyframes dropIntoBag {
   0% {
-    transform: translate3d(0, -160px, 0) scale(0.5) rotate(-10deg);
-    opacity: 0;
-  }
-  18% {
     opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.05) rotate(-4deg);
   }
-  62% {
-    transform: translate3d(0, 4px, 0) scale(0.94) rotate(0deg);
+  22% {
     opacity: 1;
+    transform: translate3d(0, -7px, 0) scale(1.05) rotate(3deg);
   }
-  78% {
-    transform: translate3d(0, -7px, 0) scale(1.03) rotate(2deg);
+  50% {
     opacity: 1;
+    transform: translate3d(calc(var(--dx, 0px) * 0.5), calc(var(--dy, 120px) * 0.5), 0) scale(0.92)
+      rotate(0deg);
+  }
+  88% {
+    opacity: 1;
+    transform: translate3d(calc(var(--dx, 0px) * 0.96), calc(var(--dy, 120px) * 0.96), 0) scale(0.7)
+      rotate(5deg);
   }
   100% {
-    transform: translate3d(0, 34px, 0) scale(0.55) rotate(6deg);
     opacity: 0;
+    transform: translate3d(var(--dx, 0px), var(--dy, 120px), 0) scale(0.6) rotate(7deg);
+  }
+}
+
+@keyframes dropHold {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
@@ -221,7 +233,7 @@
   animation: floatSoft 5.2s ease-in-out infinite;
 }
 .animate-drop {
-  animation: dropIntoBag 0.95s cubic-bezier(0.34, 1.28, 0.5, 1) both;
+  animation: dropHold 0.3s ease-out both, dropIntoBag 1.9s cubic-bezier(0.34, 1.12, 0.5, 1) both;
 }
 .animate-fade-in {
   animation: fadeIn 0.25s ease-out both;

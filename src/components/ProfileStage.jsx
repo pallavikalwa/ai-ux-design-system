@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  ArrowLeft,
   Banknote,
   Bell,
   Bookmark,
@@ -216,7 +217,21 @@ export default function ProfileStage({ order, settings, onToggleSetting, onToast
                 onClick={() => toggleRow('address')}
               />
               {openRow === 'address' && (
-                <div className="animate-rise space-y-2 pb-3">
+                <div className="animate-rise pb-3">
+                  <div className="flex items-center gap-2 pb-2">
+                    <button
+                      type="button"
+                      onClick={() => setOpenRow(null)}
+                      aria-label="Back to profile"
+                      className="glass-pill flex h-7 w-7 items-center justify-center rounded-full text-neutral-700 shadow-sm transition active:scale-90"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-stone-600">
+                      Address Book
+                    </span>
+                  </div>
+                  <div className="space-y-2">
                   {ADDRESSES.map((address) => {
                     const Icon = address.icon
                     return (
@@ -240,6 +255,7 @@ export default function ProfileStage({ order, settings, onToggleSetting, onToast
                       </div>
                     )
                   })}
+                  </div>
                 </div>
               )}
             </div>
@@ -253,7 +269,21 @@ export default function ProfileStage({ order, settings, onToggleSetting, onToast
                 onClick={() => toggleRow('recipes')}
               />
               {openRow === 'recipes' && (
-                <div className="animate-rise space-y-2 pb-3">
+                <div className="animate-rise pb-3">
+                  <div className="flex items-center gap-2 pb-2">
+                    <button
+                      type="button"
+                      onClick={() => setOpenRow(null)}
+                      aria-label="Back to profile"
+                      className="glass-pill flex h-7 w-7 items-center justify-center rounded-full text-neutral-700 shadow-sm transition active:scale-90"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-stone-600">
+                      Bookmarked Recipes
+                    </span>
+                  </div>
+                  <div className="space-y-2">
                   {RECIPES.map((recipe) => (
                     <div key={recipe.name} className="flex items-center gap-2.5 rounded-xl bg-white/70 p-2.5">
                       <div className="flex shrink-0 -space-x-2">
@@ -283,6 +313,7 @@ export default function ProfileStage({ order, settings, onToggleSetting, onToast
                       </div>
                     </div>
                   ))}
+                  </div>
                 </div>
               )}
             </div>

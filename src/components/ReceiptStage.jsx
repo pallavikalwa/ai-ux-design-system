@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Bike, Home, Zap } from 'lucide-react'
+import { ArrowLeft, Bike, Home, Zap } from 'lucide-react'
 import BrandedBag from './BrandedBag'
 import { formatINR } from '../data/items'
 
@@ -43,7 +43,7 @@ function Dashed({ strong = false }) {
   return <div className={`my-3 border-t border-dashed ${strong ? 'border-neutral-400' : 'border-neutral-300'}`} />
 }
 
-export default function ReceiptStage({ order, onConfirm, onHome }) {
+export default function ReceiptStage({ order, onConfirm, onHome, onBack }) {
   const { lines, bill } = order
   const totalQty = lines.reduce((sum, line) => sum + line.qty, 0)
   const date = new Date(order.at)
@@ -53,7 +53,22 @@ export default function ReceiptStage({ order, onConfirm, onHome }) {
 
   return (
     <div className="animate-slide-in-right paper-bg absolute inset-0 z-40 flex flex-col">
-      <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-7 pt-5">
+      <header className="flex items-center justify-between px-4 pb-2 pt-4">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to bag"
+          className="glass-pill flex h-10 w-10 items-center justify-center rounded-full text-neutral-700 shadow-sm transition active:scale-90"
+        >
+          <ArrowLeft className="h-[18px] w-[18px]" />
+        </button>
+        <div className="text-center">
+          <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-emerald-700">Order placed</p>
+          <h2 className="text-[17px] font-extrabold leading-tight tracking-tight text-neutral-900">Your Receipt</h2>
+        </div>
+        <span className="h-10 w-10" aria-hidden="true" />
+      </header>
+      <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-7 pt-3">
         {/* thermal paper receipt */}
         <div className="animate-receipt-in relative mx-auto w-[320px]">
           <div className="receipt-edge-top" />

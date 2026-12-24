@@ -10,15 +10,28 @@ export default function ProductCard({
   onAdd,
   onInc,
   onDec,
+  onOpen,
   layout = 'rail',
   index = 0,
 }) {
   const rail = layout === 'rail'
   const outOfStock = item.inStock === false
+  const open = () => onOpen && onOpen(item)
 
   return (
     <article
-      className={`bento-card animate-rise group relative flex flex-col rounded-2xl p-2.5 transition-transform duration-300 hover:-translate-y-0.5 ${
+      role="button"
+      tabIndex={0}
+      onClick={open}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          open()
+        }
+      }}
+      aria-label={`${item.name}, ${formatINR(item.price)}. Open product details`}
+      className={`bento-card animate-rise group relative flex cursor-pointer flex-col rounded-2xl p-2.5 transition-transform duration-300 hover:-translate-y-0.5 ${
         rail ? 'w-[160px] shrink-0 snap-start' : 'w-full'
       }`}
       style={{ animationDelay: `${Math.min(index, 7) * 45}ms` }}
@@ -50,7 +63,10 @@ export default function ProductCard({
         </div>
         <button
           type="button"
-          onClick={() => onToggleFav(item.id)}
+          onClick={(event) => {
+            event.stopPropagation()
+            onToggleFav(item.id)
+          }}
           aria-label={favorite ? `Remove ${item.name} from favourites` : `Save ${item.name} to favourites`}
           aria-pressed={favorite}
           className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 ring-1 ring-stone-200/60 shadow-sm backdrop-blur transition active:scale-90"
@@ -101,7 +117,10 @@ export default function ProductCard({
           ) : qty === 0 ? (
             <button
               type="button"
-              onClick={() => onAdd(item.id)}
+              onClick={(event) => {
+                event.stopPropagation()
+                onAdd(item.id)
+              }}
               aria-label={`Add ${item.name} to bag`}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[0.7rem] bg-emerald-500 text-white shadow-[0_10px_18px_-8px_rgba(16,185,129,0.9)] transition hover:bg-emerald-600 active:scale-90"
             >
@@ -111,7 +130,10 @@ export default function ProductCard({
             <div className="animate-pop flex h-8 shrink-0 items-center rounded-[0.7rem] bg-emerald-500 px-0.5 text-white shadow-[0_10px_18px_-8px_rgba(16,185,129,0.9)]">
               <button
                 type="button"
-                onClick={() => onDec(item.id)}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onDec(item.id)
+                }}
                 aria-label={`Remove one ${item.name}`}
                 className="flex h-7 w-[22px] items-center justify-center rounded-[0.55rem] transition hover:bg-white/20 active:scale-90"
               >
@@ -122,7 +144,10 @@ export default function ProductCard({
               </span>
               <button
                 type="button"
-                onClick={() => onInc(item.id)}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onInc(item.id)
+                }}
                 aria-label={`Add one more ${item.name}`}
                 className="flex h-7 w-[22px] items-center justify-center rounded-[0.55rem] transition hover:bg-white/20 active:scale-90"
               >

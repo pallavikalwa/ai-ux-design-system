@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
-  Apple,
   ArrowLeft,
   ArrowRight,
   Bell,
@@ -9,35 +8,32 @@ import {
   MapPin,
   MessageSquareText,
   PencilLine,
-  Zap,
 } from 'lucide-react'
 import BrandedBag from './BrandedBag'
 import ProductImage from './ProductImage'
+import { AppleIcon, GoogleIcon } from './BrandIcons'
 import { ITEMS_BY_ID } from '../data/items'
 
-const STEPS = ['splash', 'welcome', 'otp', 'location', 'notify', 'done']
+const STEPS = ['splash', 'otp', 'location', 'notify', 'done']
 const OTP_LENGTH = 4
 const RESEND_SECONDS = 27
 
-function BrandMark({ size = 'md' }) {
-  const big = size === 'lg'
-  return (
-    <div className="flex items-center gap-2">
-      <span
-        className={`flex items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-white shadow-[0_12px_22px_-10px_rgba(16,185,129,0.95)] ${
-          big ? 'h-11 w-11' : 'h-8 w-8'
-        }`}
-      >
-        <Zap className={big ? 'h-5 w-5 fill-white' : 'h-4 w-4 fill-white'} strokeWidth={1.5} />
-      </span>
-      <span
-        className={`font-extrabold tracking-tight text-neutral-900 ${big ? 'text-[26px]' : 'text-[19px]'}`}
-      >
-        QuickAI
-      </span>
-    </div>
-  )
-}
+const EXPO = 'cubic-bezier(0.16, 1, 0.3, 1)'
+const DROP_START = 480
+const DROP_STAGGER = 97 // 480ms … 1159ms for 8 items
+const DROP_DURATION = 430
+const CARD_DELAY = 1350
+
+const SPLASH_ITEMS = [
+  { id: 'tomatoes', x: -90, y: 214, size: 58, rot: -14 },
+  { id: 'onions', x: 78, y: 198, size: 54, rot: 12 },
+  { id: 'bread', x: -46, y: 152, size: 62, rot: 10 },
+  { id: 'milk', x: 42, y: 144, size: 54, rot: -8 },
+  { id: 'eggs', x: -100, y: 172, size: 52, rot: 14 },
+  { id: 'paneer', x: 104, y: 230, size: 50, rot: -12 },
+  { id: 'coffee', x: -12, y: 178, size: 54, rot: 8 },
+  { id: 'rice', x: 24, y: 222, size: 56, rot: -10 },
+]
 
 function PrimaryButton({ children, onClick, disabled = false, type = 'button' }) {
   return (
@@ -61,23 +57,6 @@ function SecondaryButton({ children, onClick }) {
     >
       {children}
     </button>
-  )
-}
-
-function SplashBag() {
-  return (
-    <div className="relative h-[300px] w-[300px]">
-      {/* soft ambient contact shadow that blends into the canvas */}
-      <span className="absolute bottom-8 left-1/2 h-10 w-56 -translate-x-1/2 rounded-[50%] bg-neutral-900/20 blur-2xl" />
-      <span className="absolute bottom-6 left-1/2 h-5 w-36 -translate-x-1/2 rounded-[50%] bg-emerald-900/15 blur-lg" />
-      <div className="animate-float absolute inset-0 flex items-center justify-center">
-        <BrandedBag
-          alt="QuickAI Bag"
-          className="h-full w-full"
-          imgClassName="drop-shadow-[0_26px_26px_rgba(23,24,26,0.16)]"
-        />
-      </div>
-    </div>
   )
 }
 
@@ -106,183 +85,385 @@ function BackButton({ onClick }) {
   )
 }
 
-/* ---------- 1. Splash ---------- */
-function SplashScreen({ onNext, onSkip }) {
-  return (
-    <div className="no-scrollbar flex h-full flex-col overflow-y-auto px-6 pb-8 pt-5">
-      <div className="flex justify-end">
-        <SkipLink onClick={onSkip} />
-      </div>
+/* ---------- 1. Animated Splash + glass auth card ---------- */
+function SplashScreen({ phone, setPhone, onOtp, onSocial, onGuest }) {
+  const digits = phone.replace(/\D/g, '').slice(0, 10)
+  const valid = digits.length === 10
 
-      <div className="flex flex-1 flex-col items-center justify-center text-center">
-        <SplashBag />
-
-        <BrandMark size="lg" />
-        <p className="mt-3 max-w-[270px] text-[14px] font-semibold leading-snug text-stone-600">
-          10 minutes delivery. Everything. Now.
-        </p>
-      </div>
-
-      <div className="space-y-3">
-        <PrimaryButton onClick={onNext}>
-          Get Started
-          <ArrowRight className="h-4 w-4" />
-        </PrimaryButton>
-        <button
-          type="button"
-          onClick={onSkip}
-          className="mx-auto block rounded-full px-4 py-1.5 text-[12px] font-bold text-stone-600 transition hover:text-neutral-900 active:scale-95"
-        >
-          Skip
-        </button>
-      </div>
-    </div>
+  const [reduceMotion] = useState(
+    () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
   )
-}
 
-/* ---------- 2. Welcome / Login ---------- */
-const HERO_TILES = [
-  { id: 'milk', span: 'row-span-2' },
-  { id: 'bread', span: '' },
-  { id: 'coffee', span: '' },
-  { id: 'eggs', span: '' },
-  { id: 'chips', span: '' },
-]
+  const glowRef = useRef(null)
+  const quickRef = useRef(null)
+  const aiRef = useRef(null)
+  const bagRiseRef = useRef(null)
+  const bagBounceRef = useRef(null)
+  const dropsRef = useRef(null)
+  const cardRef = useRef(null)
+  const introAnims = useRef([])
+  const dropAnims = useRef([])
 
-function WelcomeHero() {
+  const cancelDrops = () => {
+    dropAnims.current.forEach((anim) => anim.cancel())
+    dropAnims.current = []
+  }
+
+  const runDrops = () => {
+    cancelDrops()
+    if (!dropsRef.current) return
+    const nodes = dropsRef.current.querySelectorAll('[data-drop]')
+    nodes.forEach((el, i) => {
+      const delay = DROP_START + i * DROP_STAGGER
+      const anim = el.animate(
+        [
+          { transform: 'translate3d(0, -120px, 0) scale(1.06) rotate(var(--rot))', opacity: 0 },
+          { transform: 'translate3d(0, -94px, 0) scale(1.04) rotate(var(--rot))', opacity: 1, offset: 0.22 },
+          { transform: 'translate3d(0, 4px, 0) scale(0.92) rotate(0deg)', opacity: 1, offset: 0.78 },
+          { transform: 'translate3d(0, 28px, 0) scale(0.8) rotate(0deg)', opacity: 0 },
+        ],
+        { duration: DROP_DURATION, delay, easing: 'cubic-bezier(0.45, 0, 0.85, 0.5)', fill: 'both' },
+      )
+      dropAnims.current.push(anim)
+
+      /* micro squash-and-stretch catch bounce on the bag, synced to landing */
+      const landAt = delay + DROP_DURATION * 0.78
+      const bounce = bagBounceRef.current?.animate(
+        [
+          { transform: 'scale(1.03, 0.96)' },
+          { transform: 'scale(1, 1)' },
+        ],
+        { duration: 180, delay: landAt, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' },
+      )
+      if (bounce) dropAnims.current.push(bounce)
+    })
+  }
+
+  useLayoutEffect(() => {
+    if (reduceMotion) return undefined
+
+    const glow = glowRef.current
+    const quick = quickRef.current
+    const ai = aiRef.current
+    const bagRise = bagRiseRef.current
+    const card = cardRef.current
+
+    if (glow) {
+      introAnims.current.push(
+        glow.animate(
+          [
+            { opacity: 0, transform: 'translate(-50%, -50%) scale(0.72)' },
+            { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' },
+          ],
+          { duration: 300, delay: 0, easing: EXPO, fill: 'both' },
+        ),
+      )
+    }
+    if (quick) {
+      introAnims.current.push(
+        quick.animate(
+          [
+            { transform: 'translateX(-72%) scaleX(0.86)', opacity: 0 },
+            { transform: 'translateX(0) scaleX(0.86)', opacity: 1 },
+          ],
+          { duration: 900, delay: 120, easing: EXPO, fill: 'both' },
+        ),
+      )
+    }
+    if (ai) {
+      introAnims.current.push(
+        ai.animate(
+          [
+            { transform: 'translateX(72%) scaleX(0.86)', opacity: 0 },
+            { transform: 'translateX(0) scaleX(0.86)', opacity: 1 },
+          ],
+          { duration: 900, delay: 180, easing: EXPO, fill: 'both' },
+        ),
+      )
+    }
+    if (bagRise) {
+      introAnims.current.push(
+        bagRise.animate(
+          [
+            { transform: 'translateY(120px) rotate(-4deg)', opacity: 0 },
+            { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+          ],
+          { duration: 750, delay: 200, easing: EXPO, fill: 'both' },
+        ),
+      )
+    }
+    if (card) {
+      introAnims.current.push(
+        card.animate(
+          [
+            { transform: 'translateY(28px)', opacity: 0 },
+            { transform: 'translateY(0)', opacity: 1 },
+          ],
+          { duration: 480, delay: CARD_DELAY, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'both' },
+        ),
+      )
+    }
+
+    runDrops()
+
+    return () => {
+      introAnims.current.forEach((anim) => anim.cancel())
+      introAnims.current = []
+      cancelDrops()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduceMotion])
+
+  const replay = () => {
+    if (reduceMotion) return
+    /* bag wobble + grocery drop sequence */
+    if (bagBounceRef.current) {
+      const wobble = bagBounceRef.current.animate(
+        [
+          { transform: 'rotate(0deg) scale(1, 1)' },
+          { transform: 'rotate(-3deg) scale(1.02, 0.98)' },
+          { transform: 'rotate(2.5deg) scale(1, 1)' },
+          { transform: 'rotate(0deg) scale(1, 1)' },
+        ],
+        { duration: 420, easing: 'ease-in-out', fill: 'none' },
+      )
+      dropAnims.current.push(wobble)
+    }
+    runDrops()
+  }
+
   return (
-    <div className="relative mx-auto mt-2 h-[250px] w-full max-w-[330px]" aria-hidden="true">
-      {/* soft bento grid of 3D grocery items */}
+    <div
+      className="relative isolate h-full w-full overflow-hidden"
+      style={{
+        '--bg-top': '#F7F5F2',
+        '--bg-mid': '#ECE3D6',
+        '--bg-bottom': '#E0D3C0',
+        '--emerald': '#10B981',
+        '--emerald-dark': '#059669',
+        '--ink': '#1C1917',
+        '--muted': '#57534E',
+        background: 'linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bottom) 100%)',
+      }}
+    >
+      {/* radial center glow behind the bag */}
       <div
-        className="grid h-[168px] grid-cols-3 grid-rows-2 gap-2.5"
+        ref={glowRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-[300px] z-0 h-[440px] w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-full"
         style={{
-          maskImage: 'linear-gradient(to bottom, black 38%, transparent 100%)',
-          WebkitMaskImage: 'linear-gradient(to bottom, black 38%, transparent 100%)',
+          background:
+            'radial-gradient(circle, rgba(16,185,129,0.26) 0%, rgba(255,255,255,0.55) 38%, rgba(255,255,255,0) 70%)',
         }}
+      />
+
+      {/* z-1: giant QUICK word half, upper-left behind the bag */}
+      <div
+        ref={quickRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-[-10px] top-[62px] z-[1] select-none font-league text-[172px] uppercase leading-[0.8] text-[color:var(--ink)]"
+        style={{ transform: 'scaleX(0.86)', transformOrigin: 'left center', letterSpacing: '0.01em' }}
       >
-        {HERO_TILES.map((tile, i) => {
-          const item = ITEMS_BY_ID[tile.id]
+        QUICK
+      </div>
+
+      {/* z-2: subtle dark inner shadow rim behind items */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-[232px] z-[2] h-[124px] w-[236px] -translate-x-1/2 rounded-[50%]"
+        style={{
+          background:
+            'radial-gradient(ellipse at 50% 45%, rgba(45,28,12,0.42) 0%, rgba(45,28,12,0.18) 55%, rgba(45,28,12,0) 76%)',
+          filter: 'blur(10px)',
+        }}
+      />
+
+      {/* z-3: falling grocery items, clipped above the lower rim */}
+      <div
+        ref={dropsRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[3]"
+        style={{ clipPath: 'inset(-120vh 0 38% 0)', WebkitClipPath: 'inset(-120vh 0 38% 0)' }}
+      >
+        {SPLASH_ITEMS.map((entry) => {
+          const item = ITEMS_BY_ID[entry.id]
           if (!item) return null
           return (
             <div
-              key={tile.id}
-              className={`bento-card flex items-center justify-center rounded-2xl bg-gradient-to-br ${item.tint} ${tile.span}`}
+              key={entry.id}
+              data-drop={entry.id}
+              className="absolute"
+              style={{
+                left: `calc(50% + ${entry.x}px - ${entry.size / 2}px)`,
+                top: `${entry.y}px`,
+                width: entry.size,
+                height: entry.size,
+                '--rot': `${entry.rot}deg`,
+                filter: 'drop-shadow(0 14px 18px rgba(45,28,12,0.20))',
+              }}
             >
-              <div
-                className="h-[76%] w-[76%] -rotate-3"
-                style={{ animation: `floatSoft ${4.4 + (i % 3) * 0.6}s ease-in-out ${i * 0.2}s infinite` }}
-              >
-                <ProductImage
-                  src={item.image}
-                  alt={item.name}
-                  emoji={item.emoji}
-                  badgeClassName={item.badge}
-                  className="h-full w-full"
-                  emojiClassName="text-3xl"
-                  imgClassName="drop-shadow-[0_10px_10px_rgba(23,24,26,0.16)]"
-                />
-              </div>
+              <ProductImage
+                src={item.image}
+                alt={item.name}
+                emoji={item.emoji}
+                badgeClassName={item.badge}
+                className="h-full w-full"
+                emojiClassName="text-3xl"
+              />
             </div>
           )
         })}
       </div>
 
-      {/* grid fades into the QuickAI bag logo */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#F3F0EA] via-[#F3F0EA]/85 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 flex justify-center">
-        <div className="relative h-[138px] w-[138px]">
-          <span className="absolute bottom-3 left-1/2 h-5 w-24 -translate-x-1/2 rounded-[50%] bg-neutral-900/20 blur-xl" />
-          <div className="animate-float relative h-full w-full">
-            <BrandedBag
-              alt="QuickAI Bag"
-              className="h-full w-full"
-              imgClassName="drop-shadow-[0_16px_16px_rgba(23,24,26,0.15)]"
-            />
-          </div>
+      {/* z-4: main bag, centered (~250px) */}
+      <div className="absolute left-1/2 top-[176px] z-[4] h-[250px] w-[250px] -translate-x-1/2">
+        <div ref={bagRiseRef} className="h-full w-full">
+          <button
+            type="button"
+            onClick={replay}
+            aria-label="Replay bag and grocery drop animation"
+            className="block h-full w-full cursor-pointer bg-transparent"
+          >
+            <div ref={bagBounceRef} className="h-full w-full" style={{ transformOrigin: '50% 78%' }}>
+              <BrandedBag
+                alt="QuickAI Bag"
+                className="h-full w-full"
+                imgClassName="drop-shadow-[0_26px_26px_rgba(45,28,12,0.22)]"
+              />
+            </div>
+          </button>
         </div>
       </div>
-    </div>
-  )
-}
 
-function WelcomeScreen({ phone, setPhone, onNext, onSocial, onBack, onSkip }) {
-  const digits = phone.replace(/\D/g, '').slice(0, 10)
-  const valid = digits.length === 10
-
-  return (
-    <div className="no-scrollbar relative flex h-full flex-col overflow-y-auto px-6 pb-8 pt-4">
-      <div className="flex items-center justify-between">
-        <BackButton onClick={onBack} />
-        <button
-          type="button"
-          onClick={onSkip}
-          className="glass-pill rounded-full px-4 py-2 text-[11.5px] font-bold text-stone-700 shadow-sm transition hover:text-neutral-900 active:scale-95"
-        >
-          Skip login
-        </button>
+      {/* z-5: giant AI word half in emerald, lower-right overlapping bag corner */}
+      <div
+        ref={aiRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute right-[-6px] top-[266px] z-[5] select-none font-league text-[172px] uppercase leading-[0.8] text-[color:var(--emerald)]"
+        style={{ transform: 'scaleX(0.86)', transformOrigin: 'right center', letterSpacing: '0.01em' }}
+      >
+        AI
       </div>
 
-      <WelcomeHero />
-
-      <div className="mt-1 text-center">
-        <h1 className="text-[25px] font-extrabold leading-tight tracking-tight text-neutral-900">
-          Welcome to QuickAI
-        </h1>
-        <p className="mt-1.5 text-[12px] font-medium leading-relaxed text-stone-600">
-          Sign in to shop fresh picks, snacks and daily needs at your door.
-        </p>
-      </div>
-
-      <div className="mt-5">
-        <label htmlFor="onboarding-phone" className="text-[11.5px] font-bold text-neutral-700">
-          Enter your mobile number
-        </label>
-        <div className="bento-card mt-2 flex h-[54px] items-center gap-2 rounded-2xl px-3 focus-within:border-emerald-500/45 focus-within:ring-2 focus-within:ring-emerald-500/25">
-          <span className="flex h-9 shrink-0 items-center gap-1 rounded-xl bg-[#F7F5F2] px-2.5 text-[13px] font-extrabold text-neutral-700">
-            🇮🇳 +91
-          </span>
-          <input
-            id="onboarding-phone"
-            value={digits}
-            onChange={(event) => setPhone(event.target.value.replace(/\D/g, '').slice(0, 10))}
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel"
-            placeholder="98765 43210"
-            aria-label="Mobile number"
-            className="h-full min-w-0 flex-1 bg-transparent text-[15px] font-bold tracking-wide text-neutral-900 outline-none placeholder:font-medium placeholder:text-stone-600"
+      {/* z-6: top brand mark */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[6] flex items-center justify-center gap-2.5 pt-5">
+        <span className="relative flex h-9 w-9 items-center justify-center">
+          <span
+            className="absolute inset-0 rounded-full bg-emerald-400/60 blur-md"
+            aria-hidden="true"
           />
+          <img
+            src="/images/ai-avatar.png"
+            alt=""
+            draggable={false}
+            className="relative h-9 w-9 rounded-full object-cover ring-2 ring-white/80 shadow-[0_8px_18px_-8px_rgba(16,185,129,0.9)]"
+          />
+        </span>
+        <span className="font-manrope text-[20px] font-extrabold tracking-tight text-[color:var(--ink)]">
+          QuickAI
+        </span>
+      </div>
+
+      {/* z-6: bottom glassmorphism auth card */}
+      <div ref={cardRef} className="absolute inset-x-0 bottom-0 z-[6]">
+        <div
+          className="rounded-t-[28px] border border-b-0 border-white/85 px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-4 shadow-[0_-18px_50px_-24px_rgba(45,28,12,0.35)] sm:rounded-[28px] sm:border-b"
+          style={{
+            background: 'rgba(255,255,255,0.72)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
+          }}
+        >
+          <p className="text-center font-manrope text-[13px] font-medium leading-snug text-[color:var(--muted)]">
+            Groceries in 10 minutes. Powered by AI.
+          </p>
+
+          {/* primary row: phone input + Continue with OTP */}
+          <div className="mt-3 flex items-center gap-2">
+            <label
+              htmlFor="onboarding-phone"
+              className="flex h-12 min-w-0 flex-1 items-center gap-1.5 rounded-full border bg-white px-3 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20"
+              style={{ borderColor: 'rgba(28,25,23,0.12)' }}
+            >
+              <span className="shrink-0 font-manrope text-[13px] font-bold text-[color:var(--ink)]">+91</span>
+              <input
+                id="onboarding-phone"
+                value={digits}
+                onChange={(event) => setPhone(event.target.value.replace(/\D/g, '').slice(0, 10))}
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
+                placeholder="Enter phone number"
+                aria-label="Phone number"
+                className="h-full min-w-0 flex-1 bg-transparent font-manrope text-[13px] font-semibold tracking-wide text-[color:var(--ink)] outline-none placeholder:font-medium placeholder:text-[color:var(--muted)]"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={onOtp}
+              disabled={!valid}
+              className="h-12 shrink-0 whitespace-nowrap rounded-full bg-[color:var(--emerald)] px-4 font-manrope text-[12px] font-bold text-white shadow-[0_14px_26px_-12px_rgba(16,185,129,0.9)] transition hover:scale-[1.03] hover:bg-[color:var(--emerald-dark)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:hover:scale-100 disabled:hover:bg-[color:var(--emerald)]"
+              style={{ borderRadius: 99 }}
+            >
+              Continue with OTP
+            </button>
+          </div>
+
+          {/* hairline divider with OR */}
+          <div className="mt-3 flex items-center gap-3">
+            <span className="h-px flex-1 bg-[rgba(28,25,23,0.12)]" />
+            <span className="font-manrope text-[11px] font-semibold uppercase tracking-[0.18em] text-[#57534E]">
+              OR
+            </span>
+            <span className="h-px flex-1 bg-[rgba(28,25,23,0.12)]" />
+          </div>
+
+          {/* secondary row: Google + Apple */}
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={onSocial}
+              className="flex h-11 items-center justify-center gap-2 rounded-full border border-black/[0.08] bg-white/85 font-manrope text-[12.5px] font-bold text-[#1C1917] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
+            >
+              <GoogleIcon className="h-[18px] w-[18px]" />
+              Google
+            </button>
+            <button
+              type="button"
+              onClick={onSocial}
+              className="flex h-11 items-center justify-center gap-2 rounded-full border border-black/[0.08] bg-white/85 font-manrope text-[12.5px] font-bold text-[#1C1917] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
+            >
+              <AppleIcon className="h-[18px] w-[18px]" />
+              Apple
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onGuest}
+            className="mx-auto mt-3 block font-manrope text-[12px] font-medium text-[#57534E] underline-offset-2 transition hover:underline active:scale-95"
+          >
+            Browse as Guest
+          </button>
         </div>
-
-        <div className="mt-4">
-          <PrimaryButton onClick={onNext} disabled={!valid}>
-            Quick login with OTP
-            <ArrowRight className="h-4 w-4" />
-          </PrimaryButton>
-        </div>
       </div>
 
-      <div className="my-5 flex items-center gap-3">
-        <span className="h-px flex-1 bg-stone-300/80" />
-        <span className="text-[10.5px] font-extrabold tracking-[0.2em] text-stone-600">OR</span>
-        <span className="h-px flex-1 bg-stone-300/80" />
-      </div>
-
-      <div className="space-y-2.5">
-        <SecondaryButton onClick={onSocial}>
-          <span className="text-[15px] font-black text-[#4285F4]">G</span>
-          Continue with Google
-        </SecondaryButton>
-        <SecondaryButton onClick={onSocial}>
-          <Apple className="h-4 w-4 fill-neutral-900 text-neutral-900" />
-          Continue with Apple
-        </SecondaryButton>
-      </div>
+      {/* paper noise overlay (inline feTurbulence) */}
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[7] h-full w-full opacity-[0.045]"
+      >
+        <filter id="splash-noise">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#splash-noise)" />
+      </svg>
     </div>
   )
 }
 
-/* ---------- 3. Enter OTP ---------- */
+/* ---------- 2. Enter OTP ---------- */
 function OtpScreen({ phone, onNext, onBack, onSkip }) {
   const [otp, setOtp] = useState(Array(OTP_LENGTH).fill(''))
   const [seconds, setSeconds] = useState(RESEND_SECONDS)
@@ -427,7 +608,7 @@ function OtpScreen({ phone, onNext, onBack, onSkip }) {
   )
 }
 
-/* ---------- 4. Allow Location Access ---------- */
+/* ---------- 3. Allow Location Access ---------- */
 function LocationScreen({ onNext, onSkip }) {
   return (
     <div className="no-scrollbar flex h-full flex-col overflow-y-auto px-6 pb-8 pt-4">
@@ -489,7 +670,7 @@ function LocationScreen({ onNext, onSkip }) {
   )
 }
 
-/* ---------- 5. Stay Updated (Notifications) ---------- */
+/* ---------- 4. Stay Updated (Notifications) ---------- */
 function NotifyScreen({ onNext, onSkip }) {
   return (
     <div className="no-scrollbar flex h-full flex-col overflow-y-auto px-6 pb-8 pt-4">
@@ -553,7 +734,7 @@ function NotifyScreen({ onNext, onSkip }) {
   )
 }
 
-/* ---------- 6. You're All Set ---------- */
+/* ---------- 5. You're All Set ---------- */
 function DoneScreen({ onNext }) {
   return (
     <div className="no-scrollbar flex h-full flex-col overflow-y-auto px-6 pb-8 pt-4">
@@ -606,23 +787,19 @@ export default function Onboarding({ onFinish }) {
 
       <div key={step} className="animate-fade-in h-full w-full">
         {step === 'splash' && (
-          <SplashScreen onNext={() => go('welcome')} onSkip={onFinish} />
-        )}
-        {step === 'welcome' && (
-          <WelcomeScreen
+          <SplashScreen
             phone={phone}
             setPhone={setPhone}
-            onNext={() => go('otp')}
+            onOtp={() => go('otp')}
             onSocial={() => go('location')}
-            onBack={() => go('splash')}
-            onSkip={onFinish}
+            onGuest={onFinish}
           />
         )}
         {step === 'otp' && (
           <OtpScreen
             phone={phone}
             onNext={() => go('location')}
-            onBack={() => go('welcome')}
+            onBack={() => go('splash')}
             onSkip={onFinish}
           />
         )}

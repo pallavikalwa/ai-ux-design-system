@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  ArrowLeft,
   BadgeCheck,
   Bike,
   Check,
@@ -164,7 +165,7 @@ const STEP_META = [
   { label: 'Arrived at your doorstep', icon: MapPin },
 ]
 
-export default function TrackerStage({ order, onHome, onToast }) {
+export default function TrackerStage({ order, onHome, onToast, onBack }) {
   const [phase, setPhase] = useState(0) // 0 confirmed, 1 packing, 2 out, 3 arrived, 4 delivered
   const [packPct, setPackPct] = useState(0)
   const [travel, setTravel] = useState(0)
@@ -336,9 +337,19 @@ export default function TrackerStage({ order, onHome, onToast }) {
       <div className="no-scrollbar flex-1 overflow-y-auto overflow-x-hidden px-4 pb-28 pt-5">
         {/* header */}
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-emerald-700">Live tracking</p>
-            <h2 className="text-[19px] font-extrabold tracking-tight text-neutral-900">Order {order.id}</h2>
+          <div className="flex min-w-0 items-start gap-2.5">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to receipt"
+              className="glass-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-700 shadow-sm transition active:scale-90"
+            >
+              <ArrowLeft className="h-[18px] w-[18px]" />
+            </button>
+            <div className="min-w-0">
+              <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-emerald-700">Live tracking</p>
+              <h2 className="text-[19px] font-extrabold tracking-tight text-neutral-900">Order {order.id}</h2>
+            </div>
           </div>
           <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-500/20 shadow-[0_10px_20px_-14px_rgba(16,185,129,0.9)]">
             <span className={`h-1.5 w-1.5 rounded-full bg-emerald-500 ${delivered ? '' : 'animate-pulse'}`} />

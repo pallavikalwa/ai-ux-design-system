@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Heart, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { ArrowLeft, Heart, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { AISLES, ITEMS } from '../data/items'
 import { AISLE_ICONS, AISLE_TINTS } from '../data/categoryMeta'
 import { DEFAULT_FILTERS, applyFilters, countActiveFilters } from '../data/filters'
@@ -16,6 +16,8 @@ export default function CategoryStage({
   onAdd,
   onToggleFav,
   onOpenWishlist,
+  onOpenProduct,
+  onBack,
   wishlistCount = 0,
 }) {
   const [selected, setSelected] = useState('All')
@@ -49,9 +51,19 @@ export default function CategoryStage({
     <div className="relative h-full w-full">
       <div className="no-scrollbar paper-bg h-[812px] w-[375px] overflow-y-auto overflow-x-hidden">
         <header className="glass-header sticky top-0 z-30 flex items-center justify-between gap-3 px-4 pb-3 pt-3.5">
-          <div>
-            <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-emerald-700">Explore aisles</p>
-            <h2 className="text-[20px] font-extrabold leading-tight tracking-tight text-neutral-900">Category</h2>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to home"
+              className="glass-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-700 shadow-sm transition active:scale-90"
+            >
+              <ArrowLeft className="h-[18px] w-[18px]" />
+            </button>
+            <div className="min-w-0">
+              <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-emerald-700">Explore aisles</p>
+              <h2 className="text-[20px] font-extrabold leading-tight tracking-tight text-neutral-900">Category</h2>
+            </div>
           </div>
           <button
             type="button"
@@ -170,6 +182,7 @@ export default function CategoryStage({
                     onAdd={onAdd}
                     onInc={onInc}
                     onDec={onDec}
+                    onOpen={onOpenProduct}
                     layout="grid"
                     index={i}
                   />

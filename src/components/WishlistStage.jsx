@@ -11,6 +11,7 @@ export default function WishlistStage({
   onMoveToBag,
   onBack,
   onExplore,
+  onOpenProduct,
 }) {
   return (
     <div className="animate-slide-in-right paper-bg absolute inset-0 z-40 flex flex-col">
@@ -65,7 +66,18 @@ export default function WishlistStage({
                 return (
                   <article
                     key={item.id}
-                    className="bento-card animate-rise relative flex flex-col rounded-2xl p-2.5"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onOpenProduct && onOpenProduct(item)}
+                    onKeyDown={(event) => {
+                      if (event.target !== event.currentTarget) return
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        onOpenProduct && onOpenProduct(item)
+                      }
+                    }}
+                    aria-label={`${item.name}, ${formatINR(item.price)}. Open product details`}
+                    className="bento-card animate-rise relative flex cursor-pointer flex-col rounded-2xl p-2.5"
                     style={{ animationDelay: `${Math.min(i, 7) * 45}ms` }}
                   >
                     <div
@@ -85,7 +97,10 @@ export default function WishlistStage({
                       </div>
                       <button
                         type="button"
-                        onClick={() => onToggleFav(item.id)}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          onToggleFav(item.id)
+                        }}
                         aria-label={`Remove ${item.name} from wishlist`}
                         aria-pressed="true"
                         className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 ring-1 ring-black/5 shadow-sm backdrop-blur transition active:scale-90"
@@ -132,7 +147,10 @@ export default function WishlistStage({
                         ) : qty === 0 ? (
                           <button
                             type="button"
-                            onClick={() => onMoveToBag(item.id)}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              onMoveToBag(item.id)
+                            }}
                             aria-label={`Move ${item.name} to bag`}
                             className="flex h-9 w-full items-center justify-center gap-1.5 rounded-[0.8rem] bg-gradient-to-r from-accent to-accent-dark text-[11.5px] font-bold text-white shadow-[0_12px_20px_-10px_rgba(16,185,129,0.95)] transition active:scale-95"
                           >
@@ -143,7 +161,10 @@ export default function WishlistStage({
                           <div className="flex h-9 w-full items-center justify-between rounded-[0.8rem] bg-accent px-1 text-white shadow-[0_12px_20px_-10px_rgba(16,185,129,0.95)]">
                             <button
                               type="button"
-                              onClick={() => onDec(item.id)}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                onDec(item.id)
+                              }}
                               aria-label={`Remove one ${item.name}`}
                               className="flex h-8 w-8 items-center justify-center rounded-[0.65rem] transition hover:bg-white/20 active:scale-90"
                             >
@@ -152,7 +173,10 @@ export default function WishlistStage({
                             <span className="text-[11px] font-extrabold tabular-nums">{qty} in bag</span>
                             <button
                               type="button"
-                              onClick={() => onInc(item.id)}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                onInc(item.id)
+                              }}
                               aria-label={`Add one more ${item.name}`}
                               className="flex h-8 w-8 items-center justify-center rounded-[0.65rem] transition hover:bg-white/20 active:scale-90"
                             >

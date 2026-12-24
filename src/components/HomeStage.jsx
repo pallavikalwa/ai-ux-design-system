@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Heart, Mic, Search, SlidersHorizontal, Sparkles, Zap } from 'lucide-react'
+import { ArrowLeft, Heart, Mic, Search, SlidersHorizontal, Sparkles, Zap } from 'lucide-react'
 import { AISLES, ITEMS } from '../data/items'
 import { AISLE_ICONS } from '../data/categoryMeta'
 import { DEFAULT_FILTERS, applyFilters, countActiveFilters } from '../data/filters'
@@ -8,7 +8,7 @@ import UserAvatar from './UserAvatar'
 import FilterSortBar from './FilterSortBar'
 import FilterDrawer from './FilterDrawer'
 
-function Rail({ eyebrow, title, items, bag, favs, onToggleFav, onAdd, onInc, onDec }) {
+function Rail({ eyebrow, title, items, bag, favs, onToggleFav, onAdd, onInc, onDec, onOpenProduct }) {
   return (
     <section className="mt-5">
       <div className="flex items-end justify-between">
@@ -31,6 +31,7 @@ function Rail({ eyebrow, title, items, bag, favs, onToggleFav, onAdd, onInc, onD
             onAdd={onAdd}
             onInc={onInc}
             onDec={onDec}
+            onOpen={onOpenProduct}
             layout="rail"
             index={i}
           />
@@ -52,6 +53,7 @@ export default function HomeStage({
   onOpenAi,
   onProfile,
   onOpenWishlist,
+  onOpenProduct,
   wishlistCount = 0,
 }) {
   const [query, setQuery] = useState('')
@@ -97,7 +99,21 @@ export default function HomeStage({
         {/* sticky frosted header */}
         <header className="glass-header sticky top-0 z-30 px-4 pb-3 pt-3.5">
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+            <div className="flex min-w-0 items-start gap-2.5">
+              {scopeActive && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('')
+                    setAisle('All')
+                  }}
+                  aria-label="Back to home feed"
+                  className="glass-pill mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-700 shadow-sm transition active:scale-90"
+                >
+                  <ArrowLeft className="h-[18px] w-[18px]" />
+                </button>
+              )}
+              <div className="min-w-0">
               <p className="text-[10.5px] font-semibold tracking-wide text-stone-600">delivered in</p>
               <p className="mt-0.5 flex items-center gap-1.5 text-[21px] font-extrabold leading-tight tracking-tight text-emerald-600">
                 11 minutes
@@ -110,6 +126,7 @@ export default function HomeStage({
                   hyderabad, 3rd floor
                 </span>
               </p>
+              </div>
             </div>
             <div className="mt-0.5 flex shrink-0 items-center gap-2">
               <button
@@ -244,6 +261,7 @@ export default function HomeStage({
               onAdd={onAdd}
               onInc={onInc}
               onDec={onDec}
+              onOpenProduct={onOpenProduct}
             />
           ) : (
             <>
@@ -258,6 +276,7 @@ export default function HomeStage({
                   onAdd={onAdd}
                   onInc={onInc}
                   onDec={onDec}
+                  onOpenProduct={onOpenProduct}
                 />
               )}
               {bestSellers.length > 0 && (
@@ -271,6 +290,7 @@ export default function HomeStage({
                   onAdd={onAdd}
                   onInc={onInc}
                   onDec={onDec}
+                  onOpenProduct={onOpenProduct}
                 />
               )}
               {buyAgain.length > 0 && (
@@ -284,6 +304,7 @@ export default function HomeStage({
                   onAdd={onAdd}
                   onInc={onInc}
                   onDec={onDec}
+                  onOpenProduct={onOpenProduct}
                 />
               )}
             </>

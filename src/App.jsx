@@ -13,13 +13,15 @@ import ReceiptStage from './components/ReceiptStage'
 import TrackerStage from './components/TrackerStage'
 import Onboarding from './components/Onboarding'
 import WishlistStage from './components/WishlistStage'
-import { ITEMS, computeBill, formatINR, makeOrderId } from './data/items'
+import ProductDetail from './components/ProductDetail'
+import { ITEMS, ITEMS_BY_ID, computeBill, formatINR, makeOrderId } from './data/items'
 
 export default function App() {
   const [bag, setBag] = useState({})
   const [favs, setFavs] = useState({})
   const [tab, setTab] = useState('home') // home | category | cart | profile
   const [view, setView] = useState(null) // null | ai | bag | receipt | track
+  const [productId, setProductId] = useState(null)
   const [sheet, setSheet] = useState(null) // mic | camera | assistant
   const [order, setOrder] = useState(null)
   const [toast, setToast] = useState(null)
@@ -153,6 +155,15 @@ export default function App() {
     setHomeKey((k) => k + 1)
   }
 
+  const product = productId ? ITEMS_BY_ID[productId] : null
+
+  const openProduct = useCallback((item) => {
+    setSheet(null)
+    setProductId(item.id)
+  }, [])
+
+  const closeProduct = useCallback(() => setProductId(null), [])
+
   const productProps = {
     bag,
     favs,
@@ -160,9 +171,10 @@ export default function App() {
     onDec: dec,
     onAdd: (id) => addItems([id]),
     onToggleFav: toggleFav,
+    onOpenProduct: openProduct,
   }
 
-  const cartVisible = view === null && (tab === 'home' || tab === 'category') && count > 0
+  const cartVisible = view === null && !product && (tab === 'home' || tab === 'category') && count > 0
   const navActiveTab = view === 'bag' ? 'cart' : tab
 
   return (
@@ -199,6 +211,7 @@ export default function App() {
                 {...productProps}
                 count={count}
                 onOpenWishlist={openWishlist}
+                onBack={() => selectTab('home')}
                 wishlistCount={wishlistCount}
               />
             )}
@@ -226,6 +239,7 @@ export default function App() {
                 onToggleFav={toggleFav}
                 onMoveToBag={moveToBag}
                 onBack={() => setView(null)}
+                onOpenProduct={openProduct}
                 onExplore={() => {
                   setView(null)
                   setTab('home')
@@ -246,11 +260,46 @@ export default function App() {
             )}
 
             {view === 'receipt' && order && (
-              <ReceiptStage order={order} onConfirm={() => setView('track')} onHome={resetToHome} />
+              <ReceiptStage
+                order={order}
+                onConfirm={() => setView('track')}
+                onHome={resetToHome}
+                onBack={() => setView('bag')}
+              />
             )}
 
             {view === 'track' && order && (
-              <TrackerStage order={order} onHome={resetToHome} onToast={showToast} />
+              <TrackerStage
+                order={order}
+                onHome={resetToHome}
+                onToast={showToast}
+                onBack={() => setView('receipt')}
+              />
+            )}
+
+            {product && (
+              <ProductDetail
+                key={product.id}
+                item={product}
+                qty={bag[product.id] || 0}
+                favorite={!!favs[product.id]}
+                count={count}
+                cartTotal={bill.total}
+                onBack={closeProduct}
+                onToggleFav={toggleFav}
+                onAddToCart={(id, n = 1) =>
+                  addItems(Array.from({ length: n }, () => id), 'Added to cart')}
+                onViewCart={() => {
+                  closeProduct()
+                  setView('bag')
+                }}
+                onSearch={() => {
+                  closeProduct()
+                  setView(null)
+                  setTab('home')
+                }}
+                onToast={showToast}
+              />
             )}
 
             {/* floating cart pill: only on Home and Category when bag has items */}
@@ -272,7 +321,7 @@ export default function App() {
             )}
 
             {/* fixed glass bottom navigation */}
-            {(view === null || view === 'bag') && (
+            {(view === null || view === 'bag') && !product && (
               <BottomNav
                 tab={navActiveTab}
                 count={count}

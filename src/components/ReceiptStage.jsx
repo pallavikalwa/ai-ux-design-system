@@ -82,10 +82,8 @@ export default function ReceiptStage({ order, onConfirm, onHome }) {
               <div className="relative h-[94px] w-[94px]">
                 <span className="absolute -bottom-0.5 left-1/2 h-3 w-16 -translate-x-1/2 rounded-[50%] bg-black/15 blur-[5px]" />
                 <BrandedBag
-                  compact
-                  alt="QuickAI branded grocery bag"
+                  alt="QuickAI Bag"
                   className="relative h-[94px] w-[94px]"
-                  iconClassName="h-14 w-14 text-emerald-500"
                   imgClassName="drop-shadow-[0_12px_12px_rgba(23,24,26,0.22)]"
                 />
               </div>

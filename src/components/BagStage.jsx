@@ -66,8 +66,13 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
       <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-32">
         {lines.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center pb-16 text-center">
-            <div className="flex h-24 w-24 items-center justify-center rounded-[2rem] bg-gradient-to-br from-emerald-100 to-emerald-50 text-5xl ring-1 ring-black/5 shadow-[0_18px_30px_-18px_rgba(23,24,26,0.4)]">
-              🛍️
+            <div className="relative h-[168px] w-[168px]">
+              <span className="absolute bottom-5 left-1/2 h-6 w-32 -translate-x-1/2 rounded-[50%] bg-neutral-900/20 blur-2xl" />
+              <BrandedBag
+                alt="QuickAI Bag"
+                className="relative h-full w-full"
+                imgClassName="drop-shadow-[0_18px_16px_rgba(23,24,26,0.16)]"
+              />
             </div>
             <h3 className="mt-4 text-[16px] font-extrabold text-neutral-900">Your bag is empty</h3>
             <p className="mt-1 max-w-[220px] text-[12px] font-medium text-neutral-500">
@@ -157,9 +162,8 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
               {/* 3D bag anchored bottom-centre, in front of the falling items */}
               <div className="absolute bottom-0 left-1/2 z-10 flex h-[244px] w-[244px] -translate-x-1/2 items-end justify-center">
                 <BrandedBag
-                  alt="QuickAI branded grocery bag"
+                  alt="QuickAI Bag"
                   className="h-full w-full"
-                  iconClassName="mb-6 h-36 w-36 text-emerald-500"
                   imgClassName="drop-shadow-[0_20px_18px_rgba(23,24,26,0.16)]"
                 />
               </div>

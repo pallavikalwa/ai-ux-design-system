@@ -69,7 +69,7 @@ function SplashBag() {
       <span className="absolute bottom-6 left-1/2 h-5 w-36 -translate-x-1/2 rounded-[50%] bg-emerald-900/15 blur-lg" />
       <div className="animate-float absolute inset-0 flex items-center justify-center">
         <BrandedBag
-          alt="QuickAI 3D grocery bag"
+          alt="QuickAI Bag"
           className="h-full w-full"
           imgClassName="drop-shadow-[0_26px_26px_rgba(23,24,26,0.16)]"
         />

@@ -20,7 +20,7 @@ export default function CameraModal({ onClose, onAdd }) {
       tone="dark"
       onClose={onClose}
       headerIcon={
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/25 text-indigo-200 ring-1 ring-accent/50">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/25 text-emerald-100 ring-1 ring-accent/50">
           <Camera className="h-4 w-4" />
         </span>
       }
@@ -54,22 +54,22 @@ export default function CameraModal({ onClose, onAdd }) {
             />
           </div>
 
-          {/* indigo-purple scanning bounding box */}
+          {/* emerald scanning bounding box */}
           <div
             className={`absolute left-1/2 top-1/2 h-[190px] w-[190px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.5rem] border-2 transition-colors duration-500 ${
               locked
-                ? 'border-accent bg-accent/[0.08] shadow-[0_0_0_9999px_rgba(0,0,0,0.45),0_0_36px_rgba(91,77,245,0.55)]'
-                : 'border-accent/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.4),0_0_26px_rgba(91,77,245,0.4)]'
+                ? 'border-accent bg-accent/[0.08] shadow-[0_0_0_9999px_rgba(0,0,0,0.45),0_0_36px_rgba(16,185,129,0.55)]'
+                : 'border-accent/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.4),0_0_26px_rgba(16,185,129,0.4)]'
             }`}
           >
             {/* corner ticks */}
-            <span className="absolute left-1.5 top-1.5 h-5 w-5 rounded-tl-lg border-l-[3px] border-t-[3px] border-indigo-300" />
-            <span className="absolute right-1.5 top-1.5 h-5 w-5 rounded-tr-lg border-r-[3px] border-t-[3px] border-indigo-300" />
-            <span className="absolute bottom-1.5 left-1.5 h-5 w-5 rounded-bl-lg border-b-[3px] border-l-[3px] border-indigo-300" />
-            <span className="absolute bottom-1.5 right-1.5 h-5 w-5 rounded-br-lg border-b-[3px] border-r-[3px] border-indigo-300" />
+            <span className="absolute left-1.5 top-1.5 h-5 w-5 rounded-tl-lg border-l-[3px] border-t-[3px] border-emerald-200" />
+            <span className="absolute right-1.5 top-1.5 h-5 w-5 rounded-tr-lg border-r-[3px] border-t-[3px] border-emerald-200" />
+            <span className="absolute bottom-1.5 left-1.5 h-5 w-5 rounded-bl-lg border-b-[3px] border-l-[3px] border-emerald-200" />
+            <span className="absolute bottom-1.5 right-1.5 h-5 w-5 rounded-br-lg border-b-[3px] border-r-[3px] border-emerald-200" />
             {/* scan line */}
             {!locked && (
-              <span className="animate-scan absolute left-3 right-3 top-0 h-[2px] rounded-full bg-accent shadow-[0_0_20px_5px_rgba(129,120,255,0.85)]" />
+              <span className="animate-scan absolute left-3 right-3 top-0 h-[2px] rounded-full bg-accent shadow-[0_0_20px_5px_rgba(16,185,129,0.85)]" />
             )}
           </div>
 
@@ -78,7 +78,7 @@ export default function CameraModal({ onClose, onAdd }) {
             <span
               className={`flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-2 text-[11px] font-bold shadow-lg transition-all duration-500 ${
                 locked
-                  ? 'animate-pop bg-accent text-white shadow-[0_14px_26px_-10px_rgba(91,77,245,0.95)]'
+                  ? 'animate-pop bg-accent text-white shadow-[0_14px_26px_-10px_rgba(16,185,129,0.95)]'
                   : 'bg-white/10 text-white/70 ring-1 ring-white/15 backdrop-blur'
               }`}
             >
@@ -98,7 +98,7 @@ export default function CameraModal({ onClose, onAdd }) {
         <button
           type="button"
           onClick={() => onAdd([coffee.id], 'Instant Coffee Jar added to your bag')}
-          className="mt-4 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark text-[13.5px] font-bold text-white shadow-[0_22px_40px_-16px_rgba(91,77,245,0.95)] transition active:scale-[0.98]"
+          className="mt-4 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark text-[13.5px] font-bold text-white shadow-[0_22px_40px_-16px_rgba(16,185,129,0.95)] transition active:scale-[0.98]"
         >
           <ScanLine className="h-[18px] w-[18px]" />
           Add Detected Item

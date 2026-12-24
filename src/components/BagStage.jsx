@@ -43,27 +43,27 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
   const allLanded = lines.length > 0 && landed >= lines.length
 
   return (
-    <div className="animate-slide-in-right absolute inset-0 z-40 flex flex-col bg-canvas">
+    <div className="animate-slide-in-right paper-bg absolute inset-0 z-40 flex flex-col">
       {/* header */}
       <div className="flex items-center justify-between px-4 pb-2 pt-4">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to home"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-neutral-700 ring-1 ring-black/5 shadow-[0_10px_20px_-14px_rgba(23,24,26,0.5)] transition active:scale-90"
+          className="glass-pill flex h-10 w-10 items-center justify-center rounded-full text-neutral-700 shadow-sm transition active:scale-90"
         >
           <ArrowLeft className="h-[18px] w-[18px]" />
         </button>
         <div className="text-center">
-          <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-emerald-600">Pre-confirm preview</p>
+          <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-emerald-700">Pre-confirm preview</p>
           <h2 className="text-[17px] font-extrabold leading-tight tracking-tight text-neutral-900">Your Bag</h2>
         </div>
-        <span className="flex h-10 min-w-10 items-center justify-center rounded-full bg-white px-3 text-[11.5px] font-extrabold text-neutral-700 ring-1 ring-black/5 shadow-[0_10px_20px_-14px_rgba(23,24,26,0.5)]">
+        <span className="glass-pill flex h-10 min-w-10 items-center justify-center rounded-full px-3 text-[11.5px] font-extrabold text-neutral-700 shadow-sm">
           {count} {count === 1 ? 'item' : 'items'}
         </span>
       </div>
 
-      <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-32">
+      <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-[150px]">
         {lines.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center pb-16 text-center">
             <div className="relative h-[168px] w-[168px]">
@@ -81,7 +81,7 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
             <button
               type="button"
               onClick={onBack}
-              className="mt-4 flex h-11 items-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark px-6 text-[12.5px] font-bold text-white shadow-[0_18px_30px_-14px_rgba(91,77,245,0.95)] transition active:scale-95"
+              className="mt-4 flex h-11 items-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark px-6 text-[12.5px] font-bold text-white shadow-[0_18px_30px_-14px_rgba(16,185,129,0.95)] transition active:scale-95"
             >
               Browse items
             </button>
@@ -170,8 +170,8 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
             </div>
 
             {/* delivery time */}
-            <section className="mt-3 rounded-[1.5rem] bg-white px-3.5 py-3 ring-1 ring-black/[0.04] shadow-[0_18px_36px_-24px_rgba(23,24,26,0.5)]">
-              <p className="px-0.5 text-[9.5px] font-bold uppercase tracking-[0.16em] text-accent">
+            <section className="bento-card mt-3 rounded-2xl px-3.5 py-3">
+              <p className="px-0.5 text-[9.5px] font-bold uppercase tracking-[0.16em] text-emerald-700">
                 Choose Delivery Time
               </p>
               <div className="mt-2 flex gap-2">
@@ -185,8 +185,8 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
                       aria-pressed={active}
                       className={`h-9 flex-1 rounded-full px-1 text-[10.5px] font-bold transition-all duration-200 ${
                         active
-                          ? 'bg-accent text-white shadow-[0_12px_22px_-10px_rgba(91,77,245,0.95)]'
-                          : 'bg-[#F7F5F2] text-neutral-600 ring-1 ring-black/5 hover:text-accent'
+                          ? 'bg-accent text-white shadow-[0_12px_22px_-10px_rgba(16,185,129,0.95)]'
+                          : 'border border-stone-200/60 bg-white/70 text-stone-600 hover:text-emerald-700'
                       }`}
                     >
                       {label}
@@ -197,10 +197,10 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
             </section>
 
             {/* itemized checklist */}
-            <section className="mt-3 rounded-[1.7rem] bg-white p-3 ring-1 ring-black/[0.04] shadow-[0_18px_36px_-24px_rgba(23,24,26,0.5)]">
+            <section className="bento-card mt-3 rounded-2xl p-3">
               <div className="flex items-center justify-between px-1 pb-1">
                 <h3 className="text-[12.5px] font-extrabold tracking-tight text-neutral-900">Packing checklist</h3>
-                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-400">
+                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-stone-600">
                   {allLanded ? 'All packed' : `${Math.min(landed, lines.length)} of ${lines.length} packed`}
                 </span>
               </div>
@@ -227,7 +227,7 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
                       </div>
                       <div className="min-w-0 flex-1 pl-0.5">
                         <p className="truncate text-[12.5px] font-bold text-neutral-900">{item.name}</p>
-                        <p className="text-[10.5px] font-semibold text-neutral-400">
+                        <p className="text-[10.5px] font-semibold text-stone-600">
                           {formatINR(item.price)} · {item.unit}
                         </p>
                       </div>
@@ -279,7 +279,7 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
                   </div>
                 )}
                 {!bill.eligible && (
-                  <p className="mt-1 rounded-xl bg-accent/10 px-2.5 py-2 text-[10.5px] font-semibold text-accent ring-1 ring-accent/15">
+                  <p className="mt-1 rounded-xl bg-accent/10 px-2.5 py-2 text-[10.5px] font-semibold text-emerald-700 ring-1 ring-accent/15">
                     Add {formatINR(bill.missingForFree)} more for FREE delivery and ₹40 smart savings.
                   </p>
                 )}
@@ -295,11 +295,11 @@ export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onF
 
       {/* sticky CTA */}
       {lines.length > 0 && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-canvas via-canvas/95 to-transparent px-4 pb-4 pt-9">
+        <div className="pointer-events-none absolute inset-x-0 bottom-[64px] z-20 bg-gradient-to-t from-[#F1EEE8] via-[#F1EEE8]/95 to-transparent px-4 pb-3 pt-9">
           <button
             type="button"
             onClick={onFinalize}
-            className="pointer-events-auto flex h-[52px] w-full items-center justify-between gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark px-5 text-white shadow-[0_22px_40px_-16px_rgba(91,77,245,0.95)] transition active:scale-[0.98]"
+            className="pointer-events-auto flex h-[52px] w-full items-center justify-between gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark px-5 text-white shadow-[0_22px_40px_-16px_rgba(16,185,129,0.95)] transition active:scale-[0.98]"
           >
             <span className="flex items-center gap-2 text-[13px] font-bold">
               <ReceiptText className="h-[18px] w-[18px]" />

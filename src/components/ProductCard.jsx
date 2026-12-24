@@ -18,13 +18,13 @@ export default function ProductCard({
 
   return (
     <article
-      className={`animate-rise group relative flex flex-col rounded-[1.6rem] bg-white p-2.5 ring-1 ring-black/[0.04] shadow-[0_18px_36px_-22px_rgba(23,24,26,0.45)] transition-transform duration-300 hover:-translate-y-1 ${
+      className={`bento-card animate-rise group relative flex flex-col rounded-2xl p-2.5 transition-transform duration-300 hover:-translate-y-0.5 ${
         rail ? 'w-[160px] shrink-0 snap-start' : 'w-full'
       }`}
       style={{ animationDelay: `${Math.min(index, 7) * 45}ms` }}
     >
       <div
-        className={`relative flex items-center justify-center overflow-hidden rounded-[1.2rem] bg-gradient-to-br ${item.tint} ${
+        className={`relative flex items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br ${item.tint} ${
           rail ? 'h-[112px]' : 'h-[124px]'
         } ${outOfStock ? 'opacity-70 saturate-[0.7]' : ''}`}
       >
@@ -43,7 +43,7 @@ export default function ProductCard({
             alt={item.name}
             emoji={item.emoji}
             badgeClassName={item.badge}
-            className="h-full w-full rounded-[1.2rem]"
+            className="h-full w-full rounded-xl"
             emojiClassName="text-[38px]"
             imgClassName="drop-shadow-[0_14px_12px_rgba(23,24,26,0.2)]"
           />
@@ -53,18 +53,18 @@ export default function ProductCard({
           onClick={() => onToggleFav(item.id)}
           aria-label={favorite ? `Remove ${item.name} from favourites` : `Save ${item.name} to favourites`}
           aria-pressed={favorite}
-          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 ring-1 ring-black/5 shadow-sm backdrop-blur transition active:scale-90"
+          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 ring-1 ring-stone-200/60 shadow-sm backdrop-blur transition active:scale-90"
         >
           <Heart
             className={`h-3.5 w-3.5 transition ${
-              favorite ? 'fill-rose-500 text-rose-500' : 'text-neutral-400'
+              favorite ? 'fill-rose-500 text-rose-500' : 'text-stone-600'
             }`}
           />
         </button>
       </div>
 
       <div className="flex flex-1 flex-col px-1 pt-2.5">
-        <p className="truncate text-[9.5px] font-bold uppercase tracking-[0.1em] text-neutral-400">
+        <p className="truncate text-[9.5px] font-bold uppercase tracking-[0.1em] text-stone-600">
           {item.brand}
         </p>
         <p className="mt-0.5 truncate text-[12.5px] font-bold leading-tight text-neutral-900">{item.name}</p>
@@ -74,7 +74,7 @@ export default function ProductCard({
             <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
             {item.rating.toFixed(1)}
           </span>
-          <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[9px] font-bold text-neutral-500">
+          <span className="rounded-md bg-stone-100 px-1.5 py-0.5 text-[9px] font-bold text-stone-600">
             {item.unit}
           </span>
         </div>
@@ -84,7 +84,7 @@ export default function ProductCard({
             <span className="text-[14.5px] font-extrabold tracking-tight text-neutral-900">
               {formatINR(item.price)}
             </span>
-            <span className="text-[10px] font-semibold text-neutral-400 line-through">
+            <span className="text-[10px] font-semibold text-stone-600 line-through">
               {formatINR(item.mrp)}
             </span>
           </div>
@@ -94,7 +94,7 @@ export default function ProductCard({
               type="button"
               disabled
               aria-label={`${item.name} is out of stock`}
-              className="flex h-8 shrink-0 items-center justify-center rounded-[0.7rem] bg-neutral-200 px-2.5 text-[10px] font-extrabold uppercase tracking-wide text-neutral-500"
+              className="flex h-8 shrink-0 items-center justify-center rounded-[0.7rem] bg-stone-200 px-2.5 text-[10px] font-extrabold uppercase tracking-wide text-stone-600"
             >
               Sold out
             </button>
@@ -103,12 +103,12 @@ export default function ProductCard({
               type="button"
               onClick={() => onAdd(item.id)}
               aria-label={`Add ${item.name} to bag`}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[0.7rem] bg-accent text-white shadow-[0_10px_18px_-8px_rgba(91,77,245,0.95)] transition hover:bg-accent-dark active:scale-90"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[0.7rem] bg-emerald-500 text-white shadow-[0_10px_18px_-8px_rgba(16,185,129,0.9)] transition hover:bg-emerald-600 active:scale-90"
             >
               <Plus className="h-4 w-4" strokeWidth={3} />
             </button>
           ) : (
-            <div className="animate-pop flex h-8 shrink-0 items-center rounded-[0.7rem] bg-accent px-0.5 text-white shadow-[0_10px_18px_-8px_rgba(91,77,245,0.95)]">
+            <div className="animate-pop flex h-8 shrink-0 items-center rounded-[0.7rem] bg-emerald-500 px-0.5 text-white shadow-[0_10px_18px_-8px_rgba(16,185,129,0.9)]">
               <button
                 type="button"
                 onClick={() => onDec(item.id)}

@@ -9,12 +9,15 @@ import {
   SIZE_BUCKETS,
 } from '../data/filters'
 
+/* keep at least ₹20 between the two price thumbs so they never collide */
+const MIN_PRICE_GAP = 20
+
 function Section({ title, hint, children }) {
   return (
     <section className="mt-4 first:mt-0">
       <div className="flex items-baseline justify-between">
         <h4 className="text-[11.5px] font-extrabold tracking-tight text-neutral-900">{title}</h4>
-        {hint && <span className="text-[10px] font-semibold text-neutral-400">{hint}</span>}
+        {hint && <span className="text-[10px] font-semibold text-stone-600">{hint}</span>}
       </div>
       <div className="mt-2">{children}</div>
     </section>
@@ -29,8 +32,8 @@ function Chip({ active, label, onClick }) {
       aria-pressed={active}
       className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[11px] font-bold transition active:scale-95 ${
         active
-          ? 'bg-accent text-white shadow-[0_10px_18px_-10px_rgba(91,77,245,0.95)]'
-          : 'bg-[#F7F5F2] text-neutral-600 ring-1 ring-black/[0.05] hover:text-neutral-900'
+          ? 'bg-emerald-500 text-white shadow-[0_10px_18px_-10px_rgba(16,185,129,0.95)]'
+          : 'border border-stone-200/60 bg-white/70 text-stone-600 hover:text-neutral-900'
       }`}
     >
       {active && <Check className="h-3 w-3" strokeWidth={3} />}
@@ -43,8 +46,14 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
   const toggleIn = (list, value) =>
     list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
 
-  const clampMin = (value) => Math.min(Math.max(BUDGET_MIN, Number(value) || BUDGET_MIN), filters.maxPrice)
-  const clampMax = (value) => Math.max(Math.min(BUDGET_MAX, Number(value) || BUDGET_MAX), filters.minPrice)
+  const clampMin = (value) => {
+    const next = Math.max(BUDGET_MIN, Number(value) || BUDGET_MIN)
+    return Math.min(next, filters.maxPrice - MIN_PRICE_GAP)
+  }
+  const clampMax = (value) => {
+    const next = Math.min(BUDGET_MAX, Number(value) || BUDGET_MAX)
+    return Math.max(next, filters.minPrice + MIN_PRICE_GAP)
+  }
 
   return (
     <Sheet
@@ -53,7 +62,7 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
       onClose={onClose}
       heightClass="h-[84%]"
       headerIcon={
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/10 text-accent ring-1 ring-accent/20">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/20">
           <SlidersHorizontal className="h-4 w-4" />
         </span>
       }
@@ -73,42 +82,51 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
         </Section>
 
         <Section title="Price Range" hint={`₹${filters.minPrice} – ₹${filters.maxPrice}`}>
-          <div className="rounded-[1.2rem] bg-[#F7F5F2] px-3.5 py-3 ring-1 ring-black/[0.04]">
-            <div className="flex items-center justify-between text-[10.5px] font-bold text-neutral-500">
+          <div className="rounded-2xl border border-stone-200/60 bg-[#F7F5F2] px-3.5 py-3">
+            <div className="flex items-center justify-between text-[10.5px] font-bold text-stone-600">
               <span>₹{BUDGET_MIN}</span>
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-accent ring-1 ring-accent/15">
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-emerald-700 ring-1 ring-emerald-500/20">
                 ₹{filters.minPrice} – ₹{filters.maxPrice}
               </span>
               <span>₹{BUDGET_MAX}</span>
             </div>
-            <div className="mt-2.5 space-y-2">
+            <div className="mt-3 space-y-3">
               <label className="block">
-                <span className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-neutral-400">Minimum</span>
+                <span className="flex items-center justify-between text-[9.5px] font-bold uppercase tracking-[0.14em] text-stone-600">
+                  Minimum
+                  <span className="tabular-nums text-emerald-700">₹{filters.minPrice}</span>
+                </span>
                 <input
                   type="range"
                   aria-label="Minimum price"
                   min={BUDGET_MIN}
-                  max={BUDGET_MAX}
+                  max={BUDGET_MAX - MIN_PRICE_GAP}
                   step="10"
                   value={filters.minPrice}
                   onChange={(event) => onChange({ minPrice: clampMin(event.target.value) })}
-                  className="mt-1 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-neutral-200 accent-[#5B4DF5]"
+                  className="range-emerald relative z-10 mt-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-neutral-400">Maximum</span>
+                <span className="flex items-center justify-between text-[9.5px] font-bold uppercase tracking-[0.14em] text-stone-600">
+                  Maximum
+                  <span className="tabular-nums text-emerald-700">₹{filters.maxPrice}</span>
+                </span>
                 <input
                   type="range"
                   aria-label="Maximum price"
-                  min={BUDGET_MIN}
+                  min={BUDGET_MIN + MIN_PRICE_GAP}
                   max={BUDGET_MAX}
                   step="10"
                   value={filters.maxPrice}
                   onChange={(event) => onChange({ maxPrice: clampMax(event.target.value) })}
-                  className="mt-1 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-neutral-200 accent-[#5B4DF5]"
+                  className="range-emerald relative z-20 mt-2"
                 />
               </label>
             </div>
+            <p className="mt-2 text-[9.5px] font-medium text-stone-600">
+              Minimum gap between min and max is ₹{MIN_PRICE_GAP}.
+            </p>
           </div>
         </Section>
 
@@ -138,16 +156,16 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
           </div>
         </Section>
 
-        <p className="mt-4 text-center text-[10px] font-medium text-neutral-400">
+        <p className="mt-4 text-center text-[10px] font-medium text-stone-600">
           Your grid updates as you tap. Close this panel to see the results.
         </p>
       </div>
 
-      <div className="flex items-center gap-2.5 border-t border-black/[0.04] bg-white px-5 pb-5 pt-3">
+      <div className="flex items-center gap-2.5 border-t border-stone-200/60 bg-white/80 px-5 pb-5 pt-3 backdrop-blur-md">
         <button
           type="button"
           onClick={onReset}
-          className="flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#F7F5F2] px-4 text-[12px] font-bold text-neutral-600 ring-1 ring-black/5 transition hover:text-neutral-900 active:scale-95"
+          className="flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#F7F5F2] px-4 text-[12px] font-bold text-stone-600 ring-1 ring-stone-200/60 transition hover:text-neutral-900 active:scale-95"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           Reset
@@ -155,7 +173,7 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
         <button
           type="button"
           onClick={onClose}
-          className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark px-5 text-[13px] font-bold text-white shadow-[0_18px_32px_-14px_rgba(91,77,245,0.95)] transition active:scale-[0.98]"
+          className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 px-5 text-[13px] font-bold text-white shadow-[0_18px_32px_-14px_rgba(16,185,129,0.95)] transition active:scale-[0.98]"
         >
           Show {resultCount} {resultCount === 1 ? 'product' : 'products'}
         </button>

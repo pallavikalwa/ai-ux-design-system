@@ -84,11 +84,11 @@ function LiveMap({ progress, chip, moving, arrived }) {
           <path d="M138 0 V218" />
         </g>
         {/* route line */}
-        <polyline points={line} fill="none" stroke="#5B4DF5" strokeOpacity="0.22" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+        <polyline points={line} fill="none" stroke="#10B981" strokeOpacity="0.22" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
         <polyline
           points={line}
           fill="none"
-          stroke="#5B4DF5"
+          stroke="#10B981"
           strokeWidth="3"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -121,10 +121,10 @@ function LiveMap({ progress, chip, moving, arrived }) {
         className="absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
         style={{ left: `${(ROUTE[ROUTE.length - 1][0] / 375) * 100}%`, top: `${(ROUTE[ROUTE.length - 1][1] / 218) * 100}%` }}
       >
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-white ring-[3px] ring-white shadow-[0_10px_18px_-6px_rgba(91,77,245,0.9)]">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-white ring-[3px] ring-white shadow-[0_10px_18px_-6px_rgba(16,185,129,0.9)]">
           <Home className="h-4 w-4" />
         </span>
-        <span className="mt-1 rounded-full bg-white/90 px-1.5 py-0.5 text-[8.5px] font-extrabold text-accent shadow-sm backdrop-blur">
+        <span className="mt-1 rounded-full bg-white/90 px-1.5 py-0.5 text-[8.5px] font-extrabold text-emerald-700 shadow-sm backdrop-blur">
           Home
         </span>
       </div>
@@ -136,7 +136,7 @@ function LiveMap({ progress, chip, moving, arrived }) {
         aria-label="Ramu rider location"
       >
         {moving && <span className="animate-pulse-ring absolute inset-0 rounded-full bg-accent/45" />}
-        <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-white ring-[3px] ring-white shadow-[0_12px_20px_-6px_rgba(91,77,245,0.95)]">
+        <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-white ring-[3px] ring-white shadow-[0_12px_20px_-6px_rgba(16,185,129,0.95)]">
           {arrived ? <BadgeCheck className="h-4 w-4" /> : <Bike className="h-4 w-4" />}
         </span>
       </div>
@@ -295,11 +295,21 @@ export default function TrackerStage({ order, onHome, onToast }) {
           ? 'Packing your bag at the hub'
           : 'Assigned to your order'
 
+  /* step 4 stays "Arriving in X mins" while the countdown runs, then becomes Delivered at 0m */
+  const stepTitle = (index) => {
+    if (index !== 3) return STEP_META[index].label
+    if (delivered) return 'Delivered'
+    if (phase === 3) return `Arriving in ${eta} ${eta === 1 ? 'min' : 'mins'}`
+    return 'Arriving at your doorstep'
+  }
+
   const stepDesc = (index) => {
     if (index === 0) return 'QuickAI received your order'
     if (index === 1) return phase === 1 ? `Packing your bag · ${Math.round(packPct)}%` : 'Your items go into your QuickAI bag'
     if (index === 2) return phase === 2 ? `Ramu is ${dist.toFixed(1)} km away` : 'Ramu picks up your bag from the hub'
-    return phase === 3 ? `ETA ${eta}m` : 'Ramu hands over your bag at the door'
+    if (delivered) return 'Delivered to your doorstep'
+    if (phase === 3) return `Ramu is at your door · ${eta} ${eta === 1 ? 'min' : 'mins'} left`
+    return 'Ramu hands over your bag at the door'
   }
 
   const sendChat = (text) => {
@@ -322,12 +332,12 @@ export default function TrackerStage({ order, onHome, onToast }) {
   const callTime = `${String(Math.floor(callSecs / 60)).padStart(2, '0')}:${String(callSecs % 60).padStart(2, '0')}`
 
   return (
-    <div className="animate-slide-in-right absolute inset-0 z-40 flex flex-col bg-canvas">
+    <div className="animate-slide-in-right paper-bg absolute inset-0 z-40 flex flex-col">
       <div className="no-scrollbar flex-1 overflow-y-auto overflow-x-hidden px-4 pb-28 pt-5">
         {/* header */}
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-emerald-600">Live tracking</p>
+            <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-emerald-700">Live tracking</p>
             <h2 className="text-[19px] font-extrabold tracking-tight text-neutral-900">Order {order.id}</h2>
           </div>
           <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-500/20 shadow-[0_10px_20px_-14px_rgba(16,185,129,0.9)]">
@@ -354,14 +364,14 @@ export default function TrackerStage({ order, onHome, onToast }) {
                 ★ 4.9
               </span>
             </p>
-            <p className="mt-0.5 truncate text-[10.5px] font-medium text-neutral-400">{riderStatus}</p>
+            <p className="mt-0.5 truncate text-[10.5px] font-medium text-stone-600">{riderStatus}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setCallOpen(true)}
               aria-label="Call Ramu"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-white shadow-[0_12px_20px_-10px_rgba(91,77,245,0.95)] transition active:scale-90"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-white shadow-[0_12px_20px_-10px_rgba(16,185,129,0.95)] transition active:scale-90"
             >
               <Phone className="h-[17px] w-[17px]" />
             </button>
@@ -369,7 +379,7 @@ export default function TrackerStage({ order, onHome, onToast }) {
               type="button"
               onClick={() => setChatOpen(true)}
               aria-label="Message Ramu"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-accent ring-1 ring-accent/20 transition hover:bg-accent/20 active:scale-90"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-emerald-700 ring-1 ring-accent/20 transition hover:bg-accent/20 active:scale-90"
             >
               <MessageCircle className="h-[17px] w-[17px]" />
             </button>
@@ -380,7 +390,7 @@ export default function TrackerStage({ order, onHome, onToast }) {
         <section className="mt-3 rounded-[1.7rem] bg-white p-4 ring-1 ring-black/[0.04] shadow-[0_18px_36px_-24px_rgba(23,24,26,0.5)]">
           <div className="flex items-center justify-between">
             <h3 className="text-[12.5px] font-extrabold tracking-tight text-neutral-900">Live order progress</h3>
-            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-400">
+            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-stone-600">
               {delivered ? 'Delivered' : `Step ${Math.min(phase + 1, 4)} of 4`}
             </span>
           </div>
@@ -404,8 +414,8 @@ export default function TrackerStage({ order, onHome, onToast }) {
                       done
                         ? 'bg-emerald-500 text-white shadow-[0_8px_16px_-6px_rgba(16,185,129,0.95)]'
                         : active
-                          ? 'bg-white text-accent ring-2 ring-accent shadow-[0_0_0_5px_rgba(91,77,245,0.14)]'
-                          : 'bg-neutral-100 text-neutral-400 ring-1 ring-black/5'
+                          ? 'bg-white text-emerald-700 ring-2 ring-accent shadow-[0_0_0_5px_rgba(16,185,129,0.14)]'
+                          : 'bg-neutral-100 text-stone-600 ring-1 ring-black/5'
                     }`}
                   >
                     {done ? <Check className="h-4 w-4" strokeWidth={3} /> : <StepIcon icon={Icon} />}
@@ -413,16 +423,16 @@ export default function TrackerStage({ order, onHome, onToast }) {
 
                   <div className="min-w-0 flex-1 pt-0.5">
                     <div className="flex items-center justify-between gap-2">
-                      <p className={`text-[12.5px] font-bold ${done || active ? 'text-neutral-900' : 'text-neutral-400'}`}>
-                        {step.label}
+                      <p className={`text-[12.5px] font-bold ${done || active ? 'text-neutral-900' : 'text-stone-600'}`}>
+                        {stepTitle(i)}
                       </p>
                       {active && i === 0 && (
-                        <span className="animate-pop shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-accent">
+                        <span className="animate-pop shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-emerald-700">
                           Now
                         </span>
                       )}
                       {active && i === 2 && (
-                        <span className="animate-pop flex shrink-0 items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-[9.5px] font-extrabold text-accent">
+                        <span className="animate-pop flex shrink-0 items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-700">
                           <Bike className="h-3 w-3" />
                           Live
                         </span>
@@ -435,7 +445,7 @@ export default function TrackerStage({ order, onHome, onToast }) {
                       )}
                       {done && <Check className="h-4 w-4 shrink-0 text-emerald-500" strokeWidth={3} />}
                     </div>
-                    <p className={`mt-0.5 text-[11px] font-medium ${active ? 'text-neutral-600' : 'text-neutral-400'}`}>
+                    <p className={`mt-0.5 text-[11px] font-medium ${active ? 'text-neutral-600' : 'text-stone-600'}`}>
                       {stepDesc(i)}
                     </p>
 
@@ -443,7 +453,7 @@ export default function TrackerStage({ order, onHome, onToast }) {
                     {active && i === 1 && (
                       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-accent to-indigo-400 transition-[width] duration-100 ease-linear"
+                          className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-300 transition-[width] duration-100 ease-linear"
                           style={{ width: `${Math.max(4, Math.round(packPct))}%` }}
                         />
                       </div>
@@ -490,12 +500,12 @@ export default function TrackerStage({ order, onHome, onToast }) {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[12.5px] font-extrabold text-neutral-900">Packed Bag Details</span>
-              <span className="mt-0.5 block text-[10.5px] font-medium text-neutral-400">
+              <span className="mt-0.5 block text-[10.5px] font-medium text-stone-600">
                 {totalQty} {totalQty === 1 ? 'item' : 'items'} · {formatINR(order.bill.total)} paid
               </span>
             </span>
             <ChevronDown
-              className={`h-4 w-4 shrink-0 text-neutral-400 transition-transform ${summaryOpen ? 'rotate-180' : ''}`}
+              className={`h-4 w-4 shrink-0 text-stone-600 transition-transform ${summaryOpen ? 'rotate-180' : ''}`}
             />
           </button>
 
@@ -516,7 +526,7 @@ export default function TrackerStage({ order, onHome, onToast }) {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[11.5px] font-bold text-neutral-900">{item.name}</p>
-                      <p className="text-[10px] font-semibold text-neutral-400">
+                      <p className="text-[10px] font-semibold text-stone-600">
                         {item.unit} · {formatINR(item.price)}
                       </p>
                     </div>
@@ -551,7 +561,7 @@ export default function TrackerStage({ order, onHome, onToast }) {
                   <span>Total paid</span>
                   <span className="tabular-nums">{formatINR(order.bill.total)}</span>
                 </div>
-                <p className="text-[10.5px] font-medium text-neutral-400">Paid via UPI · pallavi@okhdfc</p>
+                <p className="text-[10.5px] font-medium text-stone-600">Paid via UPI · pallavi@okhdfc</p>
               </div>
 
               <div className="mt-3 flex items-start gap-2 rounded-[1.1rem] bg-[#F7F5F2] p-3 ring-1 ring-black/[0.04]">
@@ -559,7 +569,7 @@ export default function TrackerStage({ order, onHome, onToast }) {
                   <MapPin className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-neutral-400">
+                  <p className="text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-stone-600">
                     Delivery address · Confirmed
                   </p>
                   <p className="mt-0.5 text-[11.5px] font-bold text-neutral-900">
@@ -573,13 +583,13 @@ export default function TrackerStage({ order, onHome, onToast }) {
       </div>
 
       {/* bottom actions */}
-      <div className="absolute inset-x-0 bottom-0 z-20 space-y-2 border-t border-black/[0.04] bg-canvas/95 px-4 pb-4 pt-3 backdrop-blur">
+      <div className="absolute inset-x-0 bottom-0 z-20 space-y-2 border-t border-stone-200/60 bg-[#F4F1EC]/95 px-4 pb-4 pt-3 backdrop-blur">
         {delivered ? (
           <>
             <button
               type="button"
               onClick={() => setRateOpen(true)}
-              className="flex h-[50px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark text-[13.5px] font-bold text-white shadow-[0_20px_36px_-16px_rgba(91,77,245,0.95)] transition active:scale-[0.98]"
+              className="flex h-[50px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark text-[13.5px] font-bold text-white shadow-[0_20px_36px_-16px_rgba(16,185,129,0.95)] transition active:scale-[0.98]"
             >
               <Star className={`h-[18px] w-[18px] ${rated ? 'fill-amber-300 text-amber-300' : 'fill-white/25'}`} />
               {rated ? `You rated Ramu ${rated}★` : 'Rate Delivery'}
@@ -609,7 +619,7 @@ export default function TrackerStage({ order, onHome, onToast }) {
       {callOpen && (
         <div className="animate-fade-in absolute inset-0 z-50 flex flex-col items-center justify-between bg-neutral-950/95 px-6 pb-10 pt-16 text-white backdrop-blur">
           <div className="flex flex-col items-center text-center">
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-neutral-400">
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-stone-600">
               {callSecs < 2 ? 'Calling…' : 'Connected · Encrypted'}
             </p>
             <div className="relative mt-6 flex h-28 w-28 items-center justify-center">
@@ -623,11 +633,11 @@ export default function TrackerStage({ order, onHome, onToast }) {
               </span>
             </div>
             <h3 className="mt-5 text-[22px] font-extrabold tracking-tight">Ramu</h3>
-            <p className="mt-1 text-[12px] font-semibold text-neutral-400">QuickAI Delivery Partner · +91 98480 22110</p>
+            <p className="mt-1 text-[12px] font-semibold text-stone-600">QuickAI Delivery Partner · +91 98480 22110</p>
             <p className="mt-4 rounded-full bg-white/10 px-4 py-1.5 text-[13px] font-extrabold tabular-nums">
               {callTime}
             </p>
-            <p className="mt-4 max-w-[230px] text-[11.5px] font-medium leading-relaxed text-neutral-400">
+            <p className="mt-4 max-w-[230px] text-[11.5px] font-medium leading-relaxed text-stone-600">
               “Hi Pallavi, I am bringing your QuickAI bag. See you at the door.”
             </p>
           </div>
@@ -664,7 +674,7 @@ export default function TrackerStage({ order, onHome, onToast }) {
               </span>
               <div className="min-w-0 flex-1">
                 <h3 className="text-[14px] font-extrabold tracking-tight">Ramu</h3>
-                <p className="text-[10.5px] font-medium text-neutral-400">Delivery partner · replies in a few seconds</p>
+                <p className="text-[10.5px] font-medium text-stone-600">Delivery partner · replies in a few seconds</p>
               </div>
               <button
                 type="button"
@@ -676,7 +686,7 @@ export default function TrackerStage({ order, onHome, onToast }) {
               </button>
             </div>
 
-            <div className="no-scrollbar flex-1 space-y-2.5 overflow-y-auto bg-canvas px-4 py-3">
+            <div className="no-scrollbar flex-1 space-y-2.5 overflow-y-auto paper-bg px-4 py-3">
               {chat.map((msg) => {
                 const mine = msg.from === 'me'
                 return (
@@ -684,7 +694,7 @@ export default function TrackerStage({ order, onHome, onToast }) {
                     <div
                       className={`max-w-[80%] rounded-[1.1rem] px-3.5 py-2.5 text-[12px] font-medium leading-relaxed ${
                         mine
-                          ? 'rounded-br-md bg-accent text-white shadow-[0_12px_22px_-14px_rgba(91,77,245,0.95)]'
+                          ? 'rounded-br-md bg-accent text-white shadow-[0_12px_22px_-14px_rgba(16,185,129,0.95)]'
                           : 'rounded-bl-md bg-white text-neutral-800 ring-1 ring-black/[0.04] shadow-[0_14px_28px_-20px_rgba(23,24,26,0.45)]'
                       }`}
                     >
@@ -702,7 +712,7 @@ export default function TrackerStage({ order, onHome, onToast }) {
                   key={text}
                   type="button"
                   onClick={() => sendChat(text)}
-                  className="h-8 shrink-0 rounded-full bg-accent/10 px-3 text-[10.5px] font-bold text-accent ring-1 ring-accent/20 transition hover:bg-accent/15 active:scale-95"
+                  className="h-8 shrink-0 rounded-full bg-accent/10 px-3 text-[10.5px] font-bold text-emerald-700 ring-1 ring-accent/20 transition hover:bg-accent/15 active:scale-95"
                 >
                   {text}
                 </button>
@@ -720,13 +730,13 @@ export default function TrackerStage({ order, onHome, onToast }) {
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder="Message Ramu…"
                 aria-label="Message Ramu"
-                className="h-11 min-w-0 flex-1 rounded-full bg-[#F7F5F2] px-4 text-[12.5px] font-medium text-neutral-800 outline-none ring-1 ring-black/[0.04] placeholder:text-neutral-400 focus:ring-2 focus:ring-accent/40"
+                className="h-11 min-w-0 flex-1 rounded-full bg-[#F7F5F2] px-4 text-[12.5px] font-medium text-neutral-800 outline-none ring-1 ring-black/[0.04] placeholder:text-stone-600 focus:ring-2 focus:ring-accent/40"
               />
               <button
                 type="submit"
                 aria-label="Send message to Ramu"
                 disabled={!draft.trim()}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-white shadow-[0_14px_24px_-12px_rgba(91,77,245,0.95)] transition active:scale-90 disabled:opacity-40"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-white shadow-[0_14px_24px_-12px_rgba(16,185,129,0.95)] transition active:scale-90 disabled:opacity-40"
               >
                 <Send className="h-[17px] w-[17px]" />
               </button>
@@ -797,7 +807,7 @@ export default function TrackerStage({ order, onHome, onToast }) {
                   setRateOpen(false)
                   if (onToast) onToast(`Thanks! You rated Ramu ${rating}★`)
                 }}
-                className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark text-[13px] font-bold text-white shadow-[0_18px_32px_-14px_rgba(91,77,245,0.95)] transition active:scale-[0.98] disabled:opacity-40"
+                className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark text-[13px] font-bold text-white shadow-[0_18px_32px_-14px_rgba(16,185,129,0.95)] transition active:scale-[0.98] disabled:opacity-40"
               >
                 Submit Rating
               </button>

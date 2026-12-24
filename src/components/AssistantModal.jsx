@@ -117,7 +117,7 @@ export default function AssistantModal({ onClose, onAdd }) {
       heightClass="h-[80%]"
       headerIcon={<AiAvatar className="h-9 w-9" />}
     >
-      <div ref={scrollRef} className="no-scrollbar flex-1 space-y-3 overflow-y-auto bg-canvas px-4 py-3">
+      <div ref={scrollRef} className="no-scrollbar flex-1 space-y-3 overflow-y-auto paper-bg px-4 py-3">
         {messages.map((message) => {
           const isUser = message.role === 'user'
           const bundle = message.bundleKey ? BUNDLES[message.bundleKey] : null
@@ -130,7 +130,7 @@ export default function AssistantModal({ onClose, onAdd }) {
               <div
                 className={`max-w-[84%] rounded-[1.2rem] px-3.5 py-2.5 text-[12.5px] font-medium leading-relaxed ${
                   isUser
-                    ? 'rounded-br-md bg-accent text-white shadow-[0_14px_24px_-14px_rgba(91,77,245,0.95)]'
+                    ? 'rounded-br-md bg-accent text-white shadow-[0_14px_24px_-14px_rgba(16,185,129,0.95)]'
                     : 'rounded-bl-md bg-white text-neutral-800 ring-1 ring-black/[0.04] shadow-[0_14px_28px_-20px_rgba(23,24,26,0.45)]'
                 }`}
               >
@@ -138,7 +138,7 @@ export default function AssistantModal({ onClose, onAdd }) {
 
                 {bundle && (
                   <div className="mt-2.5 w-[248px] max-w-full rounded-[1.3rem] bg-[#F7F5F2] p-3 ring-1 ring-black/[0.05]">
-                    <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-accent">
+                    <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-emerald-700">
                       {bundle.label}
                     </p>
                     <div className="mt-2 space-y-2">
@@ -160,7 +160,7 @@ export default function AssistantModal({ onClose, onAdd }) {
                             <p className="truncate text-[11.5px] font-bold leading-tight text-neutral-900">
                               {item.name}
                             </p>
-                            <p className="text-[10px] font-medium text-neutral-400">{item.unit}</p>
+                            <p className="text-[10px] font-medium text-stone-600">{item.unit}</p>
                           </div>
                           <span className="text-[11.5px] font-extrabold text-neutral-900">
                             {formatINR(item.price)}
@@ -177,7 +177,7 @@ export default function AssistantModal({ onClose, onAdd }) {
                     <button
                       type="button"
                       onClick={() => onAdd(bundle.ids, `${bundle.label} added to your bag`)}
-                      className="mt-2.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-accent to-accent-dark text-[12.5px] font-bold text-white shadow-[0_16px_28px_-14px_rgba(91,77,245,0.95)] transition active:scale-[0.97]"
+                      className="mt-2.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-accent to-accent-dark text-[12.5px] font-bold text-white shadow-[0_16px_28px_-14px_rgba(16,185,129,0.95)] transition active:scale-[0.97]"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
                       Add Bundle to Cart
@@ -216,11 +216,11 @@ export default function AssistantModal({ onClose, onAdd }) {
               type="button"
               onClick={() => askForBundle(def.key)}
               disabled={typing}
-              className="flex w-full items-center gap-2 rounded-full bg-accent/10 px-3.5 py-2.5 text-left text-[11.5px] font-bold text-accent ring-1 ring-accent/20 transition hover:bg-accent/15 active:scale-[0.98] disabled:opacity-50"
+              className="flex w-full items-center gap-2 rounded-full bg-accent/10 px-3.5 py-2.5 text-left text-[11.5px] font-bold text-emerald-700 ring-1 ring-accent/20 transition hover:bg-accent/15 active:scale-[0.98] disabled:opacity-50"
             >
               <Sparkles className="h-3.5 w-3.5 shrink-0" />
               <span className="min-w-0 flex-1 truncate">{def.prompt}</span>
-              <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-accent">
+              <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
                 {formatINR(BUNDLES[def.key].total)}
               </span>
             </button>
@@ -234,13 +234,13 @@ export default function AssistantModal({ onClose, onAdd }) {
           onChange={(event) => setInput(event.target.value)}
           placeholder="Ask for a recipe or a product…"
           aria-label="Message QuickAI assistant"
-          className="h-11 min-w-0 flex-1 rounded-full bg-[#F7F5F2] px-4 text-[12.5px] font-medium text-neutral-800 outline-none ring-1 ring-black/[0.04] placeholder:text-neutral-400 focus:ring-2 focus:ring-accent/40"
+          className="h-11 min-w-0 flex-1 rounded-full bg-[#F7F5F2] px-4 text-[12.5px] font-medium text-neutral-800 outline-none ring-1 ring-black/[0.04] placeholder:text-stone-600 focus:ring-2 focus:ring-accent/40"
         />
         <button
           type="submit"
           aria-label="Send message"
           disabled={!input.trim() || typing}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-white shadow-[0_14px_24px_-12px_rgba(91,77,245,0.95)] transition active:scale-90 disabled:opacity-40"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-white shadow-[0_14px_24px_-12px_rgba(16,185,129,0.95)] transition active:scale-90 disabled:opacity-40"
         >
           <Send className="h-[17px] w-[17px]" />
         </button>

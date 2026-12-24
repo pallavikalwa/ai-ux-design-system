@@ -44,13 +44,13 @@ export default function FilterSortBar({ filters, onChange, onOpenFilters, result
             aria-label={`Sort by, ${activeSort.label}`}
             className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[11px] font-bold transition active:scale-95 ${
               filters.sort !== 'popular'
-                ? 'bg-accent text-white shadow-[0_10px_18px_-10px_rgba(91,77,245,0.95)]'
+                ? 'bg-accent text-white shadow-[0_10px_18px_-10px_rgba(16,185,129,0.95)]'
                 : 'bg-white text-neutral-700 ring-1 ring-black/[0.06] shadow-[0_10px_20px_-16px_rgba(23,24,26,0.5)]'
             }`}
           >
             <ArrowUpDown className="h-3.5 w-3.5" />
             <span>Sort by</span>
-            <span className={filters.sort !== 'popular' ? 'text-white/80' : 'text-neutral-400'}>·</span>
+            <span className={filters.sort !== 'popular' ? 'text-white/80' : 'text-stone-600'}>·</span>
             <span className="max-w-[86px] truncate">{activeSort.short}</span>
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${sortOpen ? 'rotate-180' : ''}`} />
           </button>
@@ -74,7 +74,7 @@ export default function FilterSortBar({ filters, onChange, onOpenFilters, result
                       setSortOpen(false)
                     }}
                     className={`flex w-full items-center justify-between gap-2 rounded-[0.9rem] px-3 py-2.5 text-left text-[11.5px] font-bold transition ${
-                      active ? 'bg-accent/10 text-accent' : 'text-neutral-700 hover:bg-neutral-50'
+                      active ? 'bg-accent/10 text-emerald-700' : 'text-neutral-700 hover:bg-neutral-50'
                     }`}
                   >
                     {option.label}
@@ -92,7 +92,7 @@ export default function FilterSortBar({ filters, onChange, onOpenFilters, result
           const veg = tone === 'veg'
           const activeClass = veg
             ? 'bg-emerald-500 text-white shadow-[0_10px_18px_-10px_rgba(16,185,129,0.95)]'
-            : 'bg-accent text-white shadow-[0_10px_18px_-10px_rgba(91,77,245,0.95)]'
+            : 'bg-accent text-white shadow-[0_10px_18px_-10px_rgba(16,185,129,0.95)]'
           return (
             <button
               key={key}
@@ -129,7 +129,7 @@ export default function FilterSortBar({ filters, onChange, onOpenFilters, result
         aria-label={`Filters${activeCount ? `, ${activeCount} active` : ''}`}
         className={`relative flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[11px] font-bold transition active:scale-95 ${
           activeCount
-            ? 'bg-accent text-white shadow-[0_10px_18px_-10px_rgba(91,77,245,0.95)]'
+            ? 'bg-accent text-white shadow-[0_10px_18px_-10px_rgba(16,185,129,0.95)]'
             : 'bg-white text-neutral-700 ring-1 ring-black/[0.06] shadow-[0_10px_20px_-16px_rgba(23,24,26,0.5)]'
         }`}
       >
@@ -138,7 +138,7 @@ export default function FilterSortBar({ filters, onChange, onOpenFilters, result
         {activeCount > 0 && (
           <span
             aria-hidden="true"
-            className="flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-white px-1 text-[9.5px] font-extrabold text-accent"
+            className="flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-white px-1 text-[9.5px] font-extrabold text-emerald-700"
           >
             {activeCount}
           </span>

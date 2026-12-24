@@ -21,7 +21,7 @@ export default function Sheet({
   }, [onClose])
 
   return (
-    <div className="absolute inset-0 z-50 flex flex-col justify-end">
+    <div className="absolute inset-0 z-[60] flex flex-col justify-end">
       <button
         type="button"
         aria-label="Close"
@@ -35,7 +35,7 @@ export default function Sheet({
         className={`animate-sheet-up relative flex max-h-[90%] flex-col overflow-hidden rounded-t-[2.1rem] ${
           dark
             ? 'bg-neutral-950 text-white ring-1 ring-white/10'
-            : 'bg-white text-neutral-900'
+            : 'border border-stone-200/60 bg-white/90 text-neutral-900 backdrop-blur-md'
         } shadow-[0_-28px_60px_-20px_rgba(0,0,0,0.45)] ${heightClass}`}
       >
         <div
@@ -49,7 +49,7 @@ export default function Sheet({
             <div className="min-w-0">
               <h3 className="truncate text-[15px] font-extrabold tracking-tight">{title}</h3>
               {subtitle && (
-                <p className={`truncate text-[11px] font-medium ${dark ? 'text-neutral-400' : 'text-neutral-400'}`}>
+                <p className={`truncate text-[11px] font-medium ${dark ? 'text-stone-600' : 'text-stone-600'}`}>
                   {subtitle}
                 </p>
               )}

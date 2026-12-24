@@ -13,14 +13,14 @@ export default function WishlistStage({
   onExplore,
 }) {
   return (
-    <div className="animate-slide-in-right absolute inset-0 z-40 flex flex-col bg-canvas">
+    <div className="animate-slide-in-right paper-bg absolute inset-0 z-40 flex flex-col">
       {/* header */}
-      <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-4">
+      <div className="glass-header sticky top-0 z-20 flex items-center justify-between gap-3 px-4 pb-3 pt-4">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-neutral-700 ring-1 ring-black/5 shadow-[0_10px_20px_-14px_rgba(23,24,26,0.5)] transition active:scale-90"
+          className="glass-pill flex h-10 w-10 items-center justify-center rounded-full text-neutral-700 shadow-sm transition active:scale-90"
         >
           <ArrowLeft className="h-[18px] w-[18px]" />
         </button>
@@ -28,7 +28,7 @@ export default function WishlistStage({
           <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-rose-500">Saved for later</p>
           <h2 className="text-[17px] font-extrabold leading-tight tracking-tight text-neutral-900">Your Wishlist</h2>
         </div>
-        <span className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-full bg-white px-3 text-[11.5px] font-extrabold text-rose-500 ring-1 ring-black/5 shadow-[0_10px_20px_-14px_rgba(23,24,26,0.5)]">
+        <span className="glass-pill flex h-10 min-w-10 items-center justify-center gap-1 rounded-full px-3 text-[11.5px] font-extrabold text-rose-500 shadow-sm">
           <Heart className="h-3.5 w-3.5 fill-rose-500" />
           {items.length}
         </span>
@@ -47,7 +47,7 @@ export default function WishlistStage({
             <button
               type="button"
               onClick={onExplore}
-              className="mt-4 flex h-11 items-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark px-6 text-[12.5px] font-bold text-white shadow-[0_18px_30px_-14px_rgba(91,77,245,0.95)] transition active:scale-95"
+              className="mt-4 flex h-11 items-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark px-6 text-[12.5px] font-bold text-white shadow-[0_18px_30px_-14px_rgba(16,185,129,0.95)] transition active:scale-95"
             >
               <Sparkles className="h-4 w-4" />
               Explore products
@@ -65,11 +65,11 @@ export default function WishlistStage({
                 return (
                   <article
                     key={item.id}
-                    className="animate-rise relative flex flex-col rounded-[1.6rem] bg-white p-2.5 ring-1 ring-black/[0.04] shadow-[0_18px_36px_-22px_rgba(23,24,26,0.45)]"
+                    className="bento-card animate-rise relative flex flex-col rounded-2xl p-2.5"
                     style={{ animationDelay: `${Math.min(i, 7) * 45}ms` }}
                   >
                     <div
-                      className={`relative flex h-[124px] items-center justify-center overflow-hidden rounded-[1.2rem] bg-gradient-to-br ${item.tint}`}
+                      className={`relative flex h-[124px] items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br ${item.tint}`}
                     >
                       <span className="absolute bottom-2.5 left-1/2 h-2.5 w-16 -translate-x-1/2 rounded-[50%] bg-black/10 blur-[5px]" />
                       <div className="h-[80%] w-[72%] -rotate-3">
@@ -78,7 +78,7 @@ export default function WishlistStage({
                           alt={item.name}
                           emoji={item.emoji}
                           badgeClassName={item.badge}
-                          className="h-full w-full rounded-[1.2rem]"
+                          className="h-full w-full rounded-xl"
                           emojiClassName="text-[38px]"
                           imgClassName="drop-shadow-[0_14px_12px_rgba(23,24,26,0.2)]"
                         />
@@ -95,7 +95,7 @@ export default function WishlistStage({
                     </div>
 
                     <div className="flex flex-1 flex-col px-1 pt-2.5">
-                      <p className="truncate text-[9.5px] font-bold uppercase tracking-[0.1em] text-neutral-400">
+                      <p className="truncate text-[9.5px] font-bold uppercase tracking-[0.1em] text-stone-600">
                         {item.brand}
                       </p>
                       <p className="mt-0.5 truncate text-[12.5px] font-bold leading-tight text-neutral-900">
@@ -115,7 +115,7 @@ export default function WishlistStage({
                         <span className="text-[14.5px] font-extrabold tracking-tight text-neutral-900">
                           {formatINR(item.price)}
                         </span>
-                        <span className="text-[10px] font-semibold text-neutral-400 line-through">
+                        <span className="text-[10px] font-semibold text-stone-600 line-through">
                           {formatINR(item.mrp)}
                         </span>
                       </div>
@@ -134,13 +134,13 @@ export default function WishlistStage({
                             type="button"
                             onClick={() => onMoveToBag(item.id)}
                             aria-label={`Move ${item.name} to bag`}
-                            className="flex h-9 w-full items-center justify-center gap-1.5 rounded-[0.8rem] bg-gradient-to-r from-accent to-accent-dark text-[11.5px] font-bold text-white shadow-[0_12px_20px_-10px_rgba(91,77,245,0.95)] transition active:scale-95"
+                            className="flex h-9 w-full items-center justify-center gap-1.5 rounded-[0.8rem] bg-gradient-to-r from-accent to-accent-dark text-[11.5px] font-bold text-white shadow-[0_12px_20px_-10px_rgba(16,185,129,0.95)] transition active:scale-95"
                           >
                             <ShoppingBag className="h-3.5 w-3.5" />
                             Move to Bag
                           </button>
                         ) : (
-                          <div className="flex h-9 w-full items-center justify-between rounded-[0.8rem] bg-accent px-1 text-white shadow-[0_12px_20px_-10px_rgba(91,77,245,0.95)]">
+                          <div className="flex h-9 w-full items-center justify-between rounded-[0.8rem] bg-accent px-1 text-white shadow-[0_12px_20px_-10px_rgba(16,185,129,0.95)]">
                             <button
                               type="button"
                               onClick={() => onDec(item.id)}

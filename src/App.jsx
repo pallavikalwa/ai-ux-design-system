@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, ChevronRight, ShoppingBag } from 'lucide-react'
 import HomeStage from './components/HomeStage'
 import CategoryStage from './components/CategoryStage'
 import AiHubStage from './components/AiHubStage'
@@ -13,7 +13,7 @@ import ReceiptStage from './components/ReceiptStage'
 import TrackerStage from './components/TrackerStage'
 import Onboarding from './components/Onboarding'
 import WishlistStage from './components/WishlistStage'
-import { ITEMS, computeBill, makeOrderId } from './data/items'
+import { ITEMS, computeBill, formatINR, makeOrderId } from './data/items'
 
 export default function App() {
   const [bag, setBag] = useState({})
@@ -24,7 +24,12 @@ export default function App() {
   const [order, setOrder] = useState(null)
   const [toast, setToast] = useState(null)
   const [homeKey, setHomeKey] = useState(0)
-  const [settings, setSettings] = useState({ whatsapp: true, push: true, savings: false })
+  const [settings, setSettings] = useState({
+    whatsapp: true,
+    push: true,
+    savings: false,
+    hideSensitive: false,
+  })
   const [onboarded, setOnboarded] = useState(false)
   const toastTimer = useRef(null)
 
@@ -157,19 +162,15 @@ export default function App() {
     onToggleFav: toggleFav,
   }
 
+  const cartVisible = view === null && (tab === 'home' || tab === 'category') && count > 0
+  const navActiveTab = view === 'bag' ? 'cart' : tab
+
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-canvas sm:p-6">
-      {/* warm studio canvas */}
-      <div className="pointer-events-none absolute -left-28 top-6 h-96 w-96 rounded-full bg-indigo-200/45 blur-3xl" />
-      <div className="pointer-events-none absolute -right-24 bottom-0 h-[28rem] w-[28rem] rounded-full bg-emerald-100/70 blur-3xl" />
-      <div className="pointer-events-none absolute right-1/4 top-10 h-56 w-56 rounded-full bg-amber-100/60 blur-3xl" />
-      <div
-        className="pointer-events-none absolute inset-0 opacity-40"
-        style={{
-          backgroundImage: 'radial-gradient(rgba(23,24,26,0.09) 1px, transparent 1px)',
-          backgroundSize: '22px 22px',
-        }}
-      />
+    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#EFECE6] sm:p-6">
+      {/* warm paper studio canvas */}
+      <div className="pointer-events-none absolute -left-28 top-6 h-96 w-96 rounded-full bg-emerald-100/50 blur-3xl" />
+      <div className="pointer-events-none absolute -right-24 bottom-0 h-[28rem] w-[28rem] rounded-full bg-amber-100/60 blur-3xl" />
+      <div className="pointer-events-none absolute right-1/4 top-10 h-56 w-56 rounded-full bg-white/70 blur-3xl" />
 
       <div className="relative">
         {/* phone side keys (desktop frame only) */}
@@ -178,11 +179,13 @@ export default function App() {
         <span className="absolute -right-[3px] top-[148px] hidden h-16 w-[3px] rounded-full bg-neutral-800 sm:block" />
 
         <div className="relative w-[375px] sm:w-auto sm:rounded-[3.2rem] sm:bg-gradient-to-b sm:from-neutral-800 sm:via-neutral-900 sm:to-black sm:p-[12px] sm:shadow-[0_60px_100px_-35px_rgba(23,24,26,0.6),0_35px_50px_-30px_rgba(23,24,26,0.45),inset_0_1px_1px_rgba(255,255,255,0.22)]">
-          <div className="relative h-[812px] w-[375px] overflow-hidden bg-canvas sm:rounded-[2.5rem] sm:ring-1 sm:ring-black/40">
+          {/* transform-gpu makes fixed children anchor to the phone screen */}
+          <div className="paper-bg paper-grain relative h-[812px] w-[375px] transform-gpu overflow-hidden sm:rounded-[2.5rem] sm:ring-1 sm:ring-black/40">
             {tab === 'home' && (
               <HomeStage
                 key={homeKey}
                 {...productProps}
+                count={count}
                 onMic={() => setSheet('mic')}
                 onOpenAi={openAi}
                 onProfile={() => selectTab('profile')}
@@ -194,6 +197,7 @@ export default function App() {
             {tab === 'category' && (
               <CategoryStage
                 {...productProps}
+                count={count}
                 onOpenWishlist={openWishlist}
                 wishlistCount={wishlistCount}
               />
@@ -204,6 +208,7 @@ export default function App() {
                 order={order}
                 settings={settings}
                 onToggleSetting={toggleSetting}
+                onToast={showToast}
                 wishlistCount={wishlistCount}
                 onOpenWishlist={openWishlist}
               />
@@ -248,10 +253,28 @@ export default function App() {
               <TrackerStage order={order} onHome={resetToHome} onToast={showToast} />
             )}
 
-            {/* floating 5-tab bottom navigation */}
-            {view === null && (
+            {/* floating cart pill: only on Home and Category when bag has items */}
+            {cartVisible && (
+              <button
+                type="button"
+                onClick={() => selectTab('cart')}
+                aria-label={`View cart, ${count} ${count === 1 ? 'item' : 'items'}, ${formatINR(bill.total)}`}
+                className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-[52px] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 px-4 text-white shadow-[0_18px_34px_-12px_rgba(16,185,129,0.85)] transition active:scale-[0.98]"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20">
+                  <ShoppingBag className="h-4 w-4" />
+                </span>
+                <span className="text-[12.5px] font-extrabold tracking-tight">
+                  View Cart · {count} {count === 1 ? 'item' : 'items'} · {formatINR(bill.total)}
+                </span>
+                <ChevronRight className="h-4 w-4" strokeWidth={2.8} />
+              </button>
+            )}
+
+            {/* fixed glass bottom navigation */}
+            {(view === null || view === 'bag') && (
               <BottomNav
-                tab={tab === 'cart' ? 'home' : tab}
+                tab={navActiveTab}
                 count={count}
                 onTab={selectTab}
                 onAi={openAi}
@@ -267,13 +290,15 @@ export default function App() {
             {!onboarded && <Onboarding onFinish={() => setOnboarded(true)} />}
 
             {toast && (
-              <div
-                key={toast.id}
-                role="status"
-                className="animate-toast pointer-events-none absolute left-1/2 top-4 z-[70] flex max-w-[330px] -translate-x-1/2 items-center gap-2 rounded-full bg-neutral-900/95 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-[0_16px_30px_-12px_rgba(0,0,0,0.5)] backdrop-blur"
-              >
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-                <span className="truncate">{toast.text}</span>
+              <div className="pointer-events-none absolute inset-x-0 top-4 z-[70] flex justify-center px-4">
+                <div
+                  key={toast.id}
+                  role="status"
+                  className="animate-rise flex max-w-[330px] items-center gap-2 rounded-full bg-neutral-900/95 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-[0_16px_30px_-12px_rgba(0,0,0,0.5)] backdrop-blur"
+                >
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <span className="truncate">{toast.text}</span>
+                </div>
               </div>
             )}
           </div>

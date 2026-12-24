@@ -38,7 +38,7 @@ export default function MicModal({ onClose, onAdd }) {
       subtitle={finished ? 'Got it — 3 items matched' : 'Listening to you…'}
       onClose={onClose}
       headerIcon={
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/10 text-accent ring-1 ring-accent/20">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/10 text-emerald-700 ring-1 ring-accent/20">
           <Mic className="h-4 w-4" />
         </span>
       }
@@ -55,7 +55,7 @@ export default function MicModal({ onClose, onAdd }) {
               />
             </>
           )}
-          <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-white shadow-[0_18px_30px_-10px_rgba(91,77,245,0.95)]">
+          <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-white shadow-[0_18px_30px_-10px_rgba(16,185,129,0.95)]">
             {finished ? <Check className="h-7 w-7" strokeWidth={3} /> : <Mic className="h-7 w-7" />}
           </span>
         </div>
@@ -66,7 +66,7 @@ export default function MicModal({ onClose, onAdd }) {
             <span
               key={i}
               className={`w-[3px] rounded-full ${
-                finished ? 'bg-accent/50' : 'bg-gradient-to-t from-accent to-indigo-300'
+                finished ? 'bg-accent/50' : 'bg-gradient-to-t from-emerald-500 to-emerald-200'
               }`}
               style={{
                 height: `${height + 8}px`,
@@ -80,11 +80,11 @@ export default function MicModal({ onClose, onAdd }) {
 
         {/* transcript */}
         <div className="mt-2 min-h-[72px] rounded-[1.4rem] bg-[#F7F5F2] px-4 py-3.5 ring-1 ring-black/[0.04]">
-          <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-neutral-400">
+          <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-stone-600">
             {finished ? 'Transcript' : phase === 'typing' ? 'Transcribing' : 'Listening'}
           </p>
           {phase === 'listening' ? (
-            <p className="mt-1.5 flex items-center gap-1.5 text-[14px] font-medium text-neutral-400">
+            <p className="mt-1.5 flex items-center gap-1.5 text-[14px] font-medium text-stone-600">
               Say something like “Add milk and bread”
               <span className="animate-typing inline-block h-1.5 w-1.5 rounded-full bg-accent" />
               <span
@@ -134,7 +134,7 @@ export default function MicModal({ onClose, onAdd }) {
         <button
           type="button"
           onClick={() => onAdd(MATCHED_IDS, '3 items added to your bag')}
-          className="mt-4 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark text-[13.5px] font-bold text-white shadow-[0_22px_40px_-16px_rgba(91,77,245,0.95)] transition active:scale-[0.98]"
+          className="mt-4 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark text-[13.5px] font-bold text-white shadow-[0_22px_40px_-16px_rgba(16,185,129,0.95)] transition active:scale-[0.98]"
         >
           <Sparkles className="h-[18px] w-[18px]" />
           Add all 3 to Bag

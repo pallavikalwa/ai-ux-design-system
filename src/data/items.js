@@ -17,7 +17,8 @@ export const ITEMS = [
     tint: 'from-sky-50 to-white',
     badge: 'from-sky-100 to-sky-50',
     bestseller: true,
-    buyAgain: true,
+    buyAgain: false,
+    foryou: false,
   },
   {
     id: 'bread',
@@ -37,6 +38,7 @@ export const ITEMS = [
     badge: 'from-amber-100 to-amber-50',
     bestseller: false,
     buyAgain: true,
+    foryou: false,
   },
   {
     id: 'eggs',
@@ -55,7 +57,8 @@ export const ITEMS = [
     tint: 'from-orange-50 to-white',
     badge: 'from-orange-100 to-amber-50',
     bestseller: true,
-    buyAgain: true,
+    buyAgain: false,
+    foryou: false,
   },
   {
     id: 'paneer',
@@ -73,8 +76,9 @@ export const ITEMS = [
     image: '/images/paneer.png',
     tint: 'from-yellow-50 to-white',
     badge: 'from-yellow-100 to-amber-50',
-    bestseller: true,
+    bestseller: false,
     buyAgain: false,
+    foryou: true,
   },
   {
     id: 'tomatoes',
@@ -94,6 +98,7 @@ export const ITEMS = [
     badge: 'from-rose-100 to-red-50',
     bestseller: false,
     buyAgain: true,
+    foryou: false,
   },
   {
     id: 'onions',
@@ -109,10 +114,11 @@ export const ITEMS = [
     aisle: 'Fresh',
     emoji: '🧅',
     image: '/images/onions.png',
-    tint: 'from-violet-50 to-white',
-    badge: 'from-violet-100 to-fuchsia-50',
+    tint: 'from-amber-50 to-white',
+    badge: 'from-amber-100 to-yellow-50',
     bestseller: false,
-    buyAgain: true,
+    buyAgain: false,
+    foryou: true,
   },
   {
     id: 'rice',
@@ -130,8 +136,9 @@ export const ITEMS = [
     image: '/images/rice.png',
     tint: 'from-lime-50 to-white',
     badge: 'from-lime-100 to-emerald-50',
-    bestseller: true,
+    bestseller: false,
     buyAgain: false,
+    foryou: true,
   },
 
   // ---------- Snacks ----------
@@ -153,6 +160,7 @@ export const ITEMS = [
     badge: 'from-stone-200 to-stone-100',
     bestseller: true,
     buyAgain: false,
+    foryou: false,
   },
   {
     id: 'chips',
@@ -171,7 +179,8 @@ export const ITEMS = [
     tint: 'from-amber-50 to-white',
     badge: 'from-amber-100 to-yellow-50',
     bestseller: false,
-    buyAgain: true,
+    buyAgain: false,
+    foryou: true,
   },
   {
     id: 'chocolate',
@@ -191,6 +200,7 @@ export const ITEMS = [
     badge: 'from-amber-200 to-stone-100',
     bestseller: false,
     buyAgain: false,
+    foryou: true,
   },
   {
     id: 'almonds',
@@ -209,7 +219,8 @@ export const ITEMS = [
     tint: 'from-orange-50 to-white',
     badge: 'from-orange-100 to-amber-50',
     bestseller: true,
-    buyAgain: true,
+    buyAgain: false,
+    foryou: false,
   },
 
   // ---------- Beauty ----------
@@ -231,6 +242,7 @@ export const ITEMS = [
     badge: 'from-yellow-100 to-orange-50',
     bestseller: true,
     buyAgain: false,
+    foryou: false,
   },
   {
     id: 'facewash',
@@ -250,6 +262,7 @@ export const ITEMS = [
     badge: 'from-teal-100 to-cyan-50',
     bestseller: false,
     buyAgain: true,
+    foryou: false,
   },
   {
     id: 'lipbalm',
@@ -269,6 +282,7 @@ export const ITEMS = [
     badge: 'from-rose-100 to-pink-50',
     bestseller: false,
     buyAgain: false,
+    foryou: true,
   },
   {
     id: 'aloe',
@@ -288,6 +302,7 @@ export const ITEMS = [
     badge: 'from-lime-100 to-emerald-50',
     bestseller: false,
     buyAgain: true,
+    foryou: false,
   },
 
   // ---------- Electronics ----------
@@ -307,8 +322,9 @@ export const ITEMS = [
     image: '/images/charger.png',
     tint: 'from-slate-100 to-white',
     badge: 'from-slate-200 to-slate-100',
-    bestseller: true,
+    bestseller: false,
     buyAgain: false,
+    foryou: true,
   },
   {
     id: 'earbuds',
@@ -324,10 +340,11 @@ export const ITEMS = [
     aisle: 'Electronics',
     emoji: '🎧',
     image: '/images/earbuds.png',
-    tint: 'from-indigo-50 to-white',
-    badge: 'from-indigo-100 to-sky-50',
+    tint: 'from-sky-50 to-white',
+    badge: 'from-sky-100 to-cyan-50',
     bestseller: true,
     buyAgain: false,
+    foryou: false,
   },
   {
     id: 'batteries',
@@ -347,6 +364,7 @@ export const ITEMS = [
     badge: 'from-emerald-100 to-lime-50',
     bestseller: false,
     buyAgain: true,
+    foryou: false,
   },
   {
     id: 'cable',
@@ -363,9 +381,10 @@ export const ITEMS = [
     emoji: '🔗',
     image: '/images/cable.png',
     tint: 'from-sky-50 to-white',
-    badge: 'from-sky-100 to-indigo-50',
+    badge: 'from-sky-100 to-cyan-50',
     bestseller: false,
     buyAgain: false,
+    foryou: true,
   },
 
   // ---------- Health ----------
@@ -383,10 +402,11 @@ export const ITEMS = [
     aisle: 'Health',
     emoji: '🍬',
     image: '/images/multivitamin.png',
-    tint: 'from-fuchsia-50 to-white',
-    badge: 'from-fuchsia-100 to-pink-50',
+    tint: 'from-rose-50 to-white',
+    badge: 'from-rose-100 to-pink-50',
     bestseller: true,
     buyAgain: false,
+    foryou: false,
   },
   {
     id: 'electrolyte',
@@ -406,6 +426,7 @@ export const ITEMS = [
     badge: 'from-cyan-100 to-sky-50',
     bestseller: false,
     buyAgain: true,
+    foryou: false,
   },
   {
     id: 'proteinbar',
@@ -425,6 +446,7 @@ export const ITEMS = [
     badge: 'from-amber-100 to-orange-50',
     bestseller: false,
     buyAgain: true,
+    foryou: false,
   },
   {
     id: 'bandages',
@@ -444,6 +466,7 @@ export const ITEMS = [
     badge: 'from-rose-100 to-orange-50',
     bestseller: false,
     buyAgain: false,
+    foryou: true,
   },
 ]
 

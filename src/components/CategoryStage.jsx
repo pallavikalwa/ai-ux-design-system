@@ -10,6 +10,7 @@ import FilterDrawer from './FilterDrawer'
 export default function CategoryStage({
   bag,
   favs,
+  count = 0,
   onInc,
   onDec,
   onAdd,
@@ -46,17 +47,17 @@ export default function CategoryStage({
 
   return (
     <div className="relative h-full w-full">
-      <div className="no-scrollbar h-[812px] w-[375px] overflow-y-auto overflow-x-hidden bg-canvas">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-white/70 bg-white/75 px-4 pb-3 pt-3.5 backdrop-blur-xl">
+      <div className="no-scrollbar paper-bg h-[812px] w-[375px] overflow-y-auto overflow-x-hidden">
+        <header className="glass-header sticky top-0 z-30 flex items-center justify-between gap-3 px-4 pb-3 pt-3.5">
           <div>
-            <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-accent">Explore aisles</p>
+            <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-emerald-700">Explore aisles</p>
             <h2 className="text-[20px] font-extrabold leading-tight tracking-tight text-neutral-900">Category</h2>
           </div>
           <button
             type="button"
             onClick={onOpenWishlist}
             aria-label={`Wishlist, ${wishlistCount} ${wishlistCount === 1 ? 'item' : 'items'}`}
-            className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white text-neutral-600 ring-1 ring-black/5 shadow-[0_12px_22px_-14px_rgba(23,24,26,0.5)] transition active:scale-95"
+            className="glass-pill relative flex h-10 w-10 items-center justify-center rounded-full text-stone-700 shadow-sm transition active:scale-95"
           >
             <Heart
               className={`h-[18px] w-[18px] ${wishlistCount ? 'fill-rose-500 text-rose-500' : ''}`}
@@ -73,28 +74,28 @@ export default function CategoryStage({
           </button>
         </header>
 
-        <main className="px-4 pb-32 pt-3.5">
-          {/* category grid */}
+        <main className={`px-4 ${count > 0 ? 'pb-[140px]' : 'pb-24'} pt-3.5`}>
+          {/* bento category grid */}
           <div className="grid grid-cols-2 gap-2.5">
             {AISLES.map((aisle, i) => {
               const Icon = AISLE_ICONS[aisle]
               const active = selected === aisle
-              const count = counts[aisle] || 0
+              const countInAisle = counts[aisle] || 0
               return (
                 <button
                   key={aisle}
                   type="button"
                   onClick={() => setSelected(aisle)}
                   aria-pressed={active}
-                  className={`animate-rise flex items-center gap-2.5 rounded-[1.3rem] p-3 text-left ring-1 transition-all duration-200 ${
+                  className={`animate-rise flex items-center gap-2.5 rounded-2xl p-3 text-left transition-all duration-200 ${
                     active
-                      ? 'bg-accent text-white ring-accent shadow-[0_16px_26px_-12px_rgba(91,77,245,0.9)]'
-                      : 'bg-white text-neutral-800 ring-black/[0.04] shadow-[0_14px_28px_-20px_rgba(23,24,26,0.45)] hover:-translate-y-0.5'
+                      ? 'border border-emerald-500 bg-emerald-500 text-white shadow-[0_16px_26px_-12px_rgba(16,185,129,0.9)]'
+                      : 'bento-card text-neutral-800 hover:-translate-y-0.5'
                   }`}
                   style={{ animationDelay: `${i * 40}ms` }}
                 >
                   <span
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.9rem] ${
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                       active ? 'bg-white/20 text-white' : AISLE_TINTS[aisle]
                     }`}
                   >
@@ -106,10 +107,10 @@ export default function CategoryStage({
                     </span>
                     <span
                       className={`mt-0.5 block text-[10px] font-semibold ${
-                        active ? 'text-white/75' : 'text-neutral-400'
+                        active ? 'text-white/85' : 'text-stone-600'
                       }`}
                     >
-                      {`${count} ${count === 1 ? 'product' : 'products'}`}
+                      {`${countInAisle} ${countInAisle === 1 ? 'product' : 'products'}`}
                     </span>
                   </span>
                 </button>
@@ -129,29 +130,29 @@ export default function CategoryStage({
           <section className="mt-4">
             <div className="flex items-end justify-between">
               <div>
-                <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-accent">Filtered picks</p>
+                <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-emerald-700">Filtered picks</p>
                 <h3 className="text-[16px] font-extrabold tracking-tight text-neutral-900">
                   {selected === 'All' ? 'All products' : selected}
                 </h3>
               </div>
-              <span className="text-[10.5px] font-semibold text-neutral-400">
+              <span className="text-[10.5px] font-semibold text-stone-600">
                 {items.length} {items.length === 1 ? 'item' : 'items'}
               </span>
             </div>
 
             {items.length === 0 ? (
-              <div className="mt-3 rounded-[1.7rem] bg-white px-5 py-8 text-center ring-1 ring-black/[0.04] shadow-[0_18px_36px_-24px_rgba(23,24,26,0.5)]">
-                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-[1.2rem] bg-accent/10 text-accent">
+              <div className="bento-card mt-3 px-5 py-8 text-center">
+                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
                   <SlidersHorizontal className="h-6 w-6" />
                 </span>
                 <h4 className="mt-3 text-[15px] font-extrabold text-neutral-900">No items match these filters</h4>
-                <p className="mt-1 text-[11.5px] font-medium text-neutral-500">
+                <p className="mt-1 text-[11.5px] font-medium text-stone-600">
                   Clear the filters to see all products in {selected === 'All' ? 'every aisle' : selected}.
                 </p>
                 <button
                   type="button"
                   onClick={clearAll}
-                  className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark px-5 text-[12px] font-bold text-white shadow-[0_16px_28px_-14px_rgba(91,77,245,0.95)] transition active:scale-95"
+                  className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 px-5 text-[12px] font-bold text-white shadow-[0_16px_28px_-14px_rgba(16,185,129,0.9)] transition active:scale-95"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   Show all items
@@ -181,13 +182,13 @@ export default function CategoryStage({
             <button
               type="button"
               onClick={resetFilters}
-              className="mt-4 flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-white text-[11px] font-bold text-neutral-500 ring-1 ring-black/5 transition hover:text-accent active:scale-[0.98]"
+              className="bento-card mt-4 flex h-9 w-full items-center justify-center gap-1.5 rounded-full text-[11px] font-bold text-stone-600 transition hover:text-emerald-700 active:scale-[0.98]"
             >
               Reset sort and filters
             </button>
           )}
 
-          <p className="mt-6 text-center text-[10.5px] font-medium text-neutral-400">
+          <p className="mt-6 text-center text-[10.5px] font-medium text-stone-600">
             QuickAI · Fresh groceries in 11 minutes
           </p>
         </main>

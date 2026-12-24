@@ -10,10 +10,10 @@ export const AISLE_ICONS = {
 }
 
 export const AISLE_TINTS = {
-  All: 'bg-accent/10 text-accent',
+  All: 'bg-accent/10 text-emerald-700',
   Fresh: 'bg-emerald-50 text-emerald-600',
   Snacks: 'bg-amber-50 text-amber-600',
   Beauty: 'bg-rose-50 text-rose-500',
   Electronics: 'bg-sky-50 text-sky-600',
-  Health: 'bg-violet-50 text-violet-600',
+  Health: 'bg-teal-50 text-teal-700',
 }

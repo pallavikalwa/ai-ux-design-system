@@ -31,7 +31,7 @@ Visual Identity: **Japandi** | Layout: **Selective Bento** | Typography: **Manro
 - **AI processing:** subtle Aurora effect only during active processing; clean `#F0EBF9` lavender chat surface.
 
 ## 3. Typography
-- Headings: **Manrope** | Functional UI: **Inter** | Numerals: `tabular-nums` (prices, quantities, totals, timers).
+- Headings: **Manrope** | Functional UI: **Inter** | **Receipts only:** **JetBrains Mono** | Numerals: `tabular-nums` (prices, quantities, totals, timers). (`League Gothic` to be removed during assigned UI batches; do not introduce it in new UI.)
 - Scale: Display `40/48 (800)`, H1 `30/38 (700)`, H2 `24/32 (700)`, H3 `20/28 (600)`, Title `18/24 (600)`, Body `16/24 (400)`, Body Small `14/20 (400)`, Caption `12/16 (500)`, Button `16/24 (600)`, Price `18/24 (700)`.
 
 ## 4. Spacing, Radii, Iconography & Motion

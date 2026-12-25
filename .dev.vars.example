@@ -1,0 +1,11 @@
+# Copy to .dev.vars for local Cloudflare Worker development.
+# Do NOT commit real secrets or put them in frontend Vite env vars.
+
+# Live AI remains disabled until provider billing protection & atomic quotas are verified.
+LIVE_AI_ENABLED=false
+
+# Placeholder only — do not add real credentials during Batch A setup.
+GEMINI_API_KEY=
+
+# Comma-separated allowed origins for future Worker API routes.
+ALLOWED_ORIGINS=http://localhost:8787,http://127.0.0.1:8787

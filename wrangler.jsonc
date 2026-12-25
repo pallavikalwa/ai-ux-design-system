@@ -1,0 +1,17 @@
+{
+  // Cloudflare Workers direct config for local dev & future deployment.
+  // Free-tier Durable Objects quota binding is intentionally omitted until
+  // Batch E/A feasibility verification approves the class and free-tier terms.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quickai",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-23",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "vars": {
+    "LIVE_AI_ENABLED": "false"
+  }
+}

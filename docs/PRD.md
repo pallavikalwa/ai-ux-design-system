@@ -16,6 +16,7 @@ QuickAI — *Tactile Intelligent Commerce*. An accessible, multimodal quick-comm
 ## 4. Feature Priorities
 - **P0 (MVP):** Core shopping, Zustand + IndexedDB persistence, immutable order snapshots, unified AI orchestrator with app-enforced confirmation, 3 distinct AI modes (Live / Sample / Offline), simulated order tracking, responsive desktop/tablet/mobile.
 - **P0 signature flows:** Budget carts, recipe bundling, smart out-of-stock alternatives.
+- **P1:** Buy again, recently viewed, personalization, price-change alerts, scheduling, profile and order history.
 - **Out of Scope:** Real payment charges, real courier dispatch, unlimited paid public AI APIs.
 
 ## 5. Pre-Launch Research Targets (Hypotheses Only)
@@ -25,4 +26,4 @@ QuickAI — *Tactile Intelligent Commerce*. An accessible, multimodal quick-comm
 ## Research evidence and scope clarification
 Earlier discovery personas: Navya (19, student: price mismatch), Nowfa (22, student: stock availability), Farah Fatima (43, businesswoman: price changes), Afrah (24, HR recruiter: delivery uncertainty). Treat these as prior research notes; verify interview evidence before presenting as findings. Recruiter is a demo audience, not a primary shopper persona.
 Competitor observations from earlier discovery: Instamart variant search, offers and voice; Blinkit alternatives, related products and tracking; Zepto repeat purchases, scheduling and payment convenience. Revalidate before claiming current competitor capabilities.
-Budget carts, recipe bundles and alternatives are P0 signature AI flows, overriding the P1 listing above. P1: buy again, recently viewed, personalization, price-change alerts, scheduling, profile and order history. Use demo catalogue prices and inventory, demo OTP and payments, no real fulfillment. Preserve manual shopping without AI. Price lock and ETA confidence must not imply real guarantees; defer unsupported claims. Record design decisions and personal contribution throughout.
+Budget carts, recipe bundles and alternatives are P0 signature AI flows (listed above). P1 scope covers buy again, recently viewed, personalization, price-change alerts, scheduling, profile and order history. Use demo catalogue prices and inventory, demo OTP and payments, no real fulfillment. Preserve manual shopping without AI. Price lock, `"10 minutes"`, `"Live map"`, `"98% match"`, unconditional `"₹40 smart savings"`, and ETA confidence claims must not imply real guarantees; misleading claims will be removed in their assigned implementation batches. Record design decisions and personal contribution throughout.

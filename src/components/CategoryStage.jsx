@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowLeft, Heart, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { AISLES, ITEMS } from '../data/items'
-import { AISLE_ICONS, AISLE_TINTS } from '../data/categoryMeta'
+import { AISLE_ICONS } from '../data/categoryMeta'
 import { DEFAULT_FILTERS, applyFilters, countActiveFilters } from '../data/filters'
 import ProductCard from './ProductCard'
 import FilterSortBar from './FilterSortBar'
@@ -48,163 +48,172 @@ export default function CategoryStage({
   }
 
   return (
-    <div className="relative h-full w-full">
-      <div className="no-scrollbar paper-bg h-[812px] w-[375px] overflow-y-auto overflow-x-hidden">
-        <header className="glass-header sticky top-0 z-30 flex items-center justify-between gap-3 px-4 pb-3 pt-3.5">
-          <div className="flex min-w-0 items-center gap-2.5">
+    <div className="min-h-full w-full">
+      <header className="glass-header sticky top-0 z-30 px-4 py-3 lg:px-8">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={onBack}
               aria-label="Back to home"
-              className="glass-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-700 shadow-sm transition active:scale-90"
+              className="glass-pill flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--color-text-primary)] active:scale-95 lg:hidden"
             >
-              <ArrowLeft className="h-[18px] w-[18px]" />
+              <ArrowLeft className="h-5 w-5" strokeWidth={2} />
             </button>
-            <div className="min-w-0">
-              <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-emerald-700">Explore aisles</p>
-              <h2 className="text-[20px] font-extrabold leading-tight tracking-tight text-neutral-900">Category</h2>
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
+                Explore aisles
+              </p>
+              <h1 className="font-[var(--font-manrope)] text-[22px] font-bold leading-tight text-[var(--color-text-primary)]">
+                Categories
+              </h1>
             </div>
           </div>
           <button
             type="button"
             onClick={onOpenWishlist}
             aria-label={`Wishlist, ${wishlistCount} ${wishlistCount === 1 ? 'item' : 'items'}`}
-            className="glass-pill relative flex h-10 w-10 items-center justify-center rounded-full text-stone-700 shadow-sm transition active:scale-95"
+            className="glass-pill relative flex h-11 w-11 items-center justify-center rounded-xl text-[var(--color-text-primary)] transition active:scale-95"
           >
             <Heart
-              className={`h-[18px] w-[18px] ${wishlistCount ? 'fill-rose-500 text-rose-500' : ''}`}
-              strokeWidth={2.2}
+              className={`h-5 w-5 ${
+                wishlistCount
+                  ? 'fill-[var(--color-error)] text-[var(--color-error)]'
+                  : 'text-[var(--color-text-primary)]'
+              }`}
+              strokeWidth={2}
             />
             {wishlistCount > 0 && (
               <span
                 key={wishlistCount}
-                className="animate-pop absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9.5px] font-extrabold text-white ring-2 ring-white"
+                className="animate-pop absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-error)] px-1 text-[10px] font-bold tabular-nums text-[var(--color-white)] ring-2 ring-[var(--color-white)]"
               >
                 {wishlistCount}
               </span>
             )}
           </button>
-        </header>
+        </div>
+      </header>
 
-        <main className={`px-4 ${count > 0 ? 'pb-[140px]' : 'pb-24'} pt-3.5`}>
-          {/* bento category grid */}
-          <div className="grid grid-cols-2 gap-2.5">
-            {AISLES.map((aisle, i) => {
-              const Icon = AISLE_ICONS[aisle]
-              const active = selected === aisle
-              const countInAisle = counts[aisle] || 0
-              return (
-                <button
-                  key={aisle}
-                  type="button"
-                  onClick={() => setSelected(aisle)}
-                  aria-pressed={active}
-                  className={`animate-rise flex items-center gap-2.5 rounded-2xl p-3 text-left transition-all duration-200 ${
+      <div className={`mx-auto max-w-[1280px] px-4 pt-4 lg:px-8 ${count > 0 ? 'pb-[140px] lg:pb-16' : 'pb-24 lg:pb-12'}`}>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          {AISLES.map((aisle) => {
+            const Icon = AISLE_ICONS[aisle]
+            const active = selected === aisle
+            const countInAisle = counts[aisle] || 0
+            return (
+              <button
+                key={aisle}
+                type="button"
+                onClick={() => setSelected(aisle)}
+                aria-pressed={active}
+                className={`flex min-h-[60px] items-center gap-2.5 rounded-2xl border p-3 text-left transition active:scale-[0.98] ${
+                  active
+                    ? 'border-[var(--color-emerald)] bg-[var(--color-emerald)] text-[var(--color-white)]'
+                    : 'border-[var(--color-border)] bg-[var(--color-white)] text-[var(--color-text-primary)] hover:border-[var(--color-emerald)]/40'
+                }`}
+              >
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                     active
-                      ? 'border border-emerald-500 bg-emerald-500 text-white shadow-[0_16px_26px_-12px_rgba(16,185,129,0.9)]'
-                      : 'bento-card text-neutral-800 hover:-translate-y-0.5'
+                      ? 'bg-white/20 text-[var(--color-white)]'
+                      : 'bg-[var(--color-fresh-mint)] text-[var(--color-emerald)]'
                   }`}
-                  style={{ animationDelay: `${i * 40}ms` }}
                 >
+                  <Icon className="h-5 w-5" strokeWidth={2} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[13px] font-bold leading-tight">
+                    {aisle === 'All' ? 'All items' : aisle}
+                  </span>
                   <span
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                      active ? 'bg-white/20 text-white' : AISLE_TINTS[aisle]
+                    className={`mt-0.5 block text-[11px] font-medium tabular-nums ${
+                      active ? 'text-white/85' : 'text-[var(--color-text-secondary)]'
                     }`}
                   >
-                    <Icon className="h-[18px] w-[18px]" />
+                    {countInAisle} {countInAisle === 1 ? 'item' : 'items'}
                   </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-[12.5px] font-extrabold leading-tight">
-                      {aisle === 'All' ? 'All items' : aisle}
-                    </span>
-                    <span
-                      className={`mt-0.5 block text-[10px] font-semibold ${
-                        active ? 'text-white/85' : 'text-stone-600'
-                      }`}
-                    >
-                      {`${countInAisle} ${countInAisle === 1 ? 'product' : 'products'}`}
-                    </span>
-                  </span>
-                </button>
-              )
-            })}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        <FilterSortBar
+          filters={filters}
+          onChange={patchFilters}
+          onOpenFilters={() => setDrawerOpen(true)}
+        />
+
+        <section className="mt-5">
+          <div className="flex items-end justify-between">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
+                Filtered picks
+              </p>
+              <h2 className="font-[var(--font-manrope)] text-[20px] font-bold text-[var(--color-text-primary)]">
+                {selected === 'All' ? 'All products' : selected}
+              </h2>
+            </div>
+            <span className="text-[12px] font-semibold tabular-nums text-[var(--color-text-secondary)]">
+              {items.length} {items.length === 1 ? 'item' : 'items'}
+            </span>
           </div>
 
-          {/* filter and sort bar below the category pills */}
-          <FilterSortBar
-            filters={filters}
-            onChange={patchFilters}
-            onOpenFilters={() => setDrawerOpen(true)}
-            resultCount={items.length}
-          />
-
-          {/* filterable product list */}
-          <section className="mt-4">
-            <div className="flex items-end justify-between">
-              <div>
-                <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-emerald-700">Filtered picks</p>
-                <h3 className="text-[16px] font-extrabold tracking-tight text-neutral-900">
-                  {selected === 'All' ? 'All products' : selected}
-                </h3>
-              </div>
-              <span className="text-[10.5px] font-semibold text-stone-600">
-                {items.length} {items.length === 1 ? 'item' : 'items'}
+          {items.length === 0 ? (
+            <div className="bento-card mt-4 px-6 py-10 text-center">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-fresh-mint)] text-[var(--color-emerald)]">
+                <SlidersHorizontal className="h-6 w-6" />
               </span>
+              <h3 className="mt-3 font-[var(--font-manrope)] text-[18px] font-bold text-[var(--color-text-primary)]">
+                No items match these filters
+              </h3>
+              <p className="mt-1 text-[14px] text-[var(--color-text-secondary)]">
+                Clear the filters to browse products in {selected === 'All' ? 'every aisle' : selected}.
+              </p>
+              <button
+                type="button"
+                onClick={clearAll}
+                className="btn-emerald mt-4 inline-flex h-12 items-center gap-2 px-5 text-[14px] font-semibold"
+              >
+                <Sparkles className="h-4 w-4" />
+                Show all items
+              </button>
             </div>
-
-            {items.length === 0 ? (
-              <div className="bento-card mt-3 px-5 py-8 text-center">
-                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
-                  <SlidersHorizontal className="h-6 w-6" />
-                </span>
-                <h4 className="mt-3 text-[15px] font-extrabold text-neutral-900">No items match these filters</h4>
-                <p className="mt-1 text-[11.5px] font-medium text-stone-600">
-                  Clear the filters to see all products in {selected === 'All' ? 'every aisle' : selected}.
-                </p>
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 px-5 text-[12px] font-bold text-white shadow-[0_16px_28px_-14px_rgba(16,185,129,0.9)] transition active:scale-95"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Show all items
-                </button>
-              </div>
-            ) : (
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                {items.map((item, i) => (
-                  <ProductCard
-                    key={`${selected}-${filters.sort}-${item.id}`}
-                    item={item}
-                    qty={bag[item.id] || 0}
-                    favorite={!!favs[item.id]}
-                    onToggleFav={onToggleFav}
-                    onAdd={onAdd}
-                    onInc={onInc}
-                    onDec={onDec}
-                    onOpen={onOpenProduct}
-                    layout="grid"
-                    index={i}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-
-          {filtersActive && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="bento-card mt-4 flex h-9 w-full items-center justify-center gap-1.5 rounded-full text-[11px] font-bold text-stone-600 transition hover:text-emerald-700 active:scale-[0.98]"
-            >
-              Reset sort and filters
-            </button>
+          ) : (
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              {items.map((item, i) => (
+                <ProductCard
+                  key={`${selected}-${filters.sort}-${item.id}`}
+                  item={item}
+                  qty={bag[item.id] || 0}
+                  favorite={!!favs[item.id]}
+                  onToggleFav={onToggleFav}
+                  onAdd={onAdd}
+                  onInc={onInc}
+                  onDec={onDec}
+                  onOpen={onOpenProduct}
+                  layout="grid"
+                  index={i}
+                />
+              ))}
+            </div>
           )}
+        </section>
 
-          <p className="mt-6 text-center text-[10.5px] font-medium text-stone-600">
-            QuickAI · Fresh groceries in 11 minutes
-          </p>
-        </main>
+        {filtersActive && (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="bento-card mt-5 flex h-11 w-full items-center justify-center text-[13px] font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-emerald)] sm:w-auto sm:px-5"
+          >
+            Reset sort and filters
+          </button>
+        )}
+
+        <p className="mt-8 text-center text-[12px] text-[var(--color-text-secondary)]">
+          QuickAI · Demo catalog with simulated fulfillment
+        </p>
       </div>
 
       {drawerOpen && (

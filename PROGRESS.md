@@ -1,47 +1,75 @@
 # QuickAI — Progress & Decision Log
 
-Date: 2026-12-26 | Current Batch: **Batch A (Setup Complete; Feasibility Gate Pending)**
+Date: 2026-12-26 | Base Commit: `800c8d8` | Current Status: **Accelerated Phase 2 (Batches B, C, D) Complete — Pending Owner Review (Uncommitted)** | **Batch A AI Feasibility Gate: PENDING**
 
 ## Decision Log
 | Date | Decision | Rationale / Scope |
 |---|---|---|
-| 2026-12-26 | Hosting: **Cloudflare Workers direct** | `wrangler.jsonc` added preserving `worker/index.js` SPA asset routing. Existing `freebuff-site.json` left untouched until deployment migration. |
-| 2026-12-26 | Atomic quotas: **Durable Objects** (pending free-tier verification) | Binding intentionally omitted from `wrangler.jsonc` until Worker quota class and free-tier terms are verified. |
-| 2026-12-26 | Live AI gating: **Disabled** until billing protection verified | `LIVE_AI_ENABLED=false` in `wrangler.jsonc` and `.dev.vars.example`. |
-| 2026-12-26 | AI mode purity | **Sample Input** must use genuine AI via Worker proxy (never fixtures); **fixtures belong exclusively to Offline Demo Mode**. |
-| 2026-12-26 | AI cart mutation schema | Strict `operations` array defined in `docs/AI_BEHAVIOR.md` (`add` / `remove` / `replace`); rejects unknown fields including `requiresConfirmation`; mandatory app-side validation & user confirmation. |
-| 2026-12-26 | Product IDs & data migration | Existing product IDs preserved (`milk`, `bread`, etc.). Numeric demo `stock` and integer **paise** money migration deferred to **Batch D**. |
-| 2026-12-26 | Typography | **Manrope + Inter**; **JetBrains Mono** permitted for thermal receipts only. `League Gothic` removal deferred to assigned UI batches. |
-| 2026-12-26 | Session context | Strictly **memory-only** (not an IndexedDB store). |
-| 2026-12-26 | Misleading claims cleanup | Deferred to assigned implementation batches (includes `"10 minutes"`, `"11 minutes"` in `HomeStage.jsx:117`, `"Live map"`, `"live prices"`, `"98% match"`, unconditional `"₹40 smart savings"`, hardcoded `"Pallavi"`). |
+| 2026-12-26 | Hosting: **Cloudflare Workers direct** | `wrangler.jsonc` preserving `worker/index.js` SPA asset routing. `freebuff-site.json` left untouched until deploy migration. |
+| 2026-12-26 | Atomic quotas: **Durable Objects** (pending free-tier verification) | Binding omitted until class and free-tier terms are verified. |
+| 2026-12-26 | Live AI gating: **Disabled** until billing protection verified | `LIVE_AI_ENABLED=false`. Phase 2 keeps Live AI disabled; AI modals labeled **Offline Demo Mode** fixtures only. |
+| 2026-12-26 | Product IDs & data migration | All 23 product IDs preserved (`milk`, `bread`, etc.). Migrated to integer **paise** and numeric demo `stock` in Batch D. |
+| 2026-12-26 | Typography | **Manrope + Inter**; `JetBrains Mono` permitted strictly for thermal receipts (`ReceiptStage`). `League Gothic` removed from `index.html` and UI. |
+| 2026-12-26 | Session context | Strictly **memory-only** in Zustand store; never created as an IndexedDB object store. |
 
-## Completed in Batch A Setup
-- Verified baseline repo root (`C:/Users/91832/QuickAI-App`), clean `main`, tag `quickai-baseline-v1` and branch `backup/quickai-baseline-v1` at `769bf4b`.
-- Reconciled specifications across `docs/ARCHITECTURE.md`, `docs/AI_BEHAVIOR.md`, `docs/DATABASE.md`, `docs/DESIGN_SYSTEM.md`, `docs/PRD.md`, `docs/SECURITY.md`, and `docs/IMPLEMENTATION_PLAN.md`.
-- Checked Node `v26.15.1` and Vite `6.4.6` engine compatibility before installing dev deps.
-- Added `wrangler.jsonc`, `.dev.vars.example`, `vitest.config.js`, `playwright.config.js`, and npm scripts (`worker:dev`, `test`, `test:unit`, `test:watch`, `test:e2e`, `verify`).
-- Added minimal baseline smoke tests (`src/test/baseline.smoke.test.jsx`, `tests/e2e/baseline.smoke.spec.js`) and `src/test/setup.js` (includes `matchMedia` and `Element.prototype.animate` jsdom stubs; app code untouched).
-- Verified production build (`vite build`): **passed** (`dist/index.html` 0.80 kB, `dist/assets/index-m0GfqYoi.css` 104.22 kB, `dist/assets/index-BRwXIhXV.js` 334.32 kB, 3.14s).
-- Verified unit smoke tests (`npm run test:unit`): **1 file passed, 4/4 tests passed** (`vitest v5.1.2`).
-- Verified E2E smoke tests (`npm run test:e2e`): **1/1 test passed** (`playwright v1.66.1`, Chromium `161.0.8219.4`).
-- Verified local Cloudflare Worker routing (`wrangler dev --local` v4.177.0): `/` → `200 text/html`, `/categories/fresh` → `200 text/html` (SPA fallback with `id="root"`), `/images/bag.png` → `200 image/png` (`723507` bytes).
-- Captured baseline screenshots (gitignored in `test-results/baseline-screenshots/`): `onboarding-375x812.png`, `home-375x812.png`, `home-768x1024.png`, `home-1440x900.png`, and `audit-metrics.json`.
+## Completed — Batch A Setup (Committed at `800c8d8`)
+- Baseline verified (`quickai-baseline-v1` at `769bf4b`).
+- Specs reconciled (`docs/AI_BEHAVIOR.md`, `ARCHITECTURE.md`, `DATABASE.md`, `DESIGN_SYSTEM.md`, `IMPLEMENTATION_PLAN.md`, `PRD.md`, `SECURITY.md`).
+- Dev/test tooling (`vitest`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `@playwright/test`, `wrangler`), `wrangler.jsonc`, `.dev.vars.example`, and baseline screenshots verified.
+
+## Completed — Accelerated Phase 2 (Uncommitted, Pending Review)
+
+### Batch B — Design Foundations
+- Migrated `index.html` (removed `League Gothic`, updated title) and `src/index.css` to authoritative `docs/DESIGN_SYSTEM.md` tokens (`#087A53`, `#066747`, `#05583D`, `#123D2D`, `#E4F3EB`, `#6350C4`, `#F0EBF9`, `#F2B544`, `#EDE5D6`, `#F8F7F2`, `#18201C`, `#626B65`, `#DDE3DE`, `#2563EB`).
+- Enforced global `2px solid #2563EB` (`outline-offset: 2px`) `:focus-visible` ring and global `@media (prefers-reduced-motion: reduce)`.
+- Applied subtle warm-oat grain selectively (`.paper-grain`), kept product photos/buttons/inputs texture-free.
+- Replaced fixed `375×812` black phone frame with adaptive shell: mobile/tablet bottom nav (`lg:hidden`) + desktop sidebar (`hidden lg:flex`, `w-[236px]`).
+- Updated `Sheet.jsx` with focus management + Escape handling; restyled `AiHubStage`, `AssistantModal`, `MicModal`, and `CameraModal` to AI indigo/lavender with explicit Offline Demo notices (no AI logic added).
+- **Checkpoint B:** `vite build` passed (`3.62s`), Vitest `4/4` passed (`4.00s`).
+
+### Batch C — Onboarding, Core Shopping, Alternatives & Claims Fixes
+- Rewrote `Onboarding.jsx` with responsive Manrope lockup, transparent `BrandedBag` + `AiAvatar` (eliminated clipped `QUICK`/`AI` and broken splash images), honest Demo OTP copy.
+- Upgraded `HomeStage`, `CategoryStage`, `ProductDetail`, `WishlistStage`, `BagStage`, `ReceiptStage`, `TrackerStage`, and `ProfileStage` to adaptive grids (`2 / 3 / 4 / 5` columns).
+- Added in-stock same-aisle **Alternatives** section in `ProductDetail.jsx` (`findAlternatives()` helper).
+- Removed misleading claims (`"10 minutes"`, `"11 minutes"`, `"Live map"`, `"live prices"`, `"98% match"`, unconditional `"₹40 smart savings"`) and hardcoded `"Pallavi"` / phone / UPI strings.
+- Kept `JetBrains Mono` strictly on thermal receipt (`ReceiptStage.jsx`).
+- **Checkpoint C:** `vite build` passed (`3.19s`; CSS `62.04 kB`, JS `291.31 kB`), Vitest `4/4` passed (`5.29s`).
+
+### Batch D — Zustand + IndexedDB, Numeric Stock, Integer Paise & Order Snapshots
+- Installed approved dependency `zustand`.
+- Migrated `src/data/items.js`: preserved all 23 IDs, converted `price`/`mrp`/`FREE_DELIVERY_MIN`/`DELIVERY_FEE` to **integer paise**, added numeric demo `stock` (`lipbalm: 0`, `batteries: 0`, in-stock `5–24`), updated `formatINR(paise)` and `computeBill`.
+- Updated `src/data/filters.js` to compare rupee slider bounds accurately against integer paise prices.
+- Added zero-dependency `src/store/idbAdapter.js` (`quickai-db` v1, migration hook, graceful unavailable-IDB fallback, atomic `commitOrderAndClearCart`, **no** `sessionContext` object store).
+- Added `src/store/useQuickAiStore.js` (Zustand): durable hydration, stock-capped cart mutations, wishlist, address book CRUD + default selection, onboarding completion, immutable `OrderItemSnapshot` creation, duplicate-submission lock, memory-only `sessionContext` + reset, and full `resetDemoData()`.
+- Wired `src/App.jsx` to `useQuickAiStore` (orders persist in IndexedDB and are never cleared by `resetToHome()`).
+
+## Phase 2 Verification Results (Verified)
+- **Production build (`npm run build`):** Exit `0` (`2.38s`) — `index.html` `0.78 kB`, CSS `62.04 kB` (`11.40 kB` gzip), JS `300.21 kB` (`80.93 kB` gzip).
+- **Vitest (`npm run test:unit`):** Exit `0` — **2 files passed, `12/12` tests passed** (`2.66s`).
+- **Playwright E2E (`npm run test:e2e`):** Exit `0` — **`1/1` passed** (`11.6s`), zero `ENOENT` warnings. Covers onboarding, `320/375/768/1440px` zero-overflow assertions, search, Product Detail + alternatives, add to cart, checkout receipt, simulated tracking, and reload persistence of onboarding + order snapshot.
+- **Responsive & a11y audit (`test-results/phase2-screenshots/audit-metrics.json`):**
+  - Horizontal overflow: **`0px`** at `320×568`, `375×812`, `768×1024`, `1440×900`.
+  - Focus ring (search input): **`2px solid rgb(37, 99, 235)`** (`#2563EB`) at all 4 viewports (baseline was `outlineStyle: none`).
+  - `imagesWithoutAlt`: **`0`** at all 4 viewports.
+  - Desktop sidebar (`1440px`): **`true`** (`false` on mobile/tablet).
+  - `buttonsUnder44pxCount`: `24/113` (down from `56/67`): 23 are product card title buttons (`h: 24px`, paired with `120px+` image hit area) and 1 icon button (`Voice preview`, `40×40px`).
+- **Before/after screenshots:**
+  - Before: `test-results/baseline-screenshots/{onboarding-375x812,home-375x812,home-768x1024,home-1440x900}.png`
+  - After: `test-results/phase2-screenshots/{onboarding-375x812,home-320x568,home-375x812,home-768x1024,home-1440x900,product-detail-1440x900,cart-1440x900}.png`
+
+## Minor Observations Recorded (Not Blocking Phase 2)
+- `onboarding-375x812.png`: `"Browse as Guest"` link sits just below `812px` fold on mobile (reachable via scroll).
+- `product-detail-1440x900.png` & `cart-1440x900.png`: captured mid-`220ms` `animate-slide-in-right` fade transition.
+- `Voice preview` icon button inside search bar is `40×40px` (`4px` below `44px` target).
+- Product images in `public/images/` remain unoptimized PNGs (`14.2 MB` total).
 
 ## Unresolved Blockers (Batch A Feasibility Gate Still PENDING)
-1. **Provider billing protection / ₹0 cap:** Gemini model ID, regional availability, retention terms, and hard billing cap are unverified.
-2. **Cloudflare Durable Objects free-tier verification:** Free-tier limits and account access unverified; DO binding not yet added.
-3. **Genuine AI voice/image/JSON spike:** Not executed (Live AI disabled; no paid API calls or credentials configured).
-4. **Legacy `freebuff-site.json`:** Still present; clarify removal once Cloudflare Workers deploy is verified.
-
-## Baseline Issues Observed (Recorded, Not Fixed in Batch A)
-- **Horizontal overflow:** `0px` at `375×812`, `768×1024`, and `1440×900` (`audit-metrics.json`).
-- **Layout:** Fixed `375×812` black phone frame in `src/App.jsx` at `768×1024` and `1440×900`; `BottomNav` stays `375px` wide (`63px` tall).
-- **Onboarding splash screenshot anomaly:** `onboarding-375x812.png` rendered broken images for `/images/bag.png` and `/images/ai-avatar.png`, accompanied by a `vite preview` stderr `ENOENT: open dist\images\ai-avatar.png` warning even though all 27 PNGs exist in `dist/images/` and `wrangler dev --local` served `/images/bag.png` (`200`, `723507` bytes). Also `QUICK`/`AI` (`League Gothic`) text clips at the right edge of `375px`.
-- **Accessibility / Tap targets:** `56/67` visible buttons on Home are `< 44×44px` (e.g. `Wishlist` 40×40, `Profile` 40×40, `Voice search` 32×32, filter chips 36px high). Search input computed focus outline is `outlineStyle: "none"` (missing `#2563EB` `2px` focus ring). `imagesWithoutAlt` on Home = `0`.
-- **Tokens & copy:** Legacy `#10B981`, `#F7F5F2`, `#EFECE6` tokens; hardcoded `"Pallavi"`; misleading claims (`"10 minutes"`, `"11 minutes"`, `"Live map"`, `"live prices"`, `"98% match"`, unconditional `"₹40 smart savings"`).
-- **Assets & state:** Heavy PNGs in `public/images/` (`14.2 MB` across 27 files); simulated AI (`MicModal`, `CameraModal`, `AssistantModal`); simulated OTP; no IndexedDB persistence or normalized order-price snapshots.
+1. **Gemini API zero-cost / billing lock:** Model ID, regional availability, retention terms, and hard `₹0` cap unverified.
+2. **Cloudflare Durable Objects free-tier eligibility:** Limits/account access unverified; DO binding omitted from `wrangler.jsonc`.
+3. **Genuine AI spike (E/F/G):** Not executed; Live AI remains disabled (`LIVE_AI_ENABLED=false`). Sample Input must never use fixtures.
+4. **Legacy `freebuff-site.json`:** Retained pending Cloudflare Workers deployment confirmation.
 
 ## Next Steps
-1. Review and approve Batch A setup diff and baseline verification results before committing.
-2. Verify Gemini billing protection / free-tier terms and Cloudflare Durable Objects free-tier limits.
-3. Complete Batch A feasibility gate (genuine AI spike or explicit decision to stay Offline Demo-only) before starting **Batch B (Design Foundations)**.
+1. Owner review & approval of Phase 2 (B, C, D) diff and screenshots before committing.
+2. Resolve Batch A feasibility gate (Gemini billing protection + Durable Objects free-tier check) before starting **Batches E–G (AI Orchestrator, Voice/Camera & 3 Modes, Smart Shopping)**.
+3. Tighten onboarding vertical spacing (`375×812` fold), enlarge `Voice preview` button to `44×44px`, and optimize PNG assets during QA/polish (**Batch I**).

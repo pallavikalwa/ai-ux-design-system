@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, ChevronRight, ShoppingBag } from 'lucide-react'
 import HomeStage from './components/HomeStage'
 import CategoryStage from './components/CategoryStage'
@@ -14,109 +14,130 @@ import TrackerStage from './components/TrackerStage'
 import Onboarding from './components/Onboarding'
 import WishlistStage from './components/WishlistStage'
 import ProductDetail from './components/ProductDetail'
-import { ITEMS, ITEMS_BY_ID, computeBill, formatINR, makeOrderId } from './data/items'
+import { ITEMS, ITEMS_BY_ID, computeBill, formatINR } from './data/items'
+import { useQuickAiStore } from './store/useQuickAiStore'
 
 export default function App() {
-  const [bag, setBag] = useState({})
-  const [favs, setFavs] = useState({})
-  const [tab, setTab] = useState('home') // home | category | cart | profile
-  const [view, setView] = useState(null) // null | ai | bag | receipt | track
+  const cart = useQuickAiStore((s) => s.cart)
+  const wishlist = useQuickAiStore((s) => s.wishlist)
+  const addresses = useQuickAiStore((s) => s.addresses)
+  const preferences = useQuickAiStore((s) => s.preferences)
+  const onboardingCompleted = useQuickAiStore((s) => s.onboardingCompleted)
+  const orders = useQuickAiStore((s) => s.orders)
+  const isPlacingOrder = useQuickAiStore((s) => s.isPlacingOrder)
+  const storageError = useQuickAiStore((s) => s.storageError)
+  const hydrate = useQuickAiStore((s) => s.hydrate)
+  const addItemsStore = useQuickAiStore((s) => s.addItems)
+  const addQuantity = useQuickAiStore((s) => s.addQuantity)
+  const incItem = useQuickAiStore((s) => s.incItem)
+  const decItem = useQuickAiStore((s) => s.decItem)
+  const toggleWishlist = useQuickAiStore((s) => s.toggleWishlist)
+  const moveToBagStore = useQuickAiStore((s) => s.moveToBag)
+  const addAddress = useQuickAiStore((s) => s.addAddress)
+  const deleteAddress = useQuickAiStore((s) => s.deleteAddress)
+  const setDefaultAddress = useQuickAiStore((s) => s.setDefaultAddress)
+  const togglePreference = useQuickAiStore((s) => s.togglePreference)
+  const completeOnboarding = useQuickAiStore((s) => s.completeOnboarding)
+  const finalizeOrder = useQuickAiStore((s) => s.finalizeOrder)
+  const resetDemoData = useQuickAiStore((s) => s.resetDemoData)
+
+  const [tab, setTab] = useState('home')
+  const [view, setView] = useState(null) // null | ai | bag | wishlist | receipt | track
   const [productId, setProductId] = useState(null)
   const [sheet, setSheet] = useState(null) // mic | camera | assistant
-  const [order, setOrder] = useState(null)
+  const [activeOrder, setActiveOrder] = useState(null)
   const [toast, setToast] = useState(null)
   const [homeKey, setHomeKey] = useState(0)
-  const [settings, setSettings] = useState({
-    whatsapp: true,
-    push: true,
-    savings: false,
-    hideSensitive: false,
-  })
-  const [onboarded, setOnboarded] = useState(false)
   const toastTimer = useRef(null)
+
+  useEffect(() => {
+    hydrate()
+  }, [hydrate])
 
   const showToast = useCallback((text) => {
     clearTimeout(toastTimer.current)
     setToast({ id: Date.now(), text })
-    toastTimer.current = setTimeout(() => setToast(null), 2400)
+    toastTimer.current = setTimeout(() => setToast(null), 2600)
   }, [])
+
+  const favs = useMemo(
+    () => Object.fromEntries(wishlist.map((id) => [id, true])),
+    [wishlist],
+  )
 
   const lines = useMemo(
     () =>
-      ITEMS.filter((item) => (bag[item.id] || 0) > 0).map((item) => ({
+      ITEMS.filter((item) => (cart[item.id] || 0) > 0).map((item) => ({
         item,
-        qty: bag[item.id],
+        qty: cart[item.id],
       })),
-    [bag],
+    [cart],
   )
   const bill = useMemo(() => computeBill(lines), [lines])
   const count = lines.reduce((sum, line) => sum + line.qty, 0)
 
+  const defaultAddr = addresses.find((a) => a.isDefault) || addresses[0]
+  const addressLabel = defaultAddr
+    ? `${defaultAddr.label} · ${defaultAddr.line1}, ${defaultAddr.city}`
+    : 'HOME · Demo address'
+
   const addItems = useCallback(
     (ids, message) => {
-      setBag((prev) => {
-        const next = { ...prev }
-        ids.forEach((id) => {
-          next[id] = (next[id] || 0) + 1
-        })
-        return next
-      })
+      const { addedCount, rejected } = addItemsStore(ids)
       setSheet(null)
-      if (message) showToast(message)
-      if (view === 'ai') {
+      if (rejected.length > 0 && addedCount === 0) {
+        showToast('Item unavailable or stock limit reached')
+      } else if (message) {
+        showToast(message)
+      }
+      if (view === 'ai' && addedCount > 0) {
         setView(null)
         setTab('home')
       }
     },
-    [showToast, view],
+    [addItemsStore, showToast, view],
   )
 
-  const inc = useCallback((id) => {
-    setBag((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }))
-  }, [])
-
-  const dec = useCallback((id) => {
-    setBag((prev) => {
-      const qty = (prev[id] || 0) - 1
-      const next = { ...prev }
-      if (qty <= 0) delete next[id]
-      else next[id] = qty
-      return next
-    })
-  }, [])
+  const inc = useCallback(
+    (id) => {
+      const res = incItem(id)
+      if (!res.ok) {
+        showToast(
+          res.reason === 'stock_limit'
+            ? `Demo stock limit reached (${res.maxStock})`
+            : 'Item is out of stock',
+        )
+      }
+    },
+    [incItem, showToast],
+  )
 
   const toggleFav = useCallback(
     (id) => {
-      const willAdd = !favs[id]
-      setFavs((prev) => ({ ...prev, [id]: !prev[id] }))
-      showToast(willAdd ? 'Added to Wishlist' : 'Removed from Wishlist')
+      const added = toggleWishlist(id)
+      showToast(added ? 'Added to Wishlist' : 'Removed from Wishlist')
     },
-    [favs, showToast],
+    [toggleWishlist, showToast],
   )
 
   const moveToBag = useCallback(
     (id) => {
-      setBag((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }))
-      setFavs((prev) => {
-        const next = { ...prev }
-        delete next[id]
-        return next
-      })
-      const item = ITEMS.find((entry) => entry.id === id)
-      showToast(`${item ? item.name : 'Item'} moved to bag`)
+      const res = moveToBagStore(id)
+      const item = ITEMS_BY_ID[id]
+      if (!res.ok) {
+        showToast(res.reason === 'out_of_stock' ? 'Item is out of stock' : 'Stock limit reached')
+        return
+      }
+      showToast(`${item ? item.name : 'Item'} moved to cart`)
     },
-    [showToast],
+    [moveToBagStore, showToast],
   )
 
   const wishlistItems = useMemo(() => ITEMS.filter((item) => favs[item.id]), [favs])
-  const wishlistCount = wishlistItems.length
-
-  const toggleSetting = useCallback((key) => {
-    setSettings((prev) => ({ ...prev, [key]: !prev[key] }))
-  }, [])
 
   const selectTab = (nextTab) => {
     setSheet(null)
+    setProductId(null)
     if (nextTab === 'cart') {
       setView('bag')
       return
@@ -127,30 +148,27 @@ export default function App() {
 
   const openWishlist = () => {
     setSheet(null)
+    setProductId(null)
     setView('wishlist')
   }
 
   const openAi = () => {
     setSheet(null)
+    setProductId(null)
     setView('ai')
   }
 
-  const finalize = () => {
-    if (lines.length === 0) return
-    setOrder({
-      id: makeOrderId(),
-      at: Date.now(),
-      lines,
-      bill,
-    })
+  const handleFinalize = async () => {
+    const snapshot = await finalizeOrder()
+    if (!snapshot) return
+    setActiveOrder(snapshot)
     setView('receipt')
   }
 
   const resetToHome = () => {
-    setBag({})
-    setOrder(null)
     setView(null)
     setSheet(null)
+    setProductId(null)
     setTab('home')
     setHomeKey((k) => k + 1)
   }
@@ -164,11 +182,27 @@ export default function App() {
 
   const closeProduct = useCallback(() => setProductId(null), [])
 
+  const handleAddPack = useCallback(
+    (id, n = 1) => {
+      const res = addQuantity(id, n)
+      if (!res.ok) {
+        showToast(
+          res.reason === 'stock_limit'
+            ? `Demo stock limit reached (${res.maxStock})`
+            : 'Item is out of stock',
+        )
+        return
+      }
+      showToast(res.capped ? `Added ${res.added} (demo stock cap reached)` : 'Added to cart')
+    },
+    [addQuantity, showToast],
+  )
+
   const productProps = {
-    bag,
+    bag: cart,
     favs,
     onInc: inc,
-    onDec: dec,
+    onDec: decItem,
     onAdd: (id) => addItems([id]),
     onToggleFav: toggleFav,
     onOpenProduct: openProduct,
@@ -176,183 +210,181 @@ export default function App() {
 
   const cartVisible = view === null && !product && (tab === 'home' || tab === 'category') && count > 0
   const navActiveTab = view === 'bag' ? 'cart' : tab
+  const currentOrder = activeOrder || orders[0] || null
+
+  if (!onboardingCompleted) {
+    return (
+      <div className="paper-bg min-h-dvh w-full">
+        <Onboarding onFinish={completeOnboarding} />
+      </div>
+    )
+  }
 
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#EFECE6] sm:p-6">
-      {/* warm paper studio canvas */}
-      <div className="pointer-events-none absolute -left-28 top-6 h-96 w-96 rounded-full bg-emerald-100/50 blur-3xl" />
-      <div className="pointer-events-none absolute -right-24 bottom-0 h-[28rem] w-[28rem] rounded-full bg-amber-100/60 blur-3xl" />
-      <div className="pointer-events-none absolute right-1/4 top-10 h-56 w-56 rounded-full bg-white/70 blur-3xl" />
+    <div className="paper-bg flex min-h-dvh w-full overflow-x-hidden">
+      <BottomNav
+        tab={navActiveTab}
+        aiActive={view === 'ai'}
+        count={count}
+        onTab={selectTab}
+        onAi={openAi}
+      />
 
-      <div className="relative">
-        {/* phone side keys (desktop frame only) */}
-        <span className="absolute -left-[3px] top-[118px] hidden h-8 w-[3px] rounded-full bg-neutral-800 sm:block" />
-        <span className="absolute -left-[3px] top-[164px] hidden h-12 w-[3px] rounded-full bg-neutral-800 sm:block" />
-        <span className="absolute -right-[3px] top-[148px] hidden h-16 w-[3px] rounded-full bg-neutral-800 sm:block" />
+      <main className="relative min-w-0 flex-1 overflow-x-hidden">
+        {view === null && !product && tab === 'home' && (
+          <HomeStage
+            key={homeKey}
+            {...productProps}
+            count={count}
+            addressLabel={addressLabel}
+            onMic={() => setSheet('mic')}
+            onOpenAi={openAi}
+            onProfile={() => selectTab('profile')}
+            onOpenWishlist={openWishlist}
+            wishlistCount={wishlistItems.length}
+          />
+        )}
 
-        <div className="relative w-[375px] sm:w-auto sm:rounded-[3.2rem] sm:bg-gradient-to-b sm:from-neutral-800 sm:via-neutral-900 sm:to-black sm:p-[12px] sm:shadow-[0_60px_100px_-35px_rgba(23,24,26,0.6),0_35px_50px_-30px_rgba(23,24,26,0.45),inset_0_1px_1px_rgba(255,255,255,0.22)]">
-          {/* transform-gpu makes fixed children anchor to the phone screen */}
-          <div className="paper-bg paper-grain relative h-[812px] w-[375px] transform-gpu overflow-hidden sm:rounded-[2.5rem] sm:ring-1 sm:ring-black/40">
-            {tab === 'home' && (
-              <HomeStage
-                key={homeKey}
-                {...productProps}
-                count={count}
-                onMic={() => setSheet('mic')}
-                onOpenAi={openAi}
-                onProfile={() => selectTab('profile')}
-                onOpenWishlist={openWishlist}
-                wishlistCount={wishlistCount}
-              />
-            )}
+        {view === null && !product && tab === 'category' && (
+          <CategoryStage
+            {...productProps}
+            count={count}
+            onOpenWishlist={openWishlist}
+            onBack={() => selectTab('home')}
+            wishlistCount={wishlistItems.length}
+          />
+        )}
 
-            {tab === 'category' && (
-              <CategoryStage
-                {...productProps}
-                count={count}
-                onOpenWishlist={openWishlist}
-                onBack={() => selectTab('home')}
-                wishlistCount={wishlistCount}
-              />
-            )}
+        {view === null && !product && tab === 'profile' && (
+          <ProfileStage
+            orders={orders}
+            addresses={addresses}
+            onAddAddress={addAddress}
+            onDeleteAddress={deleteAddress}
+            onSetDefaultAddress={setDefaultAddress}
+            settings={preferences}
+            onToggleSetting={togglePreference}
+            wishlistCount={wishlistItems.length}
+            onOpenWishlist={openWishlist}
+            onResetDemoData={async () => {
+              await resetDemoData()
+              setActiveOrder(null)
+              setView(null)
+              setTab('home')
+              showToast('Local demo data cleared')
+            }}
+            storageError={storageError}
+          />
+        )}
 
-            {tab === 'profile' && (
-              <ProfileStage
-                order={order}
-                settings={settings}
-                onToggleSetting={toggleSetting}
-                onToast={showToast}
-                wishlistCount={wishlistCount}
-                onOpenWishlist={openWishlist}
-              />
-            )}
+        {view === 'ai' && !product && <AiHubStage onBack={() => setView(null)} onOpenMode={setSheet} />}
 
-            {/* overlays */}
-            {view === 'ai' && <AiHubStage onBack={() => setView(null)} onOpenMode={setSheet} />}
+        {view === 'wishlist' && !product && (
+          <WishlistStage
+            items={wishlistItems}
+            bag={cart}
+            onInc={inc}
+            onDec={decItem}
+            onToggleFav={toggleFav}
+            onMoveToBag={moveToBag}
+            onBack={() => setView(null)}
+            onOpenProduct={openProduct}
+            onExplore={() => {
+              setView(null)
+              setTab('home')
+            }}
+          />
+        )}
 
-            {view === 'wishlist' && (
-              <WishlistStage
-                items={wishlistItems}
-                bag={bag}
-                onInc={inc}
-                onDec={dec}
-                onToggleFav={toggleFav}
-                onMoveToBag={moveToBag}
-                onBack={() => setView(null)}
-                onOpenProduct={openProduct}
-                onExplore={() => {
-                  setView(null)
-                  setTab('home')
-                }}
-              />
-            )}
+        {view === 'bag' && !product && (
+          <BagStage
+            lines={lines}
+            bill={bill}
+            count={count}
+            onInc={inc}
+            onDec={decItem}
+            onBack={() => setView(null)}
+            onFinalize={handleFinalize}
+            isPlacingOrder={isPlacingOrder}
+            addressLabel={addressLabel}
+          />
+        )}
 
-            {view === 'bag' && (
-              <BagStage
-                lines={lines}
-                bill={bill}
-                count={count}
-                onInc={inc}
-                onDec={dec}
-                onBack={() => setView(null)}
-                onFinalize={finalize}
-              />
-            )}
+        {view === 'receipt' && !product && currentOrder && (
+          <ReceiptStage
+            order={currentOrder}
+            onConfirm={() => setView('track')}
+            onHome={resetToHome}
+            onBack={() => setView('bag')}
+          />
+        )}
 
-            {view === 'receipt' && order && (
-              <ReceiptStage
-                order={order}
-                onConfirm={() => setView('track')}
-                onHome={resetToHome}
-                onBack={() => setView('bag')}
-              />
-            )}
+        {view === 'track' && !product && currentOrder && (
+          <TrackerStage
+            order={currentOrder}
+            onHome={resetToHome}
+            onBack={() => setView('receipt')}
+          />
+        )}
 
-            {view === 'track' && order && (
-              <TrackerStage
-                order={order}
-                onHome={resetToHome}
-                onToast={showToast}
-                onBack={() => setView('receipt')}
-              />
-            )}
+        {product && (
+          <ProductDetail
+            key={product.id}
+            item={product}
+            qty={cart[product.id] || 0}
+            favorite={!!favs[product.id]}
+            count={count}
+            cartTotal={bill.total}
+            onBack={closeProduct}
+            onToggleFav={toggleFav}
+            onAddToCart={handleAddPack}
+            onOpenProduct={openProduct}
+            onViewCart={() => {
+              closeProduct()
+              setView('bag')
+            }}
+            onSearch={() => {
+              closeProduct()
+              setView(null)
+              setTab('home')
+            }}
+            onToast={showToast}
+          />
+        )}
 
-            {product && (
-              <ProductDetail
-                key={product.id}
-                item={product}
-                qty={bag[product.id] || 0}
-                favorite={!!favs[product.id]}
-                count={count}
-                cartTotal={bill.total}
-                onBack={closeProduct}
-                onToggleFav={toggleFav}
-                onAddToCart={(id, n = 1) =>
-                  addItems(Array.from({ length: n }, () => id), 'Added to cart')}
-                onViewCart={() => {
-                  closeProduct()
-                  setView('bag')
-                }}
-                onSearch={() => {
-                  closeProduct()
-                  setView(null)
-                  setTab('home')
-                }}
-                onToast={showToast}
-              />
-            )}
+        {cartVisible && (
+          <button
+            type="button"
+            onClick={() => selectTab('cart')}
+            aria-label={`View cart, ${count} ${count === 1 ? 'item' : 'items'}, ${formatINR(bill.total)}`}
+            className="btn-emerald fixed bottom-[calc(76px+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-12 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full px-5 shadow-lg lg:bottom-6 lg:left-auto lg:right-6 lg:translate-x-0"
+          >
+            <ShoppingBag className="h-4 w-4" />
+            <span className="text-[13px] font-bold tabular-nums">
+              View Cart · {count} {count === 1 ? 'item' : 'items'} · {formatINR(bill.total)}
+            </span>
+            <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
+          </button>
+        )}
+      </main>
 
-            {/* floating cart pill: only on Home and Category when bag has items */}
-            {cartVisible && (
-              <button
-                type="button"
-                onClick={() => selectTab('cart')}
-                aria-label={`View cart, ${count} ${count === 1 ? 'item' : 'items'}, ${formatINR(bill.total)}`}
-                className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-[52px] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 px-4 text-white shadow-[0_18px_34px_-12px_rgba(16,185,129,0.85)] transition active:scale-[0.98]"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20">
-                  <ShoppingBag className="h-4 w-4" />
-                </span>
-                <span className="text-[12.5px] font-extrabold tracking-tight">
-                  View Cart · {count} {count === 1 ? 'item' : 'items'} · {formatINR(bill.total)}
-                </span>
-                <ChevronRight className="h-4 w-4" strokeWidth={2.8} />
-              </button>
-            )}
+      {sheet === 'mic' && <MicModal onClose={() => setSheet(null)} onAdd={addItems} />}
+      {sheet === 'camera' && <CameraModal onClose={() => setSheet(null)} onAdd={addItems} />}
+      {sheet === 'assistant' && <AssistantModal onClose={() => setSheet(null)} onAdd={addItems} />}
 
-            {/* fixed glass bottom navigation */}
-            {(view === null || view === 'bag') && !product && (
-              <BottomNav
-                tab={navActiveTab}
-                count={count}
-                onTab={selectTab}
-                onAi={openAi}
-              />
-            )}
-
-            {/* slide-up modals */}
-            {sheet === 'mic' && <MicModal onClose={() => setSheet(null)} onAdd={addItems} />}
-            {sheet === 'camera' && <CameraModal onClose={() => setSheet(null)} onAdd={addItems} />}
-            {sheet === 'assistant' && <AssistantModal onClose={() => setSheet(null)} onAdd={addItems} />}
-
-            {/* 6-screen launch onboarding */}
-            {!onboarded && <Onboarding onFinish={() => setOnboarded(true)} />}
-
-            {toast && (
-              <div className="pointer-events-none absolute inset-x-0 top-4 z-[70] flex justify-center px-4">
-                <div
-                  key={toast.id}
-                  role="status"
-                  className="animate-rise flex max-w-[330px] items-center gap-2 rounded-full bg-neutral-900/95 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-[0_16px_30px_-12px_rgba(0,0,0,0.5)] backdrop-blur"
-                >
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-                  <span className="truncate">{toast.text}</span>
-                </div>
-              </div>
-            )}
+      {toast && (
+        <div className="pointer-events-none fixed inset-x-0 top-4 z-[70] flex justify-center px-4">
+          <div
+            key={toast.id}
+            role="status"
+            aria-live="polite"
+            className="animate-rise flex max-w-[380px] items-center gap-2 rounded-full bg-[var(--color-text-primary)] px-4 py-2.5 text-[13px] font-semibold text-[var(--color-white)] shadow-lg"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--color-fresh-mint)]" />
+            <span className="truncate">{toast.text}</span>
           </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

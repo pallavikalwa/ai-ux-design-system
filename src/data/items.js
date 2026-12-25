@@ -1,14 +1,19 @@
-export const ITEMS = [
+// Authoritative demo catalog (v1).
+// Existing product IDs are preserved.
+// Money values (`price`, `mrp`) are stored strictly as integer paise (₹1 = 100 paise).
+// Numeric `stock` reflects demo inventory counts (`inStock` is derived from `stock > 0`).
+
+const RAW_ITEMS = [
   // ---------- Fresh ----------
   {
     id: 'milk',
     veg: true,
-    inStock: true,
+    stock: 18,
     popularity: 95,
     name: 'Fresh Milk',
     brand: 'Milkly',
-    price: 34,
-    mrp: 40,
+    price: 3400,
+    mrp: 4000,
     unit: '500 ml',
     rating: 4.8,
     aisle: 'Fresh',
@@ -23,12 +28,12 @@ export const ITEMS = [
   {
     id: 'bread',
     veg: true,
-    inStock: true,
+    stock: 12,
     popularity: 90,
     name: 'Brown Bread',
     brand: 'Crustly',
-    price: 45,
-    mrp: 52,
+    price: 4500,
+    mrp: 5200,
     unit: '400 g',
     rating: 4.6,
     aisle: 'Fresh',
@@ -43,12 +48,12 @@ export const ITEMS = [
   {
     id: 'eggs',
     veg: true,
-    inStock: true,
+    stock: 14,
     popularity: 92,
     name: 'Brown Eggs',
     brand: 'Yolkly',
-    price: 65,
-    mrp: 80,
+    price: 6500,
+    mrp: 8000,
     unit: '6 pcs',
     rating: 4.7,
     aisle: 'Fresh',
@@ -63,12 +68,12 @@ export const ITEMS = [
   {
     id: 'paneer',
     veg: true,
-    inStock: true,
+    stock: 10,
     popularity: 88,
     name: 'Malai Paneer',
     brand: 'Dairy Craft',
-    price: 95,
-    mrp: 110,
+    price: 9500,
+    mrp: 11000,
     unit: '200 g',
     rating: 4.8,
     aisle: 'Fresh',
@@ -83,12 +88,12 @@ export const ITEMS = [
   {
     id: 'tomatoes',
     veg: true,
-    inStock: true,
+    stock: 20,
     popularity: 80,
     name: 'Red Tomatoes',
     brand: 'Farmly',
-    price: 30,
-    mrp: 42,
+    price: 3000,
+    mrp: 4200,
     unit: '500 g',
     rating: 4.5,
     aisle: 'Fresh',
@@ -103,12 +108,12 @@ export const ITEMS = [
   {
     id: 'onions',
     veg: true,
-    inStock: true,
+    stock: 24,
     popularity: 75,
     name: 'Fresh Onions',
     brand: 'Farmly',
-    price: 40,
-    mrp: 52,
+    price: 4000,
+    mrp: 5200,
     unit: '1 kg',
     rating: 4.4,
     aisle: 'Fresh',
@@ -123,12 +128,12 @@ export const ITEMS = [
   {
     id: 'rice',
     veg: true,
-    inStock: true,
+    stock: 15,
     popularity: 85,
     name: 'Basmati Rice',
     brand: 'Grainly',
-    price: 140,
-    mrp: 165,
+    price: 14000,
+    mrp: 16500,
     unit: '1 kg',
     rating: 4.7,
     aisle: 'Fresh',
@@ -145,12 +150,12 @@ export const ITEMS = [
   {
     id: 'coffee',
     veg: true,
-    inStock: true,
+    stock: 9,
     popularity: 98,
     name: 'Instant Coffee Jar',
     brand: 'Brewly',
-    price: 185,
-    mrp: 220,
+    price: 18500,
+    mrp: 22000,
     unit: '100 g',
     rating: 4.9,
     aisle: 'Snacks',
@@ -165,12 +170,12 @@ export const ITEMS = [
   {
     id: 'chips',
     veg: true,
-    inStock: true,
+    stock: 22,
     popularity: 86,
     name: 'Magic Masala Chips',
     brand: 'Crunchly',
-    price: 20,
-    mrp: 25,
+    price: 2000,
+    mrp: 2500,
     unit: '52 g',
     rating: 4.5,
     aisle: 'Snacks',
@@ -185,12 +190,12 @@ export const ITEMS = [
   {
     id: 'chocolate',
     veg: true,
-    inStock: true,
+    stock: 11,
     popularity: 78,
     name: 'Dark Chocolate Bar',
     brand: 'Cocoa Co.',
-    price: 100,
-    mrp: 120,
+    price: 10000,
+    mrp: 12000,
     unit: '80 g',
     rating: 4.7,
     aisle: 'Snacks',
@@ -205,12 +210,12 @@ export const ITEMS = [
   {
     id: 'almonds',
     veg: true,
-    inStock: true,
+    stock: 8,
     popularity: 82,
     name: 'Roasted Almonds',
     brand: 'Nutty',
-    price: 145,
-    mrp: 155,
+    price: 14500,
+    mrp: 15500,
     unit: '200 g',
     rating: 4.8,
     aisle: 'Snacks',
@@ -227,12 +232,12 @@ export const ITEMS = [
   {
     id: 'sunscreen',
     veg: false,
-    inStock: true,
+    stock: 7,
     popularity: 84,
     name: 'SPF 50 Sunscreen',
     brand: 'Glowly',
-    price: 299,
-    mrp: 315,
+    price: 29900,
+    mrp: 31500,
     unit: '50 ml',
     rating: 4.6,
     aisle: 'Beauty',
@@ -247,12 +252,12 @@ export const ITEMS = [
   {
     id: 'facewash',
     veg: false,
-    inStock: true,
+    stock: 10,
     popularity: 76,
     name: 'Hydrating Face Wash',
     brand: 'Purely',
-    price: 179,
-    mrp: 210,
+    price: 17900,
+    mrp: 21000,
     unit: '100 ml',
     rating: 4.5,
     aisle: 'Beauty',
@@ -267,12 +272,12 @@ export const ITEMS = [
   {
     id: 'lipbalm',
     veg: false,
-    inStock: false,
+    stock: 0,
     popularity: 70,
     name: 'Lip Balm',
     brand: 'Softly',
-    price: 95,
-    mrp: 110,
+    price: 9500,
+    mrp: 11000,
     unit: '5 g',
     rating: 4.4,
     aisle: 'Beauty',
@@ -287,12 +292,12 @@ export const ITEMS = [
   {
     id: 'aloe',
     veg: false,
-    inStock: true,
+    stock: 13,
     popularity: 72,
     name: 'Aloe Vera Gel',
     brand: 'Farmly',
-    price: 120,
-    mrp: 150,
+    price: 12000,
+    mrp: 15000,
     unit: '150 ml',
     rating: 4.6,
     aisle: 'Beauty',
@@ -309,12 +314,12 @@ export const ITEMS = [
   {
     id: 'charger',
     veg: false,
-    inStock: true,
+    stock: 6,
     popularity: 90,
     name: 'USB-C Fast Charger',
     brand: 'Voltiq',
-    price: 349,
-    mrp: 499,
+    price: 34900,
+    mrp: 49900,
     unit: '65 W',
     rating: 4.5,
     aisle: 'Electronics',
@@ -329,12 +334,12 @@ export const ITEMS = [
   {
     id: 'earbuds',
     veg: false,
-    inStock: true,
+    stock: 5,
     popularity: 94,
     name: 'Wireless Earbuds',
     brand: 'Beatly',
-    price: 899,
-    mrp: 1299,
+    price: 89900,
+    mrp: 129900,
     unit: '1 unit',
     rating: 4.4,
     aisle: 'Electronics',
@@ -349,12 +354,12 @@ export const ITEMS = [
   {
     id: 'batteries',
     veg: false,
-    inStock: false,
+    stock: 0,
     popularity: 68,
     name: 'AA Batteries Pack',
     brand: 'Powerly',
-    price: 110,
-    mrp: 118,
+    price: 11000,
+    mrp: 11800,
     unit: '4 pcs',
     rating: 4.6,
     aisle: 'Electronics',
@@ -369,12 +374,12 @@ export const ITEMS = [
   {
     id: 'cable',
     veg: false,
-    inStock: true,
+    stock: 16,
     popularity: 74,
     name: 'Braided Charging Cable',
     brand: 'Voltiq',
-    price: 199,
-    mrp: 299,
+    price: 19900,
+    mrp: 29900,
     unit: '1 m',
     rating: 4.5,
     aisle: 'Electronics',
@@ -391,12 +396,12 @@ export const ITEMS = [
   {
     id: 'gummies',
     veg: true,
-    inStock: true,
+    stock: 8,
     popularity: 79,
     name: 'Multivitamin Gummies',
     brand: 'Vitaly',
-    price: 249,
-    mrp: 299,
+    price: 24900,
+    mrp: 29900,
     unit: '30 pcs',
     rating: 4.6,
     aisle: 'Health',
@@ -411,12 +416,12 @@ export const ITEMS = [
   {
     id: 'electrolyte',
     veg: true,
-    inStock: true,
+    stock: 19,
     popularity: 73,
     name: 'Electrolyte Drink',
     brand: 'Hydraly',
-    price: 45,
-    mrp: 49,
+    price: 4500,
+    mrp: 4900,
     unit: '500 ml',
     rating: 4.7,
     aisle: 'Health',
@@ -431,12 +436,12 @@ export const ITEMS = [
   {
     id: 'proteinbar',
     veg: true,
-    inStock: true,
+    stock: 14,
     popularity: 77,
     name: 'Protein Bar',
     brand: 'Fitly',
-    price: 75,
-    mrp: 80,
+    price: 7500,
+    mrp: 8000,
     unit: '60 g',
     rating: 4.5,
     aisle: 'Health',
@@ -451,12 +456,12 @@ export const ITEMS = [
   {
     id: 'bandages',
     veg: true,
-    inStock: true,
+    stock: 17,
     popularity: 66,
     name: 'First Aid Bandages',
     brand: 'Medly',
-    price: 60,
-    mrp: 75,
+    price: 6000,
+    mrp: 7500,
     unit: '20 pcs',
     rating: 4.6,
     aisle: 'Health',
@@ -470,23 +475,37 @@ export const ITEMS = [
   },
 ]
 
+export const CATALOG_VERSION = 'v1'
+
+export const ITEMS = RAW_ITEMS.map((item) => ({
+  ...item,
+  inStock: item.stock > 0,
+}))
+
 export const ITEMS_BY_ID = Object.fromEntries(ITEMS.map((item) => [item.id, item]))
 
 export const AISLES = ['All', 'Fresh', 'Snacks', 'Beauty', 'Electronics', 'Health']
 
-export const FREE_DELIVERY_MIN = 199
-export const DELIVERY_FEE = 25
-export const SMART_SAVINGS = 40
+// Money thresholds in integer paise
+export const FREE_DELIVERY_MIN = 19900 // ₹199
+export const DELIVERY_FEE = 2500 // ₹25
+export const SMART_SAVINGS = 0 // Unconditional ₹40 claim removed
 
-export function formatINR(value) {
-  return `₹${Number(value).toLocaleString('en-IN')}`
+export function formatINR(paiseValue) {
+  const safe = Number(paiseValue) || 0
+  const rupees = safe / 100
+  const hasPaise = safe % 100 !== 0
+  return `₹${rupees.toLocaleString('en-IN', {
+    minimumFractionDigits: hasPaise ? 2 : 0,
+    maximumFractionDigits: hasPaise ? 2 : 0,
+  })}`
 }
 
 export function computeBill(lines) {
-  const subtotal = lines.reduce((sum, { item, qty }) => sum + item.price * qty, 0)
+  const subtotal = lines.reduce((sum, { item, qty }) => sum + Math.round(item.price) * qty, 0)
   const eligible = subtotal >= FREE_DELIVERY_MIN
   const delivery = subtotal === 0 ? 0 : eligible ? 0 : DELIVERY_FEE
-  const savings = eligible ? SMART_SAVINGS : 0
+  const savings = SMART_SAVINGS
   return {
     subtotal,
     delivery,
@@ -495,6 +514,14 @@ export function computeBill(lines) {
     eligible,
     missingForFree: Math.max(0, FREE_DELIVERY_MIN - subtotal),
   }
+}
+
+export function findAlternatives(productId, limit = 3) {
+  const target = ITEMS_BY_ID[productId]
+  if (!target) return []
+  return ITEMS.filter((entry) => entry.id !== productId && entry.aisle === target.aisle && entry.stock > 0)
+    .sort((a, b) => b.rating - a.rating)
+    .slice(0, limit)
 }
 
 export function makeOrderId() {

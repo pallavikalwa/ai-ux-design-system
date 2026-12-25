@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 
 export default function Sheet({
@@ -11,61 +11,77 @@ export default function Sheet({
   heightClass = '',
 }) {
   const dark = tone === 'dark'
+  const closeRef = useRef(null)
+  const returnFocusRef = useRef(null)
 
   useEffect(() => {
+    returnFocusRef.current = document.activeElement
+    closeRef.current?.focus({ preventScroll: true })
     const onKey = (event) => {
       if (event.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      if (returnFocusRef.current && typeof returnFocusRef.current.focus === 'function') {
+        returnFocusRef.current.focus({ preventScroll: true })
+      }
+    }
   }, [onClose])
 
   return (
-    <div className="absolute inset-0 z-[60] flex flex-col justify-end">
+    <div className="fixed inset-0 z-[60] flex flex-col justify-end lg:items-center lg:justify-center lg:p-6">
       <button
         type="button"
-        aria-label="Close"
+        aria-label="Close overlay"
         onClick={onClose}
-        className="animate-fade-in absolute inset-0 cursor-default bg-neutral-900/45 backdrop-blur-[3px]"
+        className="animate-fade-in fixed inset-0 cursor-default bg-black/45 backdrop-blur-[2px]"
       />
       <section
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`animate-sheet-up relative flex max-h-[90%] flex-col overflow-hidden rounded-t-[2.1rem] ${
+        className={`animate-sheet-up relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[24px] lg:max-h-[85dvh] lg:max-w-[520px] lg:rounded-[24px] ${
           dark
-            ? 'bg-neutral-950 text-white ring-1 ring-white/10'
-            : 'border border-stone-200/60 bg-white/90 text-neutral-900 backdrop-blur-md'
-        } shadow-[0_-28px_60px_-20px_rgba(0,0,0,0.45)] ${heightClass}`}
+            ? 'bg-[var(--color-text-primary)] text-[var(--color-white)] ring-1 ring-white/10'
+            : 'border border-[var(--color-border)] bg-[var(--color-white)] text-[var(--color-text-primary)]'
+        } shadow-2xl ${heightClass}`}
       >
         <div
-          className={`mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full ${
-            dark ? 'bg-white/20' : 'bg-neutral-200'
+          className={`mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full lg:hidden ${
+            dark ? 'bg-white/20' : 'bg-[var(--color-border)]'
           }`}
         />
         <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-2.5">
           <div className="flex min-w-0 items-center gap-3">
             {headerIcon}
             <div className="min-w-0">
-              <h3 className="truncate text-[15px] font-extrabold tracking-tight">{title}</h3>
+              <h3 className="truncate font-[var(--font-manrope)] text-[18px] font-semibold leading-6 tracking-tight">
+                {title}
+              </h3>
               {subtitle && (
-                <p className={`truncate text-[11px] font-medium ${dark ? 'text-stone-600' : 'text-stone-600'}`}>
+                <p
+                  className={`truncate text-[12px] font-medium ${
+                    dark ? 'text-white/75' : 'text-[var(--color-text-secondary)]'
+                  }`}
+                >
                   {subtitle}
                 </p>
               )}
             </div>
           </div>
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition active:scale-90 ${
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition active:scale-95 ${
               dark
-                ? 'bg-white/10 text-white hover:bg-white/20'
-                : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                ? 'bg-white/10 text-[var(--color-white)] hover:bg-white/20'
+                : 'bg-[var(--color-warm-ivory)] text-[var(--color-text-primary)] hover:bg-[var(--color-warm-oat)]'
             }`}
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" strokeWidth={2} />
           </button>
         </div>
         {children}

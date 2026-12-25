@@ -1,7 +1,10 @@
 import { ITEMS } from './items'
 
+// UI range slider stays in whole rupees for ergonomics; comparisons convert to integer paise.
 export const BUDGET_MIN = 20
 export const BUDGET_MAX = 1000
+export const BUDGET_MIN_RUPEES = BUDGET_MIN
+export const BUDGET_MAX_RUPEES = BUDGET_MAX
 
 export const SORT_OPTIONS = [
   { id: 'popular', label: 'Popularity', short: 'Popularity' },
@@ -32,8 +35,8 @@ export const DEFAULT_FILTERS = {
   under100: false,
   veg: false,
   brands: [],
-  minPrice: BUDGET_MIN,
-  maxPrice: BUDGET_MAX,
+  minPrice: BUDGET_MIN_RUPEES,
+  maxPrice: BUDGET_MAX_RUPEES,
   sizes: [],
   discounts: [],
 }
@@ -61,21 +64,23 @@ export function countActiveFilters(f) {
   if (f.under100) n += 1
   if (f.veg) n += 1
   n += f.brands.length
-  if (f.minPrice !== BUDGET_MIN || f.maxPrice !== BUDGET_MAX) n += 1
+  if (f.minPrice !== BUDGET_MIN_RUPEES || f.maxPrice !== BUDGET_MAX_RUPEES) n += 1
   n += f.sizes.length
   n += f.discounts.length
   return n
 }
 
 export function applyFilters(items, f) {
+  const minPaise = f.minPrice * 100
+  const maxPaise = f.maxPrice * 100
   const maxDiscount = f.discounts.length ? Math.min(...f.discounts) : 0
   let list = items.filter((item) => {
-    if (f.inStock && !item.inStock) return false
+    if (f.inStock && !(item.stock > 0)) return false
     if (f.offers && discountPercent(item) < 10) return false
-    if (f.under100 && item.price >= 100) return false
+    if (f.under100 && item.price >= 10000) return false
     if (f.veg && !item.veg) return false
     if (f.brands.length && !f.brands.includes(item.brand)) return false
-    if (item.price < f.minPrice || item.price > f.maxPrice) return false
+    if (item.price < minPaise || item.price > maxPaise) return false
     if (f.sizes.length && !f.sizes.includes(sizeBucket(item))) return false
     if (maxDiscount && discountPercent(item) < maxDiscount) return false
     return true

@@ -1,313 +1,249 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Check, Minus, Plus, ReceiptText, RotateCcw, Sparkles } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowLeft, Minus, Plus, ReceiptText } from 'lucide-react'
 import ProductImage from './ProductImage'
 import BrandedBag from './BrandedBag'
 import { formatINR } from '../data/items'
 
-const DROP_START = 700
-const DROP_STAGGER = 420
-const DROP_DURATION = 1900
-const DROP_SETTLE = 1670
-const DELIVERY_SLOTS = ['Now · 11 min', 'In 30 min', 'In 1 hour']
+const DELIVERY_SLOTS = ['Standard (demo)', 'Later today (demo)', 'Scheduled (demo)']
 
-export default function BagStage({ lines, bill, count, onInc, onDec, onBack, onFinalize }) {
-  const [packKey, setPackKey] = useState(0)
-  const [drops, setDrops] = useState([])
-  const [landed, setLanded] = useState(0)
+export default function BagStage({
+  lines,
+  bill,
+  count,
+  onInc,
+  onDec,
+  onBack,
+  onFinalize,
+  isPlacingOrder = false,
+  addressLabel = 'HOME · Demo address',
+}) {
   const [slot, setSlot] = useState(0)
-  const timers = useRef([])
-
-  useEffect(() => {
-    timers.current.forEach(clearTimeout)
-    timers.current = []
-    const snapshot = lines.filter((line) => line.qty > 0)
-    setDrops(snapshot)
-    setLanded(0)
-    snapshot.forEach((line, i) => {
-      timers.current.push(
-        setTimeout(() => setLanded(i + 1), DROP_START + DROP_STAGGER * i + DROP_SETTLE),
-      )
-    })
-    if (snapshot.length > 0) {
-      timers.current.push(
-        setTimeout(
-          () => setDrops([]),
-          DROP_START + DROP_STAGGER * (snapshot.length - 1) + DROP_DURATION + 120,
-        ),
-      )
-    }
-    return () => timers.current.forEach(clearTimeout)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [packKey, lines.length])
-
-  const allLanded = lines.length > 0 && landed >= lines.length
 
   return (
-    <div className="animate-slide-in-right paper-bg absolute inset-0 z-40 flex flex-col">
-      {/* header */}
-      <div className="flex items-center justify-between px-4 pb-2 pt-4">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back to home"
-          className="glass-pill flex h-10 w-10 items-center justify-center rounded-full text-neutral-700 shadow-sm transition active:scale-90"
-        >
-          <ArrowLeft className="h-[18px] w-[18px]" />
-        </button>
-        <div className="text-center">
-          <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-emerald-700">Pre-confirm preview</p>
-          <h2 className="text-[17px] font-extrabold leading-tight tracking-tight text-neutral-900">Your Bag</h2>
-        </div>
-        <span className="glass-pill flex h-10 min-w-10 items-center justify-center rounded-full px-3 text-[11.5px] font-extrabold text-neutral-700 shadow-sm">
-          {count} {count === 1 ? 'item' : 'items'}
-        </span>
-      </div>
-
-      <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-[150px]">
-        {lines.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center pb-16 text-center">
-            <div className="relative h-[168px] w-[168px]">
-              <span className="absolute bottom-5 left-1/2 h-6 w-32 -translate-x-1/2 rounded-[50%] bg-neutral-900/20 blur-2xl" />
-              <BrandedBag
-                alt="QuickAI Bag"
-                className="relative h-full w-full"
-                imgClassName="drop-shadow-[0_18px_16px_rgba(23,24,26,0.16)]"
-              />
+    <div className="paper-bg animate-slide-in-right min-h-full w-full">
+      <header className="glass-header sticky top-0 z-30 px-4 py-3 lg:px-8">
+        <div className="mx-auto flex max-w-[1040px] items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to shopping"
+              className="glass-pill flex h-11 w-11 items-center justify-center rounded-xl text-[var(--color-text-primary)] active:scale-95"
+            >
+              <ArrowLeft className="h-5 w-5" strokeWidth={2} />
+            </button>
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
+                Simulated Checkout
+              </p>
+              <h1 className="font-[var(--font-manrope)] text-[22px] font-bold leading-tight text-[var(--color-text-primary)]">
+                Smart Cart
+              </h1>
             </div>
-            <h3 className="mt-4 text-[16px] font-extrabold text-neutral-900">Your bag is empty</h3>
-            <p className="mt-1 max-w-[220px] text-[12px] font-medium text-neutral-500">
-              Add a few fresh picks and they will drop right in here.
+          </div>
+          <span className="glass-pill rounded-full px-3 py-1.5 text-[12px] font-bold tabular-nums text-[var(--color-text-primary)]">
+            {count} {count === 1 ? 'item' : 'items'}
+          </span>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-[1040px] px-4 pb-[160px] pt-5 lg:px-8 lg:pb-12">
+        {lines.length === 0 ? (
+          <div className="bento-card paper-grain mx-auto max-w-[420px] p-8 text-center">
+            <div className="relative z-[2] mx-auto h-36 w-36">
+              <BrandedBag alt="QuickAI Bag" className="h-full w-full" />
+            </div>
+            <h2 className="mt-4 font-[var(--font-manrope)] text-[20px] font-bold text-[var(--color-text-primary)]">
+              Your cart is empty
+            </h2>
+            <p className="mt-1 text-[14px] text-[var(--color-text-secondary)]">
+              Add demo catalog items to review your subtotal, fees, and simulated receipt.
             </p>
             <button
               type="button"
               onClick={onBack}
-              className="mt-4 flex h-11 items-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark px-6 text-[12.5px] font-bold text-white shadow-[0_18px_30px_-14px_rgba(16,185,129,0.95)] transition active:scale-95"
+              className="btn-emerald mt-5 h-12 px-6 text-[14px] font-semibold"
             >
               Browse items
             </button>
           </div>
         ) : (
-          <>
-            {/* 3D packing stage: transparent canvas, bag anchored bottom-centre */}
-            <div className="relative mt-1 h-[318px] overflow-hidden rounded-[2rem]">
-              {/* status chip */}
-              <div
-                className={`absolute left-1 top-0 z-20 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10.5px] font-bold transition-colors duration-300 ${
-                  allLanded
-                    ? 'bg-emerald-500 text-white shadow-[0_12px_22px_-10px_rgba(16,185,129,0.95)]'
-                    : 'bg-white/90 text-neutral-600 ring-1 ring-black/5 shadow-[0_10px_20px_-14px_rgba(23,24,26,0.5)]'
-                }`}
-              >
-                {allLanded ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                    Bag packed · ready to go
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-3.5 w-3.5 animate-pulse text-emerald-500" />
-                    Packing your bag…
-                  </>
-                )}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.35fr_0.9fr] lg:items-start">
+            {/* Cart items */}
+            <section className="space-y-4">
+              <div className="bento-card p-4">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
+                  Delivering to
+                </p>
+                <p className="mt-1 text-[14px] font-semibold text-[var(--color-text-primary)]">
+                  {addressLabel}
+                </p>
               </div>
 
-              {/* replay button in the corner */}
-              <button
-                type="button"
-                onClick={() => setPackKey((k) => k + 1)}
-                aria-label="Replay packing animation"
-                className="absolute right-1 top-0 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-neutral-600 ring-1 ring-black/5 shadow-[0_10px_20px_-14px_rgba(23,24,26,0.5)] transition hover:text-emerald-600 active:scale-90"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
+              <div className="bento-card p-4">
+                <h2 className="font-[var(--font-manrope)] text-[16px] font-bold text-[var(--color-text-primary)]">
+                  Items in Cart
+                </h2>
+                <div className="mt-2 divide-y divide-[var(--color-border)]">
+                  {lines.map(({ item, qty }) => {
+                    const maxStock = typeof item.stock === 'number' ? item.stock : 99
+                    return (
+                      <div key={item.id} className="flex items-center gap-3 py-3">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[var(--color-warm-ivory)] p-1">
+                          <ProductImage
+                            src={item.image}
+                            alt={item.name}
+                            emoji={item.emoji}
+                            badgeClassName={item.badge}
+                            className="h-full w-full"
+                            emojiClassName="text-2xl"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[14px] font-semibold text-[var(--color-text-primary)]">
+                            {item.name}
+                          </p>
+                          <p className="text-[12px] tabular-nums text-[var(--color-text-secondary)]">
+                            {formatINR(item.price)} · {item.unit}
+                            {typeof item.stock === 'number' ? ` · ${item.stock} left` : ''}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <div className="flex h-11 items-center rounded-xl border border-[var(--color-border)] bg-[var(--color-warm-ivory)]">
+                            <button
+                              type="button"
+                              onClick={() => onDec(item.id)}
+                              aria-label={`Remove one ${item.name}`}
+                              className="flex h-11 w-9 items-center justify-center rounded-l-xl text-[var(--color-text-primary)] hover:bg-[var(--color-warm-oat)]"
+                            >
+                              <Minus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                            </button>
+                            <span className="min-w-[20px] text-center text-[13px] font-bold tabular-nums">
+                              {qty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onInc(item.id)}
+                              disabled={qty >= maxStock}
+                              aria-label={`Add one more ${item.name}`}
+                              className="flex h-11 w-9 items-center justify-center rounded-r-xl text-[var(--color-text-primary)] hover:bg-[var(--color-warm-oat)] disabled:opacity-40"
+                            >
+                              <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                            </button>
+                          </div>
+                          <span className="w-[58px] text-right text-[14px] font-bold tabular-nums text-[var(--color-text-primary)]">
+                            {formatINR(item.price * qty)}
+                          </span>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
 
-              {/* soft ambient contact shadow under the bag */}
-              <span className="absolute bottom-3 left-1/2 z-0 h-8 w-56 -translate-x-1/2 rounded-[50%] bg-neutral-900/20 blur-2xl" />
-              <span className="absolute bottom-1 left-1/2 z-0 h-4 w-36 -translate-x-1/2 rounded-[50%] bg-emerald-900/15 blur-lg" />
+              <div className="bento-card p-4">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
+                  Simulated Delivery Preference
+                </p>
+                <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {DELIVERY_SLOTS.map((label, i) => {
+                    const active = slot === i
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => setSlot(i)}
+                        aria-pressed={active}
+                        className={`min-h-[44px] rounded-xl border px-3 text-[13px] font-semibold transition ${
+                          active
+                            ? 'border-[var(--color-emerald)] bg-[var(--color-emerald)] text-[var(--color-white)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-white)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </section>
 
-              {/* ordered items float in an arc above the open rim, then drop behind the front lip */}
-              {drops.map(({ item }, i) => {
-                const n = drops.length
-                const t = n === 1 ? 0 : (i / (n - 1)) * 2 - 1
-                const x = Math.round(t * 112)
-                const y = Math.round(24 + Math.abs(t) * 20)
-                return (
-                  <div
-                    key={`${packKey}-${item.id}`}
-                    className="animate-drop absolute z-0 flex h-14 w-14 items-center justify-center rounded-[1.05rem] bg-white ring-1 ring-black/[0.06] shadow-[0_14px_24px_-12px_rgba(23,24,26,0.45)]"
-                    style={{
-                      left: `calc(50% + ${x}px - 28px)`,
-                      top: `${y}px`,
-                      '--dx': `${-x}px`,
-                      '--dy': `${150 - (y - 24)}px`,
-                      animationDelay: `0ms, ${DROP_START + i * DROP_STAGGER}ms`,
-                    }}
-                  >
-                    <ProductImage
-                      src={item.image}
-                      alt={item.name}
-                      emoji={item.emoji}
-                      badgeClassName={item.badge}
-                      className="h-11 w-11 rounded-[0.85rem]"
-                      emojiClassName="text-2xl"
-                    />
-                    {/* subtle motion line under each floating item */}
-                    <span className="absolute left-1/2 top-full mt-0.5 h-3 w-px -translate-x-1/2 bg-gradient-to-b from-neutral-400/60 to-transparent" />
-                    <span className="absolute left-1/2 top-full mt-0.5 h-2 w-px -translate-x-[5px] rotate-[14deg] bg-gradient-to-b from-neutral-400/35 to-transparent" />
-                    <span className="absolute left-1/2 top-full mt-0.5 h-2 w-px translate-x-[5px] -rotate-[14deg] bg-gradient-to-b from-neutral-400/35 to-transparent" />
+            {/* Summary */}
+            <aside className="bento-card paper-grain p-5 lg:sticky lg:top-24">
+              <div className="relative z-[2]">
+                <h2 className="font-[var(--font-manrope)] text-[18px] font-bold text-[var(--color-text-primary)]">
+                  Order Summary
+                </h2>
+                <div className="mt-4 space-y-2.5 text-[14px]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[var(--color-text-secondary)]">Subtotal</span>
+                    <span className="font-semibold tabular-nums text-[var(--color-text-primary)]">
+                      {formatINR(bill.subtotal)}
+                    </span>
                   </div>
-                )
-              })}
-
-              {/* 3D bag anchored bottom-centre, in front of the falling items */}
-              <div className="absolute bottom-0 left-1/2 z-10 flex h-[244px] w-[244px] -translate-x-1/2 items-end justify-center">
-                <BrandedBag
-                  alt="QuickAI Bag"
-                  className="h-full w-full"
-                  imgClassName="drop-shadow-[0_20px_18px_rgba(23,24,26,0.16)]"
-                />
-              </div>
-            </div>
-
-            {/* delivery time */}
-            <section className="bento-card mt-3 rounded-2xl px-3.5 py-3">
-              <p className="px-0.5 text-[9.5px] font-bold uppercase tracking-[0.16em] text-emerald-700">
-                Choose Delivery Time
-              </p>
-              <div className="mt-2 flex gap-2">
-                {DELIVERY_SLOTS.map((label, i) => {
-                  const active = slot === i
-                  return (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={() => setSlot(i)}
-                      aria-pressed={active}
-                      className={`h-9 flex-1 rounded-full px-1 text-[10.5px] font-bold transition-all duration-200 ${
-                        active
-                          ? 'bg-accent text-white shadow-[0_12px_22px_-10px_rgba(16,185,129,0.95)]'
-                          : 'border border-stone-200/60 bg-white/70 text-stone-600 hover:text-emerald-700'
+                  <div className="flex items-center justify-between">
+                    <span className="text-[var(--color-text-secondary)]">Delivery fee (demo)</span>
+                    <span
+                      className={`font-semibold tabular-nums ${
+                        bill.delivery === 0
+                          ? 'text-[var(--color-success)]'
+                          : 'text-[var(--color-text-primary)]'
                       }`}
                     >
-                      {label}
-                    </button>
-                  )
-                })}
-              </div>
-            </section>
-
-            {/* itemized checklist */}
-            <section className="bento-card mt-3 rounded-2xl p-3">
-              <div className="flex items-center justify-between px-1 pb-1">
-                <h3 className="text-[12.5px] font-extrabold tracking-tight text-neutral-900">Packing checklist</h3>
-                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-stone-600">
-                  {allLanded ? 'All packed' : `${Math.min(landed, lines.length)} of ${lines.length} packed`}
-                </span>
-              </div>
-
-              <div className="divide-y divide-dashed divide-neutral-200">
-                {lines.map(({ item, qty }, i) => {
-                  const packed = i < landed
-                  return (
-                    <div key={item.id} className="animate-rise flex items-center gap-2 py-2.5">
-                      <div className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-[0.95rem] bg-gradient-to-br ${item.tint} ring-1 ring-black/5`}>
-                        <ProductImage
-                          src={item.image}
-                          alt={item.name}
-                          emoji={item.emoji}
-                          badgeClassName={item.badge}
-                          className="h-10 w-10 rounded-lg"
-                          emojiClassName="text-[22px]"
-                        />
-                        {packed && (
-                          <span className="animate-pop absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-white">
-                            <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
-                          </span>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1 pl-0.5">
-                        <p className="truncate text-[12.5px] font-bold text-neutral-900">{item.name}</p>
-                        <p className="text-[10.5px] font-semibold text-stone-600">
-                          {formatINR(item.price)} · {item.unit}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <div className="flex h-8 items-center rounded-full bg-neutral-100 ring-1 ring-black/5">
-                          <button
-                            type="button"
-                            onClick={() => onDec(item.id)}
-                            aria-label={`Remove one ${item.name}`}
-                            className="flex h-8 w-7 items-center justify-center rounded-full text-neutral-600 transition hover:bg-white active:scale-90"
-                          >
-                            <Minus className="h-3.5 w-3.5" strokeWidth={2.8} />
-                          </button>
-                          <span className="min-w-[14px] text-center text-[12px] font-extrabold tabular-nums">{qty}</span>
-                          <button
-                            type="button"
-                            onClick={() => onInc(item.id)}
-                            aria-label={`Add one more ${item.name}`}
-                            className="flex h-8 w-7 items-center justify-center rounded-full text-neutral-600 transition hover:bg-white active:scale-90"
-                          >
-                            <Plus className="h-3.5 w-3.5" strokeWidth={2.8} />
-                          </button>
-                        </div>
-                        <span className="w-[40px] text-right text-[12px] font-extrabold tabular-nums text-neutral-900">
-                          {formatINR(item.price * qty)}
-                        </span>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-
-              {/* bill preview */}
-              <div className="mt-1 space-y-1.5 border-t border-dashed border-neutral-200 px-1 pt-3 text-[11.5px]">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium text-neutral-500">Subtotal</span>
-                  <span className="font-bold tabular-nums text-neutral-800">{formatINR(bill.subtotal)}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="font-medium text-neutral-500">Delivery fee</span>
-                  <span className={`font-bold tabular-nums ${bill.delivery === 0 ? 'text-emerald-600' : 'text-neutral-800'}`}>
-                    {bill.delivery === 0 ? 'FREE' : formatINR(bill.delivery)}
-                  </span>
-                </div>
-                {bill.savings > 0 && (
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-neutral-500">Smart savings</span>
-                    <span className="font-bold tabular-nums text-emerald-600">-{formatINR(bill.savings)}</span>
+                      {bill.delivery === 0 ? 'FREE' : formatINR(bill.delivery)}
+                    </span>
                   </div>
-                )}
-                {!bill.eligible && (
-                  <p className="mt-1 rounded-xl bg-accent/10 px-2.5 py-2 text-[10.5px] font-semibold text-emerald-700 ring-1 ring-accent/15">
-                    Add {formatINR(bill.missingForFree)} more for FREE delivery and ₹40 smart savings.
-                  </p>
-                )}
-                <div className="flex items-center justify-between pt-1.5 text-[14px] font-extrabold text-neutral-900">
-                  <span>Total</span>
-                  <span className="tabular-nums">{formatINR(bill.total)}</span>
+                  {bill.savings > 0 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-[var(--color-text-secondary)]">Demo discount</span>
+                      <span className="font-semibold tabular-nums text-[var(--color-success)]">
+                        -{formatINR(bill.savings)}
+                      </span>
+                    </div>
+                  )}
+                  {!bill.eligible && bill.missingForFree > 0 && (
+                    <p className="rounded-xl bg-[var(--color-fresh-mint)] px-3 py-2 text-[12px] font-medium text-[var(--color-deep-forest)]">
+                      Add <span className="font-bold tabular-nums">{formatINR(bill.missingForFree)}</span> more for free demo delivery.
+                    </p>
+                  )}
+                  <div className="flex items-center justify-between border-t border-dashed border-[var(--color-border)] pt-3 text-[18px] font-bold text-[var(--color-text-primary)]">
+                    <span>Total</span>
+                    <span className="tabular-nums">{formatINR(bill.total)}</span>
+                  </div>
                 </div>
+                <p className="mt-2 text-[12px] text-[var(--color-text-secondary)]">
+                  Simulated checkout only — no real payment is collected.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={onFinalize}
+                  disabled={isPlacingOrder}
+                  className="btn-emerald mt-4 hidden h-12 w-full items-center justify-center gap-2 text-[15px] font-semibold lg:flex"
+                >
+                  <ReceiptText className="h-5 w-5" />
+                  {isPlacingOrder ? 'Saving order…' : 'Confirm Demo Order'}
+                </button>
               </div>
-            </section>
-          </>
+            </aside>
+          </div>
         )}
       </div>
 
-      {/* sticky CTA */}
+      {/* Mobile / tablet checkout bar */}
       {lines.length > 0 && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-[64px] z-20 bg-gradient-to-t from-[#F1EEE8] via-[#F1EEE8]/95 to-transparent px-4 pb-3 pt-9">
+        <div className="fixed inset-x-0 bottom-[64px] z-30 border-t border-[var(--color-border)] bg-[var(--color-white)]/95 px-4 py-3 backdrop-blur-md lg:hidden">
           <button
             type="button"
             onClick={onFinalize}
-            className="pointer-events-auto flex h-[52px] w-full items-center justify-between gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark px-5 text-white shadow-[0_22px_40px_-16px_rgba(16,185,129,0.95)] transition active:scale-[0.98]"
+            disabled={isPlacingOrder}
+            className="btn-emerald mx-auto flex h-12 w-full max-w-[640px] items-center justify-between px-5 text-[14px] font-semibold"
           >
-            <span className="flex items-center gap-2 text-[13px] font-bold">
-              <ReceiptText className="h-[18px] w-[18px]" />
-              Finalize &amp; Generate Receipt
+            <span className="flex items-center gap-2">
+              <ReceiptText className="h-4 w-4" />
+              {isPlacingOrder ? 'Saving order…' : 'Confirm Demo Order'}
             </span>
-            <span className="rounded-full bg-white/20 px-2.5 py-1 text-[12px] font-extrabold tabular-nums">
-              {formatINR(bill.total)}
-            </span>
+            <span className="tabular-nums">{formatINR(bill.total)}</span>
           </button>
         </div>
       )}

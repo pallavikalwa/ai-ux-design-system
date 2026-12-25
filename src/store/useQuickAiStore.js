@@ -1,0 +1,289 @@
+import { create } from 'zustand'
+import { ITEMS_BY_ID, computeBill, makeOrderId } from '../data/items'
+import { clearAllStores, commitOrderAndClearCart, idbGet, idbPut } from './idbAdapter'
+
+export const DEFAULT_ADDRESSES = [
+  {
+    id: 'addr_home',
+    label: 'HOME',
+    line1: 'Demo Residence, Block A',
+    line2: '',
+    city: 'Hyderabad',
+    pincode: '500081',
+    isDefault: true,
+  },
+  {
+    id: 'addr_work',
+    label: 'WORK',
+    line1: 'Demo Workspace Park',
+    line2: '',
+    city: 'Hyderabad',
+    pincode: '500032',
+    isDefault: false,
+  },
+]
+
+export const DEFAULT_PREFERENCES = {
+  whatsapp: false,
+  push: true,
+  savings: false,
+  hideSensitive: false,
+  dietaryPrefs: [],
+  defaultBudget: 30000, // integer paise (₹300)
+  peopleCount: 1,
+}
+
+export const EMPTY_SESSION_CONTEXT = {
+  budget: null,
+  peopleCount: 1,
+  dietaryPrefs: [],
+  pantryItems: [],
+  history: [],
+}
+
+export function createOrderSnapshot(cart, catalogById = ITEMS_BY_ID) {
+  const entries = Object.entries(cart)
+    .filter(([id, qty]) => qty > 0 && catalogById[id])
+    .map(([id, qty]) => ({ item: catalogById[id], qty }))
+
+  if (entries.length === 0) return null
+
+  const bill = computeBill(entries)
+  const items = entries.map(({ item, qty }) => ({
+    productId: item.id,
+    nameSnapshot: item.name,
+    unitSnapshot: item.unit,
+    unitPriceSnapshot: item.price, // immutable integer paise snapshot
+    quantity: qty,
+  }))
+
+  return {
+    id: makeOrderId(),
+    items,
+    subtotal: bill.subtotal,
+    deliveryFee: bill.delivery,
+    discount: bill.savings,
+    total: bill.total,
+    createdAt: Date.now(),
+    status: 'saved_simulated',
+    isSimulated: true,
+  }
+}
+
+export const useQuickAiStore = create((set, get) => ({
+  // Durable state (persisted to IndexedDB)
+  cart: {}, // { [productId]: quantity }
+  wishlist: [], // string[] of productIds
+  addresses: DEFAULT_ADDRESSES,
+  preferences: DEFAULT_PREFERENCES,
+  onboardingCompleted: false,
+  orders: [], // OrderSnapshot[] (newest first)
+  cartRevision: 0,
+
+  // Memory-only AI session context (NEVER persisted to IndexedDB)
+  sessionContext: { ...EMPTY_SESSION_CONTEXT },
+
+  // Runtime flags
+  hydrated: false,
+  isPlacingOrder: false,
+  storageError: null,
+
+  hydrate: async () => {
+    const [cartRes, wishRes, addrRes, prefRes, onbRes, ordRes] = await Promise.all([
+      idbGet('cart'),
+      idbGet('wishlist'),
+      idbGet('addresses'),
+      idbGet('preferences'),
+      idbGet('onboarding'),
+      idbGet('orders'),
+    ])
+
+    const err =
+      cartRes.error || wishRes.error || addrRes.error || prefRes.error || onbRes.error || ordRes.error
+
+    set({
+      cart: cartRes.ok && cartRes.value && typeof cartRes.value === 'object' ? cartRes.value : {},
+      wishlist: wishRes.ok && Array.isArray(wishRes.value) ? wishRes.value : [],
+      addresses:
+        addrRes.ok && Array.isArray(addrRes.value) && addrRes.value.length > 0
+          ? addrRes.value
+          : DEFAULT_ADDRESSES,
+      preferences:
+        prefRes.ok && prefRes.value && typeof prefRes.value === 'object'
+          ? { ...DEFAULT_PREFERENCES, ...prefRes.value }
+          : DEFAULT_PREFERENCES,
+      onboardingCompleted: !!(onbRes.ok && onbRes.value?.completed),
+      orders: ordRes.ok && Array.isArray(ordRes.value) ? ordRes.value : [],
+      hydrated: true,
+      storageError: err || null,
+    })
+  },
+
+  addQuantity: (productId, delta = 1) => {
+    const item = ITEMS_BY_ID[productId]
+    if (!item || !Number.isInteger(delta) || delta <= 0) {
+      return { ok: false, reason: 'invalid_item' }
+    }
+    if (item.stock <= 0) {
+      return { ok: false, reason: 'out_of_stock' }
+    }
+
+    const prevCart = get().cart
+    const current = prevCart[productId] || 0
+    const nextQty = Math.min(item.stock, current + delta)
+    if (nextQty === current) {
+      return { ok: false, reason: 'stock_limit', maxStock: item.stock }
+    }
+
+    const nextCart = { ...prevCart, [productId]: nextQty }
+    set((state) => ({ cart: nextCart, cartRevision: state.cartRevision + 1 }))
+    idbPut('cart', nextCart).then((res) => {
+      if (!res.ok && res.error) set({ storageError: res.error })
+    })
+    return {
+      ok: true,
+      added: nextQty - current,
+      capped: current + delta > item.stock,
+      maxStock: item.stock,
+    }
+  },
+
+  addItems: (ids) => {
+    const rejected = []
+    let addedCount = 0
+    ids.forEach((id) => {
+      const res = get().addQuantity(id, 1)
+      if (res.ok) addedCount += res.added
+      else rejected.push({ id, reason: res.reason })
+    })
+    return { addedCount, rejected }
+  },
+
+  incItem: (productId) => get().addQuantity(productId, 1),
+
+  decItem: (productId) => {
+    const prevCart = get().cart
+    const current = prevCart[productId] || 0
+    if (current <= 0) return
+    const nextCart = { ...prevCart }
+    if (current - 1 <= 0) delete nextCart[productId]
+    else nextCart[productId] = current - 1
+    set((state) => ({ cart: nextCart, cartRevision: state.cartRevision + 1 }))
+    idbPut('cart', nextCart).then((res) => {
+      if (!res.ok && res.error) set({ storageError: res.error })
+    })
+  },
+
+  toggleWishlist: (productId) => {
+    if (!ITEMS_BY_ID[productId]) return false
+    const prev = get().wishlist
+    const exists = prev.includes(productId)
+    const next = exists ? prev.filter((id) => id !== productId) : [...prev, productId]
+    set({ wishlist: next })
+    idbPut('wishlist', next).then((res) => {
+      if (!res.ok && res.error) set({ storageError: res.error })
+    })
+    return !exists
+  },
+
+  moveToBag: (productId) => {
+    const res = get().addQuantity(productId, 1)
+    if (!res.ok) return res
+    const nextWishlist = get().wishlist.filter((id) => id !== productId)
+    set({ wishlist: nextWishlist })
+    idbPut('wishlist', nextWishlist).then((r) => {
+      if (!r.ok && r.error) set({ storageError: r.error })
+    })
+    return res
+  },
+
+  addAddress: (payload) => {
+    const newAddr = {
+      id: `addr_${Date.now()}`,
+      label: payload.label,
+      line1: payload.line1,
+      line2: payload.line2 || '',
+      city: payload.city,
+      pincode: payload.pincode,
+      isDefault: get().addresses.length === 0,
+    }
+    const next = [...get().addresses, newAddr]
+    set({ addresses: next })
+    idbPut('addresses', next).then((res) => {
+      if (!res.ok && res.error) set({ storageError: res.error })
+    })
+    return newAddr
+  },
+
+  deleteAddress: (addressId) => {
+    const prev = get().addresses
+    if (prev.length <= 1) return
+    let next = prev.filter((a) => a.id !== addressId)
+    if (!next.some((a) => a.isDefault) && next.length > 0) {
+      next = next.map((a, i) => ({ ...a, isDefault: i === 0 }))
+    }
+    set({ addresses: next })
+    idbPut('addresses', next).then((res) => {
+      if (!res.ok && res.error) set({ storageError: res.error })
+    })
+  },
+
+  setDefaultAddress: (addressId) => {
+    const next = get().addresses.map((a) => ({ ...a, isDefault: a.id === addressId }))
+    set({ addresses: next })
+    idbPut('addresses', next).then((res) => {
+      if (!res.ok && res.error) set({ storageError: res.error })
+    })
+  },
+
+  togglePreference: (key) => {
+    const next = { ...get().preferences, [key]: !get().preferences[key] }
+    set({ preferences: next })
+    idbPut('preferences', next).then((res) => {
+      if (!res.ok && res.error) set({ storageError: res.error })
+    })
+  },
+
+  completeOnboarding: () => {
+    set({ onboardingCompleted: true })
+    idbPut('onboarding', { completed: true, completedAt: Date.now() }).then((res) => {
+      if (!res.ok && res.error) set({ storageError: res.error })
+    })
+  },
+
+  finalizeOrder: async () => {
+    if (get().isPlacingOrder) return null
+    const snapshot = createOrderSnapshot(get().cart)
+    if (!snapshot) return null
+
+    set({ isPlacingOrder: true })
+    const nextOrders = [snapshot, ...get().orders]
+    const txRes = await commitOrderAndClearCart(nextOrders)
+
+    set((state) => ({
+      orders: nextOrders,
+      cart: {},
+      cartRevision: state.cartRevision + 1,
+      isPlacingOrder: false,
+      storageError: txRes.ok ? null : txRes.error,
+    }))
+    return snapshot
+  },
+
+  clearSessionContext: () => set({ sessionContext: { ...EMPTY_SESSION_CONTEXT } }),
+
+  resetDemoData: async () => {
+    const res = await clearAllStores()
+    set({
+      cart: {},
+      wishlist: [],
+      addresses: DEFAULT_ADDRESSES,
+      preferences: DEFAULT_PREFERENCES,
+      onboardingCompleted: false,
+      orders: [],
+      cartRevision: 0,
+      sessionContext: { ...EMPTY_SESSION_CONTEXT },
+      storageError: res.ok ? null : res.error,
+    })
+  },
+}))

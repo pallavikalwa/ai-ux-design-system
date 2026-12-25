@@ -2,22 +2,22 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 
-const SCREENSHOT_DIR = path.resolve('test-results/baseline-screenshots')
-const WIDTHS = [
+const SCREENSHOT_DIR = path.resolve('test-results/phase2-screenshots')
+const VIEWPORTS = [
+  { width: 320, height: 568 },
   { width: 375, height: 812 },
   { width: 768, height: 1024 },
   { width: 1440, height: 900 },
 ]
 
-test.describe('QuickAI baseline smoke & responsive capture', () => {
-  test('guest flow, search, add to cart, and baseline viewport audit', async ({ page }) => {
+test.describe('QuickAI Phase 2 (B, C, D) verification & responsive capture', () => {
+  test('onboarding, responsive viewports, search, alternatives, checkout, persistence, and a11y', async ({ page }) => {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true })
     const metrics = []
 
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto('/')
     await page.waitForLoadState('networkidle')
-    await page.waitForTimeout(1600)
 
     const guestButton = page.getByRole('button', { name: /browse as guest/i })
     await expect(guestButton).toBeVisible()
@@ -26,16 +26,18 @@ test.describe('QuickAI baseline smoke & responsive capture', () => {
     await guestButton.click()
     await expect(page.getByRole('navigation', { name: /main navigation/i })).toBeVisible()
 
-    // Capture baseline screenshots and record overflow/layout/a11y facts without failing on existing issues.
-    for (const vp of WIDTHS) {
+    // Check responsive overflow & tap targets at 320, 375, 768, 1440
+    for (const vp of VIEWPORTS) {
       await page.setViewportSize(vp)
-      await page.waitForTimeout(250)
+      await page.waitForTimeout(200)
 
       const report = await page.evaluate(() => {
         const html = document.documentElement
         const overflowX = html.scrollWidth - html.clientWidth
-        const buttons = Array.from(document.querySelectorAll('button'))
-        const smallTargets = buttons
+        const visibleButtons = Array.from(document.querySelectorAll('button')).filter(
+          (el) => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0,
+        )
+        const smallTargets = visibleButtons
           .map((el) => {
             const r = el.getBoundingClientRect()
             return {
@@ -44,14 +46,14 @@ test.describe('QuickAI baseline smoke & responsive capture', () => {
               h: Math.round(r.height),
             }
           })
-          .filter((b) => b.w > 0 && b.h > 0 && (b.w < 44 || b.h < 44))
+          .filter((b) => b.w < 44 || b.h < 44)
 
         const searchInput = document.querySelector('input[type="search"]')
-        let searchFocusOutline = null
+        let focusOutline = null
         if (searchInput) {
           searchInput.focus()
           const cs = getComputedStyle(searchInput)
-          searchFocusOutline = {
+          focusOutline = {
             outlineStyle: cs.outlineStyle,
             outlineWidth: cs.outlineWidth,
             outlineColor: cs.outlineColor,
@@ -63,46 +65,58 @@ test.describe('QuickAI baseline smoke & responsive capture', () => {
           (img) => img.getAttribute('alt') === null || img.getAttribute('alt').trim() === '',
         ).length
 
-        const nav = document.querySelector('nav[aria-label="Main navigation"]')
-        const navRect = nav ? nav.getBoundingClientRect() : null
+        const hasSidebar = (() => {
+          const aside = document.querySelector('aside[aria-label="Desktop navigation"]')
+          return aside ? aside.getBoundingClientRect().width > 0 : false
+        })()
 
         return {
           viewport: `${window.innerWidth}x${window.innerHeight}`,
+          overflowX,
           scrollWidth: html.scrollWidth,
           clientWidth: html.clientWidth,
-          overflowX,
-          totalVisibleButtons: buttons.filter((el) => el.getBoundingClientRect().width > 0).length,
+          visibleButtons: visibleButtons.length,
           buttonsUnder44pxCount: smallTargets.length,
-          sampleSmallTargets: smallTargets.slice(0, 6),
-          searchFocusOutline,
+          sampleSmallTargets: smallTargets.slice(0, 5),
+          focusOutline,
           imagesWithoutAlt,
-          navWidth: navRect ? Math.round(navRect.width) : null,
-          navHeight: navRect ? Math.round(navRect.height) : null,
+          hasDesktopSidebar: hasSidebar,
         }
       })
 
       metrics.push(report)
+      expect(report.overflowX, `Horizontal overflow at ${report.viewport}`).toBeLessThanOrEqual(0)
       await page.screenshot({
         path: path.join(SCREENSHOT_DIR, `home-${vp.width}x${vp.height}.png`),
         fullPage: false,
       })
     }
 
-    // Core smoke check at mobile viewport: search and add milk to cart.
-    await page.setViewportSize({ width: 375, height: 812 })
+    // Desktop product detail & alternatives + add to cart + checkout + simulated tracking
+    await page.setViewportSize({ width: 1440, height: 900 })
     const search = page.getByRole('searchbox', { name: /search products/i })
     await search.fill('Milk')
-    await expect(page.getByText('Fresh Milk').first()).toBeVisible()
+    await page.getByRole('button', { name: /fresh milk/i }).first().click()
+    await expect(page.getByRole('heading', { name: /fresh milk/i })).toBeVisible()
+    await expect(page.getByText(/alternatives in fresh/i)).toBeVisible()
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'product-detail-1440x900.png'), fullPage: false })
 
-    const addBtn = page.getByRole('button', { name: /add fresh milk/i }).first()
-    if ((await addBtn.count()) > 0) {
-      await addBtn.click()
-      await expect(page.getByRole('button', { name: /view cart, 1 item/i })).toBeVisible()
-    } else {
-      const genericAdd = page.getByRole('button', { name: /^add$/i }).first()
-      await genericAdd.click()
-      await expect(page.getByRole('button', { name: /view cart, 1 item/i })).toBeVisible()
-    }
+    await page.getByRole('button', { name: /add to cart/i }).first().click()
+    await page.getByRole('button', { name: /view cart/i }).first().click()
+    await expect(page.getByRole('heading', { name: /smart cart/i })).toBeVisible()
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'cart-1440x900.png'), fullPage: false })
+
+    await page.getByRole('button', { name: /confirm demo order/i }).first().click()
+    await expect(page.getByText(/demo receipt · simulated checkout/i)).toBeVisible()
+    await page.getByRole('button', { name: /view simulated tracking/i }).click()
+    await expect(page.getByText(/simulated order tracking only/i)).toBeVisible()
+
+    // Reload persistence check: onboarding stays complete and order persists in Profile
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByRole('searchbox', { name: /search products/i })).toBeVisible()
+    await page.getByRole('button', { name: /^profile$/i }).first().click()
+    await expect(page.getByText(/simulated snapshot/i)).toBeVisible()
 
     fs.writeFileSync(
       path.join(SCREENSHOT_DIR, 'audit-metrics.json'),

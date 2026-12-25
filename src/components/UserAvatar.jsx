@@ -10,7 +10,7 @@ export default function UserAvatar({ className = 'h-10 w-10', textClassName = 't
       {!failed ? (
         <img
           src="/images/avatar.png"
-          alt="Pallavi"
+          alt="Shopper profile"
           draggable={false}
           onError={() => setFailed(true)}
           className="h-full w-full object-cover"

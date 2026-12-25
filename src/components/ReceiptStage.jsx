@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ArrowLeft, Bike, Home, Zap } from 'lucide-react'
+import { ArrowLeft, Bike, Home } from 'lucide-react'
 import BrandedBag from './BrandedBag'
 import { formatINR } from '../data/items'
 
@@ -28,96 +28,96 @@ function Barcode({ value }) {
     <svg
       viewBox="0 0 214.8 46"
       role="img"
-      aria-label={`Barcode for order ${value}`}
+      aria-label={`Demo receipt barcode for order ${value}`}
       preserveAspectRatio="none"
       className="h-[46px] w-full"
     >
       {bars.map((bar, i) => (
-        <rect key={i} x={bar.x} y="0" width={bar.w} height="46" fill="#17181A" />
+        <rect key={i} x={bar.x} y="0" width={bar.w} height="46" fill="var(--color-text-primary)" />
       ))}
     </svg>
   )
 }
 
-function Dashed({ strong = false }) {
-  return <div className={`my-3 border-t border-dashed ${strong ? 'border-neutral-400' : 'border-neutral-300'}`} />
+function Dashed() {
+  return <div className="my-3 border-t border-dashed border-[var(--color-border)]" />
 }
 
 export default function ReceiptStage({ order, onConfirm, onHome, onBack }) {
-  const { lines, bill } = order
-  const totalQty = lines.reduce((sum, line) => sum + line.qty, 0)
-  const date = new Date(order.at)
+  const items = order.items || order.lines.map(({ item, qty }) => ({
+    productId: item.id,
+    nameSnapshot: item.name,
+    unitSnapshot: item.unit,
+    unitPriceSnapshot: item.price,
+    quantity: qty,
+  }))
+  const subtotal = order.subtotal ?? order.bill?.subtotal ?? 0
+  const deliveryFee = order.deliveryFee ?? order.bill?.delivery ?? 0
+  const savings = order.discount ?? order.bill?.savings ?? 0
+  const total = order.total ?? order.bill?.total ?? 0
+  const totalQty = items.reduce((sum, line) => sum + line.quantity, 0)
+  const date = new Date(order.createdAt || order.at)
 
   const dateStr = date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
   const timeStr = date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
 
   return (
-    <div className="animate-slide-in-right paper-bg absolute inset-0 z-40 flex flex-col">
-      <header className="flex items-center justify-between px-4 pb-2 pt-4">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back to bag"
-          className="glass-pill flex h-10 w-10 items-center justify-center rounded-full text-neutral-700 shadow-sm transition active:scale-90"
-        >
-          <ArrowLeft className="h-[18px] w-[18px]" />
-        </button>
-        <div className="text-center">
-          <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-emerald-700">Order placed</p>
-          <h2 className="text-[17px] font-extrabold leading-tight tracking-tight text-neutral-900">Your Receipt</h2>
+    <div className="paper-bg animate-slide-in-right min-h-full w-full">
+      <header className="glass-header sticky top-0 z-20 px-4 py-3 lg:px-8">
+        <div className="mx-auto flex max-w-[640px] items-center justify-between">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back to cart"
+            className="glass-pill flex h-11 w-11 items-center justify-center rounded-xl text-[var(--color-text-primary)] active:scale-95"
+          >
+            <ArrowLeft className="h-5 w-5" strokeWidth={2} />
+          </button>
+          <div className="text-center">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
+              Simulated Receipt
+            </p>
+            <h1 className="font-[var(--font-manrope)] text-[20px] font-bold text-[var(--color-text-primary)]">
+              Order Saved Locally
+            </h1>
+          </div>
+          <span className="h-11 w-11" aria-hidden="true" />
         </div>
-        <span className="h-10 w-10" aria-hidden="true" />
       </header>
-      <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-7 pt-3">
-        {/* thermal paper receipt */}
-        <div className="animate-receipt-in relative mx-auto w-[320px]">
+
+      <div className="mx-auto max-w-[420px] px-4 pb-16 pt-6">
+        <div className="animate-receipt-in">
           <div className="receipt-edge-top" />
-          <article className="receipt-paper relative bg-[#FCFBF8] px-5 pb-5 pt-4 text-neutral-900">
-            {/* QuickAI header */}
-            <header className="flex flex-col items-center">
-              <div className="flex items-center gap-1.5">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500 text-white shadow-[0_6px_12px_-6px_rgba(16,185,129,0.95)]">
-                  <Zap className="h-3.5 w-3.5 fill-white" strokeWidth={1.5} />
-                </span>
-                <span className="text-[18px] font-extrabold tracking-tight">QuickAI</span>
+          {/* JetBrains Mono permitted strictly for thermal receipts per DESIGN_SYSTEM.md */}
+          <article className="receipt-paper font-receipt bg-[var(--color-white)] px-5 pb-6 pt-4 text-[var(--color-text-primary)]">
+            <header className="flex flex-col items-center text-center">
+              <div className="h-16 w-16">
+                <BrandedBag alt="QuickAI Bag" className="h-full w-full" />
               </div>
-              <p className="mt-0.5 text-[8.5px] font-bold uppercase tracking-[0.24em] text-stone-600">
-                Groceries in 10 minutes
+              <p className="mt-2 font-[var(--font-manrope)] text-[18px] font-extrabold tracking-tight text-[var(--color-deep-forest)]">
+                QuickAI
               </p>
-              <div className="mt-2.5 text-center font-mono text-[10.5px] leading-relaxed text-neutral-500">
-                <p className="font-bold tracking-wide text-neutral-800">Order {order.id}</p>
-                <p>
-                  {dateStr} · {timeStr}
-                </p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--color-text-secondary)]">
+                Demo Receipt · Simulated Checkout
+              </p>
+              <div className="mt-2 text-[11px] text-[var(--color-text-secondary)]">
+                <p className="font-bold text-[var(--color-text-primary)]">Order {order.id}</p>
+                <p>{dateStr} · {timeStr}</p>
+                <p className="mt-0.5 tabular-nums">{totalQty} {totalQty === 1 ? 'item' : 'items'} · price snapshot locked</p>
               </div>
             </header>
 
-            {/* miniature 3D bag preview */}
-            <div className="mt-3 flex flex-col items-center">
-              <div className="relative h-[94px] w-[94px]">
-                <span className="absolute -bottom-0.5 left-1/2 h-3 w-16 -translate-x-1/2 rounded-[50%] bg-black/15 blur-[5px]" />
-                <BrandedBag
-                  alt="QuickAI Bag"
-                  className="relative h-[94px] w-[94px]"
-                  imgClassName="drop-shadow-[0_12px_12px_rgba(23,24,26,0.22)]"
-                />
-              </div>
-              <p className="mt-1.5 font-mono text-[9px] font-semibold uppercase tracking-[0.2em] text-stone-600">
-                {totalQty} {totalQty === 1 ? 'item' : 'items'} · 1 bag
-              </p>
-            </div>
-
             <Dashed />
 
-            {/* itemized list */}
-            <div className="space-y-1.5 font-mono text-[11.5px] leading-tight">
-              {lines.map(({ item, qty }) => (
-                <div key={item.id} className="flex items-baseline justify-between gap-3">
-                  <span className="min-w-0 truncate text-neutral-700">
-                    {item.name} <span className="text-stone-600">× {qty}</span>
+            <div className="space-y-1.5 text-[12px]">
+              {items.map((line) => (
+                <div key={line.productId} className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 truncate">
+                    {line.nameSnapshot}{' '}
+                    <span className="text-[var(--color-text-secondary)]">× {line.quantity}</span>
                   </span>
-                  <span className="shrink-0 font-semibold tabular-nums text-neutral-900">
-                    {formatINR(item.price * qty)}
+                  <span className="shrink-0 font-semibold tabular-nums">
+                    {formatINR(line.unitPriceSnapshot * line.quantity)}
                   </span>
                 </div>
               ))}
@@ -125,69 +125,64 @@ export default function ReceiptStage({ order, onConfirm, onHome, onBack }) {
 
             <Dashed />
 
-            {/* charges */}
-            <div className="space-y-1.5 font-mono text-[11.5px]">
+            <div className="space-y-1.5 text-[12px]">
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500">Subtotal</span>
-                <span className="font-semibold tabular-nums text-neutral-900">{formatINR(bill.subtotal)}</span>
+                <span className="text-[var(--color-text-secondary)]">Subtotal</span>
+                <span className="font-semibold tabular-nums">{formatINR(subtotal)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500">Delivery Fee</span>
-                <span className={`font-semibold tabular-nums ${bill.delivery === 0 ? 'text-emerald-600' : 'text-neutral-900'}`}>
-                  {bill.delivery === 0 ? 'FREE' : formatINR(bill.delivery)}
+                <span className="text-[var(--color-text-secondary)]">Delivery Fee</span>
+                <span className="font-semibold tabular-nums">
+                  {deliveryFee === 0 ? 'FREE' : formatINR(deliveryFee)}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-neutral-500">Smart Savings</span>
-                <span className={`font-semibold tabular-nums ${bill.savings > 0 ? 'text-emerald-600' : 'text-stone-600'}`}>
-                  {bill.savings > 0 ? `-${formatINR(bill.savings)}` : '₹0'}
-                </span>
-              </div>
+              {savings > 0 && (
+                <div className="flex items-center justify-between">
+                  <span className="text-[var(--color-text-secondary)]">Demo Discount</span>
+                  <span className="font-semibold tabular-nums text-[var(--color-success)]">
+                    -{formatINR(savings)}
+                  </span>
+                </div>
+              )}
             </div>
 
-            <Dashed strong />
+            <Dashed />
 
-            <div className="flex items-baseline justify-between font-mono">
-              <span className="text-[13px] font-bold tracking-[0.1em]">TOTAL</span>
-              <span className="text-[19px] font-bold tracking-tight tabular-nums">{formatINR(bill.total)}</span>
+            <div className="flex items-baseline justify-between">
+              <span className="text-[13px] font-bold tracking-wider">TOTAL</span>
+              <span className="text-[20px] font-bold tabular-nums">{formatINR(total)}</span>
             </div>
-            <p className="mt-0.5 text-right font-mono text-[8.5px] text-stone-600">Inclusive of all taxes</p>
+            <p className="mt-1 text-right text-[10px] text-[var(--color-text-secondary)]">
+              Simulated order · no payment charged
+            </p>
 
-            <div className="mt-3">
+            <div className="mt-4">
               <Barcode value={order.id} />
-              <p className="mt-1 text-center font-mono text-[9.5px] font-semibold tracking-[0.3em] text-neutral-600">
+              <p className="mt-1 text-center text-[10px] font-semibold tracking-[0.25em] text-[var(--color-text-secondary)]">
                 {order.id}
               </p>
             </div>
-
-            <p className="mt-2.5 text-center text-[10px] font-bold tracking-[0.28em] text-neutral-800">
-              THANK YOU FOR ORDERING
-            </p>
           </article>
           <div className="receipt-edge-bottom" />
         </div>
 
-        {/* actions */}
-        <div className="mx-auto mt-5 w-[320px] space-y-2.5">
+        <div className="mt-6 space-y-2.5">
           <button
             type="button"
             onClick={onConfirm}
-            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-accent to-accent-dark text-[13.5px] font-bold text-white shadow-[0_22px_40px_-16px_rgba(16,185,129,0.95)] transition active:scale-[0.98]"
+            className="btn-emerald flex h-12 w-full items-center justify-center gap-2 text-[15px] font-semibold"
           >
-            <Bike className="h-[18px] w-[18px]" />
-            Confirm &amp; Track Order
+            <Bike className="h-5 w-5" />
+            View Simulated Tracking
           </button>
           <button
             type="button"
             onClick={onHome}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-[13px] font-bold text-neutral-700 ring-1 ring-black/5 shadow-[0_14px_26px_-18px_rgba(23,24,26,0.5)] transition active:scale-[0.98]"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-white)] text-[14px] font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-warm-ivory)]"
           >
             <Home className="h-4 w-4" />
             Back to Home
           </button>
-          <p className="text-center text-[10px] font-medium text-neutral-500">
-            Back to Home clears your bag.
-          </p>
         </div>
       </div>
     </div>

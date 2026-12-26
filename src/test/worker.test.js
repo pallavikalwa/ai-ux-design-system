@@ -1,5 +1,12 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { build } from 'esbuild'
+import { PhotonImage } from '@cf-wasm/photon'
+import { prepareTurn } from '../lib/ai-session.js'
+import { useQuickAiStore as store } from '../store/useQuickAiStore.js'
+import { rehearseBreakfast } from '../../tests/feasibility.js'
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
 import worker from '../../worker/index.js'
 import { handleAi } from '../../worker/proxy.js'
@@ -50,7 +57,9 @@ it.each([
   ['{', {}, 400], ['x'.repeat(4097), {}, 413], [{ ...input, model: 'other' }, {}, 400],
   [{ ...input, text: ' ' }, {}, 400], [{ ...input, text: 'a'.repeat(501) }, {}, 400],
   [{ ...input, mode: 'offline' }, {}, 400], [input, { Origin: origin + '.evil' }, 403],
-  [input, { 'Content-Type': 'image/png' }, 415], [input, { 'CF-Connecting-IP': '' }, 403],
+  [input, { 'Content-Type': 'image/png' }, 400], [input, { 'CF-Connecting-IP': '' }, 403],
+  [input, { 'Content-Type': 'image/gif' }, 415],
+  [{ ...input, source: 'image' }, {}, 400], [{ ...input, source: 'audio' }, {}, 400],
 ])('rejects invalid input %# before quota', async (body, headers, status) => {
   expect((await handleAi(request(body, headers), env, true)).status).toBe(status)
   expect(reserve).not.toHaveBeenCalled()
@@ -74,7 +83,14 @@ it.each(['live', 'sample'])('routes %s through the same guarded adapter', async 
   const [url, options] = provider.mock.calls[0]
   expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/interactions')
   expect(options.headers['x-goog-api-key']).toBe('mock')
-  expect(JSON.parse(options.body)).toMatchObject({ store: false, input: 'Milk' })
+  const payload = JSON.parse(options.body)
+  expect(payload).toMatchObject({
+    model: 'gemini-3.5-flash-lite', store: false, generation_config: { max_output_tokens: 1024 },
+    response_format: { type: 'text', mime_type: 'application/json', schema: {
+      additionalProperties: false, properties: { operations: { maxItems: 0 } },
+    } },
+  })
+  expect(JSON.parse(payload.input)).toEqual({ source: 'text', text: 'Milk' })
 })
 
 it.each([
@@ -124,14 +140,32 @@ it('preserves the rolling minute across UTC midnight and resets daily usage', as
   expect(usage.count).toBe(1)
 })
 
-it('serializes concurrent reservations in local SQLite across clients', async () => {
+it('locks both modes in workerd and serializes reservations in local SQLite', async () => {
   vi.unstubAllGlobals()
+  const bundle = await build({
+    entryPoints: ['worker/index.js'], bundle: true, format: 'esm', conditions: ['workerd'],
+    external: ['*.wasm'], write: false,
+  })
   const mf = new Miniflare(convertV4MiniflareOptions({
     compatibilityDate: '2026-12-23',
-    modules: true, scriptPath: 'worker/quota.js',
+    modules: [
+      { type: 'ESModule', path: 'index.js', contents: bundle.outputFiles[0].text },
+      { type: 'CompiledWasm', path: 'lib/photon_rs_bg.wasm',
+        contents: readFileSync(createRequire(import.meta.url).resolve('@cf-wasm/photon/photon.wasm')) },
+    ],
+    bindings: { LIVE_AI_ENABLED: 'false' },
+    outboundService: () => new Response(null, { status: 403 }),
     durableObjects: { AI_QUOTA: { className: 'AiQuota', useSQLite: true } },
   }))
   try {
+    for (const mode of ['live', 'sample']) {
+      const response = await mf.dispatchFetch(origin + '/api/ai', {
+        method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...input, mode }),
+      })
+      expect(response.status).toBe(503)
+      expect(response.headers.get('Cache-Control')).toBe('no-store')
+    }
     const ns = await mf.getDurableObjectNamespace('AI_QUOTA')
     const stub = ns.get(ns.idFromName('global'))
     async function burst(client) {
@@ -143,7 +177,117 @@ it('serializes concurrent reservations in local SQLite across clients', async ()
     const rest = (await Promise.all(['b', 'c', 'd', 'e'].map(burst))).flat()
     expect(rest.filter(s => s === 204)).toHaveLength(15)
     expect([...first, ...rest].filter(s => s === 429)).toHaveLength(20)
+    expect((await stub.fetch(origin, { headers: { 'X-Client': 'f'.repeat(64) } })).status).toBe(429)
   } finally {
     await mf.dispose()
   }
 }, 20000)
+
+const png = readFileSync('public/images/bread.png')
+const webp = Buffer.from('UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA=', 'base64')
+
+function photo(bytes, mime, metadata = { ...input, source: 'image' }) {
+  return new Request(origin + '/api/ai', {
+    method: 'POST', body: bytes,
+    headers: {
+      Origin: origin, 'CF-Connecting-IP': '192.0.2.1', 'Content-Type': mime,
+      'X-AI-Input': Buffer.from(JSON.stringify(metadata)).toString('base64'),
+    },
+  })
+}
+
+it('decodes JPEG and WebP, sending only re-encoded pixels', async () => {
+  const image = PhotonImage.new_from_byteslice(webp)
+  const jpeg = image.get_bytes_jpeg(70)
+  image.free()
+  for (const [bytes, mime] of [[jpeg, 'image/jpeg'], [webp, 'image/webp']]) {
+    expect((await handleAi(photo(bytes, mime), env, true)).status).toBe(200)
+    const part = JSON.parse(provider.mock.lastCall[1].body).input[1]
+    expect(part.mime_type).toBe('image/jpeg')
+    const decoded = PhotonImage.new_from_byteslice(Buffer.from(part.data, 'base64'))
+    expect([decoded.get_width(), decoded.get_height()]).toEqual([2, 2])
+    decoded.free()
+  }
+})
+
+it('rejects oversized streams, mismatched formats, bad dimensions, animation and corrupt pixels', async () => {
+  const tall = Buffer.from(png)
+  tall.writeUInt32BE(2049, 20)
+  const many = Buffer.from(png)
+  many.writeUInt32BE(1600, 16)
+  const corrupt = Buffer.from(png)
+  corrupt[corrupt.indexOf('IDAT') + 4] ^= 255
+  const animated = Buffer.from(png)
+  animated.write('acTL', 37)
+  expect((await handleAi(photo(new Uint8Array(5000001), 'image/png'), env, true)).status).toBe(413)
+  for (const bytes of [webp, tall, many, animated, png.subarray(0, 100), corrupt]) {
+    expect((await handleAi(photo(bytes, 'image/png'), env, true)).status).toBe(400)
+  }
+  expect(reserve).not.toHaveBeenCalled()
+  expect(provider).not.toHaveBeenCalled()
+})
+
+it('rejects untrusted session and cart fields before quota', async () => {
+  const { context } = prepareTurn(store, 'text')
+  const changes = [
+    { budget: -1 }, { peopleCount: 1.5 }, { pantryItems: ['fake'] },
+    { dietaryPrefs: ['x'.repeat(41)] }, { history: [{ transcript: 'private' }] },
+    { photo: 'data' }, { history: Array(4).fill({ source: 'text', intent: 'clarify', productIds: [] }) },
+  ]
+  for (const invalid of [
+    ...changes.map(change => ({ ...context, session: { ...context.session, ...change } })),
+    { ...context, cart: [item, item] }, { ...context, cartRevision: -1 }, { ...context, price: 0 },
+  ]) {
+    expect((await handleAi(request({ ...input, context: invalid }), env, true)).status).toBe(400)
+  }
+  expect(reserve).not.toHaveBeenCalled()
+  expect(provider).not.toHaveBeenCalled()
+})
+
+it('discards stale answers on cart changes, competing turns and reset', () => {
+  const turn = prepareTurn(store, 'text')
+  store.setState({ cartRevision: 1 })
+  expect(turn.accept(result)).toBe(false)
+  const pending = prepareTurn(store, 'image')
+  expect(prepareTurn(store, 'voice').accept(result)).toBe(true)
+  expect(pending.accept(result)).toBe(false)
+  const late = prepareTurn(store, 'text')
+  store.getState().clearSessionContext()
+  expect(late.accept(result)).toBe(false)
+  store.setState({ cartRevision: 0 })
+})
+
+function localSend(init) {
+  const req = new Request(origin + '/api/ai', {
+    ...init, headers: { ...init.headers, Origin: origin, 'CF-Connecting-IP': '192.0.2.1' },
+  })
+  return handleAi(req, env, true)
+}
+
+it('rehearses three bounded turns using synthetic responses and no cart mutation', async () => {
+  const bread = { productId: 'bread', quantity: 1 }
+  const initialCart = store.getState().cart
+  provider.mockResolvedValueOnce(output({ ...result, intent: 'build_cart', items: [item, bread] }))
+    .mockResolvedValueOnce(output({ ...result, items: [bread] }))
+    .mockResolvedValueOnce(output({ ...result, intent: 'build_cart' }))
+  const metrics = await rehearseBreakfast(store, png, localSend)
+  expect(metrics.map(m => m.source)).toEqual(['voice', 'image', 'text'])
+  expect(store.getState().cart).toBe(initialCart)
+  expect(reserve).toHaveBeenCalledTimes(3)
+  expect(provider).toHaveBeenCalledTimes(3)
+  const inputs = provider.mock.calls.map(([, options]) => JSON.parse(options.body).input)
+  expect(inputs[1][1].type).toBe('image')
+  expect(JSON.parse(inputs[1][0].text).context.session.history[0].source).toBe('voice')
+  expect(JSON.parse(inputs[2]).context.session).toMatchObject({
+    budget: 30000, peopleCount: 2, pantryItems: ['bread'],
+    history: [{ source: 'voice', productIds: ['milk', 'bread'] }, { source: 'image', productIds: ['bread'] }],
+  })
+  expect(store.getState().sessionContext.history).toEqual([])
+})
+
+it('stops the rehearsal on quota denial without retry or fallback', async () => {
+  reserve.mockResolvedValueOnce(new Response(null, { status: 429 }))
+  await expect(rehearseBreakfast(store, png, localSend)).rejects.toThrow('Worker unavailable')
+  expect(reserve).toHaveBeenCalledTimes(1)
+  expect(provider).not.toHaveBeenCalled()
+})

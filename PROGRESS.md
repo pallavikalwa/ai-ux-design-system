@@ -1,6 +1,34 @@
 # QuickAI — Progress & Decision Log
 
-Date: 2026-12-26 | Checkpoint: `fb5d49f` | Current Status: **Accelerated Phase 2 (Batches B, C, D) Committed at `fb5d49f`** | **Batch A AI Feasibility Gate: PENDING**
+Date: 2026-12-26 | Checkpoint: `0907d8b` | **Batch A local preflight passed. Genuine AI gate pending.**
+
+## Batch A adapter and feasibility rehearsal — 2026-12-26 (uncommitted)
+
+- Verification: first suite run hit Vitest's unsupported import.meta.resolve. Switched to Node createRequire. `npm.cmd run test:unit -- src/test/worker.test.js` passed 32/32 before adding the quota-stop scenario. Final `npm.cmd run verify` passed production build, 45/45 Vitest (33 Worker) and 1/1 Chromium shopping, persistence, responsive and accessibility smoke at 320/375/768/1440px. `git diff --check` passed. No separate manual UI or real-device review.
+
+- Preserved the preflight edits from the working tree at `0907d8b`. Supersedes the text-only and 3.8 Flash notes below. No UI, commerce, deployment, quota or release flag changes. Public Live and Sample remain blocked by the release gate and `LIVE_AI_ENABLED=false`.
+- Pinned `gemini-3.5-flash-lite` with [Interactions structured JSON](https://ai.google.dev/gemini-api/docs/structured-output) and [inline image input](https://ai.google.dev/gemini-api/docs/image-understanding). Requests disable interaction storage, tools and retries. Provider timeout 15 s, output 1024 tokens and 64 KiB. Independent validation on both sides rejects unknown fields, invented IDs, invalid stock/quantities, duplicate products, confirmation overrides and all operations. Read-only suggestions cannot change the cart. A future mutation flow still requires explicit user confirmation and revision checks.
+- Input contract: POST JSON for text or editable voice transcript. For photos send binary JPEG/PNG/WebP with matching Content-Type and base64 UTF-8 JSON in X-AI-Input. Treat headers as sensitive and exclude from logs. Metadata ≤4096 bytes, text ≤500 characters. No raw audio, provider history IDs, durable media or server sessions. Images capped at 5,000,000 bytes, 2048 per axis and 1,048,576 pixels. Check signatures, frame dimensions and container structure before Photon WASM decode. Reject animations, unsupported variants and compressed PNG metadata. Verify decoded dimensions, re-encode JPEG at quality 85 without source metadata, free the image. No orientation correction. Decode cost against hosted Free CPU/memory limits remains unverified.
+- Added `@cf-wasm/photon` via `npm.cmd install @cf-wasm/photon --ignore-scripts --no-audit --no-fund --fetch-retries=0` and declared the already locked esbuild 0.25.12 for local Worker test bundling. Miniflare loads the Worker with compiled WASM and blocks outbound traffic. Real image decoding tested locally with Photon in Node.
+- `src/lib/ai-session.js` validates paise budget, people count, dietary preferences, pantry IDs, three recent source/intent/product summaries and current cart snapshot/revision. Only validated summaries enter memory. Session reset, competing results and changed cart revision invalidate late turns. No automatic pantry changes from model output.
+- `tests/feasibility.js` prepares the three steps below with an injected transport, the bundled bread PNG, an isolated empty session and synthetic transcript. Stops on failure, checks expected IDs and fee-inclusive totals, reports timing and resets memory. No default network transport. Test timings from mocks do not establish provider latency, recognition quality or speech support.
+- Pending before any authorized genuine run: verify unbilled Free project lock, access and remaining model quota, Cloudflare Free capacity, audience and privacy requirements. Review release gating separately. Actual schema acceptance, hosted resource usage and genuine multimodal performance are unverified. No provider requests, billing changes, deployment or commit.
+
+## Batch A preflight — 2026-12-26 (historical)
+
+- Started clean on main (`git status --short --branch`, `git rev-parse --short HEAD`). `git check-ignore -v .dev.vars` matched .gitignore line 10 and `git ls-files -- .dev.vars` returned nothing. Local Node parseEnv checks returned booleans only. Key present, distinct quota secret ≥32 trimmed characters, both differ from example, origins populated. Validity, restrictions and entropy unverified. Local vars and Wrangler keep LIVE_AI_ENABLED=false. Release gate remains closed.
+- [Google model card](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite) confirms stable `gemini-3.5-flash-lite`, image input and structured outputs. [Standard pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite) lists free-tier input and output. Decision: preserve current runtime during verification. Before genuine testing, align the 3.8 Flash pin, configure schema-constrained JSON (currently prompt plus runtime validation), verify Interactions compatibility and satisfy account/privacy checks below. No unbilled project lock, remaining entitlement or hosted SQLite access independently confirmed.
+- `npm.cmd run verify` passed after sandbox access retry and explicit Miniflare module registration. Build passed, Vitest 36/36 (24 Worker), Chromium 1/1 responsive shopping and accessibility smoke. No separate manual UI audit. Local workerd returned 503/no-store for both modes with outbound traffic blocked. SQLite admitted 5/8 from one client then 15/32 across four more. All remaining requests including a fresh sixth client returned 429. Limits are 5 per rolling minute and 20 globally per UTC day. Clock rollover used simulated storage. Validation, fail-closed behavior, timeout and response tests used mocks. No genuine calls, deployment, billing changes or commit.
+
+### Bounded feasibility protocol — prepared only
+
+After explicit authorization and gate review, use one local Worker session, synthetic data and three sequential attempts maximum including failures. No retries, fallback models, tools or cart writes. Reserve before each call. Use store=false, 15 s per call, 1024 output tokens and 64 KiB response maximum. Stop on first error, quota denial or invalid response. Record only case, model, browser, latency and outcome. Require strict catalog validation and empty operations throughout.
+
+1. Text or edited synthetic transcript, ≤500 characters. “Plan breakfast for two under ₹300 including fees with milk and bread.” Expect build_cart with known IDs. Check stock and fee-inclusive total locally. Target <5 s. This does not test speech recognition.
+2. Image, same session. “Which ingredient do I already have?” Use public/images/bread.png (732624 bytes, 829×829 by header). Require PNG signature and successful bounded decode ≤1 MiB, 1024×1024 maximum before use. Expect bread. Target <10 s.
+3. Text refinement. “Skip what I already have and keep the original budget.” Pass only validated memory fields (two people, 30000 paise, prior IDs, pantry bread), ≤4096 bytes including request. Expect milk without bread, within budget including fees. Target <5 s. Reset locally and check context cleared without another call.
+
+Image and shared context require future validated transport and bounded decoding. Current text-only route rejects extra fields. Do not bypass it or use Offline Demo as evidence.
 
 ## Decision Log
 | Date | Decision | Rationale / Scope |
@@ -63,7 +91,7 @@ Date: 2026-12-26 | Checkpoint: `fb5d49f` | Current Status: **Accelerated Phase 2
 - `Voice preview` icon button inside search bar is `40×40px` (`4px` below `44px` target).
 - Product images in `public/images/` remain unoptimized PNGs (`14.2 MB` total).
 
-## Batch A follow-up — 2026-12-26 (uncommitted)
+## Batch A follow-up — 2026-12-26 (0907d8b, historical)
 
 **Gate remains pending.** Verified clean starting tree on main at `fb5d49f`. B–D share that commit. No changes to UI, commerce or deployment. Retain `freebuff-site.json` until hosting migration.
 

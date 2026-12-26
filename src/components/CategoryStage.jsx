@@ -49,16 +49,16 @@ export default function CategoryStage({
 
   return (
     <div className="min-h-full w-full">
-      <header className="glass-header sticky top-0 z-30 px-4 py-3 lg:px-8">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3">
+      <header className="glass-header sticky top-0 z-30 px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={onBack}
-              aria-label="Back to home"
-              className="glass-pill flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--color-text-primary)] active:scale-95 lg:hidden"
+              aria-label="Back"
+              className="glass-pill flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--color-text-primary)] active:scale-95"
             >
-              <ArrowLeft className="h-5 w-5" strokeWidth={2} />
+              <ArrowLeft />
             </button>
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-emerald)]">

@@ -1,8 +1,8 @@
+import { DeliveryNote } from './DeliveryPicker'
 import { ArrowLeft, Bike, Home } from 'lucide-react'
-import BrandedBag from './BrandedBag'
-import { formatINR } from '../data/items'
+import { ITEMS_BY_ID, formatINR } from '../data/items'
 
-export default function ReceiptStage({ order, onConfirm, onHome, onBack }) {
+export default function ReceiptStage({ onOpenProduct, order, onConfirm, onHome, onBack }) {
   const items = order.items || order.lines.map(({ item, qty }) => ({
     productId: item.id,
     nameSnapshot: item.name,
@@ -22,38 +22,37 @@ export default function ReceiptStage({ order, onConfirm, onHome, onBack }) {
 
   return (
     <div className="paper-bg animate-slide-in-right min-h-full w-full">
-      <header className="glass-header sticky top-0 z-20 px-4 py-3 lg:px-8">
-        <div className="mx-auto flex max-w-[640px] items-center justify-between">
+      <header className="glass-header sticky top-0 z-20 px-4 py-3">
+        <div className="flex items-center justify-between">
           <button
             type="button"
             onClick={onBack}
-            aria-label="Back to cart"
+            aria-label="Back"
             className="glass-pill flex h-11 w-11 items-center justify-center rounded-xl text-[var(--color-text-primary)] active:scale-95"
           >
-            <ArrowLeft className="h-5 w-5" strokeWidth={2} />
+            <ArrowLeft />
           </button>
           <div className="text-center">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
-              Simulated Receipt
+              Receipt
             </p>
             <h1 className="font-[var(--font-manrope)] text-[20px] font-bold text-[var(--color-text-primary)]">
-              Order Saved Locally
+              Order details
             </h1>
           </div>
           <span className="h-11 w-11" aria-hidden="true" />
         </div>
       </header>
 
-      <div className="mx-auto max-w-[420px] px-4 pb-16 pt-6">
-        <div className="receipt-bag mx-auto mb-3 h-24 w-24">
-          <BrandedBag alt="" />
-        </div>
+      <div className="mx-auto max-w-[420px] px-4 pb-28 pt-6">
+        <div className="printer">
         <article aria-labelledby="receipt-title" className="receipt-paper paper-grain animate-receipt-in px-4 py-6 text-sm tabular-nums sm:px-6">
           <header className="text-center">
             <p className="text-xl font-extrabold tracking-tight text-[var(--color-emerald)]">QuickAI</p>
             <h2 id="receipt-title" className="my-2 text-4xl font-bold tracking-widest">RECEIPT</h2>
             <p className="font-semibold">Order {order.id}</p>
             <p>{dateStr} · {timeStr}</p>
+            <DeliveryNote order={order} />
           </header>
 
           <table className="mt-4 w-full">
@@ -67,7 +66,7 @@ export default function ReceiptStage({ order, onConfirm, onHome, onBack }) {
             <tbody>
               {items.map((line) => (
                 <tr key={line.productId}>
-                  <th scope="row">{line.nameSnapshot} × {line.quantity}</th>
+                  <th scope="row"><button className="min-h-11 text-left" disabled={!ITEMS_BY_ID[line.productId]} onClick={() => onOpenProduct(ITEMS_BY_ID[line.productId])}>{line.nameSnapshot} × {line.quantity}</button></th>
                   <td>{formatINR(line.unitPriceSnapshot * line.quantity)}</td>
                 </tr>
               ))}
@@ -76,13 +75,14 @@ export default function ReceiptStage({ order, onConfirm, onHome, onBack }) {
               <tr><th scope="row">Subtotal</th><td>{formatINR(subtotal)}</td></tr>
               <tr><th scope="row">Delivery fee</th><td>{formatINR(deliveryFee)}</td></tr>
               {savings > 0 && (
-                <tr><th scope="row">Demo discount</th><td>−{formatINR(savings)}</td></tr>
+                <tr><th scope="row">Discount</th><td>−{formatINR(savings)}</td></tr>
               )}
               <tr className="text-lg font-bold"><th scope="row">TOTAL</th><td>{formatINR(total)}</td></tr>
             </tfoot>
           </table>
           <p className="mt-4 text-center text-xs">Simulated order · No payment charged</p>
         </article>
+        </div>
 
         <div className="mt-6 space-y-2.5">
           <button
@@ -91,7 +91,7 @@ export default function ReceiptStage({ order, onConfirm, onHome, onBack }) {
             className="btn-emerald flex h-12 w-full items-center justify-center gap-2 text-[15px] font-semibold"
           >
             <Bike className="h-5 w-5" />
-            View Simulated Tracking
+            Track Order
           </button>
           <button
             type="button"

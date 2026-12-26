@@ -1,3 +1,5 @@
+import { DeliveryNote } from './DeliveryPicker'
+import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import {
   Bell,
@@ -47,6 +49,7 @@ function ToggleRow({ label, desc, icon: Icon, checked, onChange }) {
 }
 
 export default function ProfileStage({
+  onBack,
   orders = [],
   order,
   addresses = [],
@@ -90,12 +93,12 @@ export default function ProfileStage({
 
   return (
     <div className="paper-bg min-h-full w-full">
-      <header className="glass-header sticky top-0 z-20 px-4 py-3 lg:px-8">
-        <div className="mx-auto flex max-w-[960px] items-center gap-3">
-          <UserAvatar className="h-11 w-11" />
+      <header className="glass-header sticky top-0 z-20 px-4 py-3">
+        <div className="flex items-center gap-3">
+          <button className="grid size-11 shrink-0 place-items-center" aria-label="Back" onClick={onBack}><ArrowLeft /></button>
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
-              Demo Profile
+              Profile
             </p>
             <h1 className="truncate font-[var(--font-manrope)] text-[22px] font-bold leading-tight text-[var(--color-text-primary)]">
               QuickAI Shopper
@@ -117,7 +120,7 @@ export default function ProfileStage({
         {/* Quick stats */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div className="bento-card p-4">
-            <p className="text-[12px] font-medium text-[var(--color-text-secondary)]">Demo Orders</p>
+            <p className="text-[12px] font-medium text-[var(--color-text-secondary)]">Orders</p>
             <p className="mt-1 text-[22px] font-bold tabular-nums text-[var(--color-text-primary)]">
               {displayOrders.length}
             </p>
@@ -199,7 +202,7 @@ export default function ProfileStage({
                 className="h-11 rounded-xl border border-[var(--color-border)] bg-white px-3 text-[13px]"
               />
               <button type="submit" className="btn-emerald h-11 text-[13px] font-semibold">
-                Save Demo Address
+                Save address
               </button>
             </form>
           )}
@@ -257,7 +260,7 @@ export default function ProfileStage({
           <div className="flex items-center gap-2">
             <ReceiptText className="h-5 w-5 text-[var(--color-emerald)]" />
             <h2 className="font-[var(--font-manrope)] text-[18px] font-bold text-[var(--color-text-primary)]">
-              Order History (Simulated)
+              Order history
             </h2>
           </div>
 
@@ -285,6 +288,7 @@ export default function ProfileStage({
                       <p className="truncate text-[14px] font-semibold text-[var(--color-text-primary)]">
                         Order {ord.id}
                       </p>
+                        <DeliveryNote order={ord} />
                       <p className="text-[12px] text-[var(--color-text-secondary)]">
                         {created} · {itemCount} {itemCount === 1 ? 'item' : 'items'} · simulated snapshot
                       </p>

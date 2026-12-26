@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Mic, Upload } from 'lucide-react'
+import { Camera, Mic, Images } from 'lucide-react'
 
 function stop(stream) {
   stream?.getTracks().forEach(track => track.stop())
 }
 
-export default function AssistantMedia({ mode, onTranscript, onImage }) {
+export default function AssistantMedia({ mode, onTranscript, onImage, onClear }) {
   const [notice, setNotice] = useState('')
+  const [galleryFallback, setGalleryFallback] = useState(false)
   const [listening, setListening] = useState(false)
   const [camera, setCamera] = useState(false)
   const [preview, setPreview] = useState(null)
   const video = useRef(null)
+  const sheet = useRef(null)
   const upload = useRef(null)
   const speech = useRef(null)
   const stream = useRef(null)
@@ -31,10 +33,12 @@ export default function AssistantMedia({ mode, onTranscript, onImage }) {
   }, [preview])
 
   function clear() {
+    onClear()
     release()
     setCamera(false)
     setListening(false)
     setPreview(null)
+    setGalleryFallback(false)
     setNotice('')
     return generation.current
   }
@@ -74,9 +78,15 @@ export default function AssistantMedia({ mode, onTranscript, onImage }) {
     }
   }
 
+  function offerGallery(message) {
+    clear()
+    setGalleryFallback(true)
+    setNotice(message)
+  }
+
   async function openCamera() {
     const id = clear()
-    if (!navigator.mediaDevices?.getUserMedia) return setNotice('Camera unsupported. Upload a photo or type.')
+    if (!navigator.mediaDevices?.getUserMedia) return offerGallery('Camera unsupported. Choose a photo or type.')
     setCamera(true)
     try {
       const media = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
@@ -86,8 +96,7 @@ export default function AssistantMedia({ mode, onTranscript, onImage }) {
       await video.current.play()
     } catch {
       if (id !== generation.current) return
-      clear()
-      setNotice('Camera denied or unavailable. Upload a photo or type.')
+      offerGallery('Camera denied or unavailable. Choose a photo or type.')
     }
   }
 
@@ -118,8 +127,7 @@ export default function AssistantMedia({ mode, onTranscript, onImage }) {
       const id = clear()
       canvas.toBlob(blob => inspect(blob, id), 'image/jpeg', 0.85)
     } catch {
-      clear()
-      setNotice('Capture failed. Upload a photo instead.')
+      offerGallery('Capture failed. Choose a photo instead.')
     }
   }
 
@@ -135,12 +143,18 @@ export default function AssistantMedia({ mode, onTranscript, onImage }) {
   }
 
   return <div>
-    {mode === 'live' && <p className="mb-2">Your browser may send speech to its recognition service. Review text or photos before sending.</p>}
     <div className="ai-actions">
       {mode === 'sample' ? <button onClick={sample}>Preview bread sample</button> : <>
         <button onClick={listening ? clear : listen}><Mic size={18} />{listening ? 'Stop listening' : 'Speak'}</button>
-        <button onClick={camera ? clear : openCamera}><Camera size={18} />{camera ? 'Close camera' : 'Camera'}</button>
-        <button onClick={() => upload.current.click()}><Upload size={18} />Upload</button>
+        <button aria-haspopup={camera ? undefined : 'dialog'} onClick={camera ? clear : () => sheet.current.showModal()}>
+          <Camera size={18} />{camera ? 'Close camera' : 'Camera'}
+        </button>
+        <dialog ref={sheet} className="ai-sheet" aria-labelledby="photo-heading">
+          <h2 id="photo-heading">Add a photo</h2>
+          <button onClick={() => { sheet.current.close(); openCamera() }}><Camera />Take a photo</button>
+          <button onClick={() => { sheet.current.close(); upload.current.click() }}><Images />Choose from gallery</button>
+          <button onClick={() => sheet.current.close()}>Cancel</button>
+        </dialog>
         <input hidden ref={upload} type="file" aria-label="Upload photo" accept="image/png,image/jpeg,image/webp"
           onChange={e => {
             const file = e.target.files[0]
@@ -150,6 +164,7 @@ export default function AssistantMedia({ mode, onTranscript, onImage }) {
       </>}
     </div>
     <p role="status">{listening ? 'Listening…' : notice}</p>
+    {galleryFallback && <button onClick={() => upload.current.click()}>Choose from gallery</button>}
     <video ref={video} hidden={!camera} muted playsInline className="max-h-64 w-full" />
     {camera && <button onClick={capture}>Capture photo</button>}
     {preview && <>

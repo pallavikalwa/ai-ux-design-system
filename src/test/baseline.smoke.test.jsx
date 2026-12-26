@@ -47,10 +47,11 @@ describe('baseline app render smoke test', () => {
     await useQuickAiStore.getState().resetDemoData()
   })
 
-  it('renders onboarding and enters home as guest', () => {
+  it('renders onboarding and enters home as guest', async () => {
     render(<App />)
 
-    const guestBtn = screen.getByRole('button', { name: /browse as guest/i })
+    expect(screen.getByText('Everyday essentials. Effortlessly.')).toBeVisible()
+    const guestBtn = await screen.findByRole('button', { name: /browse as guest/i }, { timeout: 4000 })
     expect(guestBtn).toBeInTheDocument()
 
     fireEvent.click(guestBtn)

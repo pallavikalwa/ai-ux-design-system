@@ -59,8 +59,16 @@ export default function HomeStage({
   onOpenWishlist,
   onOpenProduct,
   wishlistCount = 0,
-  addressLabel = 'HOME · Demo address',
+  search, onSearch, onBack, orders, recent, addresses, onAddress,
+
 }) {
+  const openResult = item => { remember(); onOpenProduct(item) }
+  const [history, setHistory] = useState([])
+  const remember = () => {
+    const term = query.trim()
+    if (term) setHistory(prev => [term, ...prev.filter(s => s !== term)].slice(0, 6))
+  }
+  const railProps = { bag, favs, onToggleFav, onAdd, onInc, onDec, onOpenProduct }
   const [query, setQuery] = useState('')
   const [aisle, setAisle] = useState('All')
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
@@ -85,7 +93,12 @@ export default function HomeStage({
 
   const forYou = useMemo(() => filtered.filter((item) => item.foryou), [filtered])
   const bestSellers = useMemo(() => filtered.filter((item) => item.bestseller), [filtered])
-  const buyAgain = useMemo(() => filtered.filter((item) => item.buyAgain), [filtered])
+  const bought = new Set(orders.flatMap(order => order.items.map(line => line.productId)))
+  const buyAgain = filtered.filter(item => bought.has(item.id))
+  const first = filtered[0]
+  const pairs = orders.filter(order => order.items.some(line => line.productId === first?.id))
+  const together = ITEMS.filter(p => p !== first && pairs.some(order => order.items.some(line => line.productId === p.id)))
+  const similar = ITEMS.filter(p => p !== first && p.aisle === first?.aisle).slice(0, 4)
 
   const scopeActive = query.trim() !== '' || aisle !== 'All'
   const activeCount = countActiveFilters(filters)
@@ -99,29 +112,19 @@ export default function HomeStage({
 
   return (
     <div className="min-h-full w-full">
-      <header className="glass-header sticky top-0 z-30 px-4 py-3 lg:px-8">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3">
+      <header className="glass-header sticky top-0 z-30 px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            {scopeActive && (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery('')
-                  setAisle('All')
-                }}
-                aria-label="Back to home feed"
-                className="glass-pill flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--color-text-primary)] active:scale-95"
-              >
-                <ArrowLeft className="h-5 w-5" strokeWidth={2} />
-              </button>
-            )}
+            <button aria-label="Back" disabled={!onBack} className="grid size-11 shrink-0 place-items-center" onClick={onBack}><ArrowLeft /></button>
             <div className="min-w-0">
               <h1 className="font-[var(--font-manrope)] text-[20px] font-extrabold leading-tight tracking-tight text-[var(--color-deep-forest)] sm:text-[24px]">
-                QuickAI Market
+                {search ? 'Search' : 'QuickAI Market'}
               </h1>
               <p className="mt-0.5 flex items-center gap-1 truncate text-[12px] font-medium text-[var(--color-text-secondary)]">
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--color-emerald)]" strokeWidth={2} />
-                <span className="truncate">{addressLabel}</span>
+                <select aria-label="Delivery address" className="min-h-11 min-w-0 max-w-full truncate" value={addresses.find(a => a.isDefault)?.id || addresses[0]?.id || ''} onChange={e => onAddress(e.target.value)}>
+                  {addresses.map(a => <option key={a.id} value={a.id}>{a.label} · {a.line1}, {a.city}</option>)}
+                </select>
               </p>
             </div>
           </div>
@@ -168,6 +171,8 @@ export default function HomeStage({
           <label className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-white)] px-3.5 shadow-sm">
             <Search className="h-5 w-5 shrink-0 text-[var(--color-text-secondary)]" strokeWidth={2} />
             <input
+              onFocus={search ? undefined : onSearch}
+              onKeyDown={e => { if (e.key === 'Enter') remember() }}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder='Search "Milk", "Bread", "Rice"…'
@@ -195,6 +200,13 @@ export default function HomeStage({
           </button>
         </div>
 
+        {search && <section className="mt-4">
+          <h2 className="font-bold">Recent searches</h2>
+          {history.map(term => <button key={term} className="mr-3 min-h-11" onClick={() => setQuery(term)}>{term}</button>)}
+          {history.length > 0 && <button className="min-h-11 underline" onClick={() => setHistory([])}>Clear history</button>}
+          <h2 className="font-bold">Suggested searches</h2>
+          {['Milk', 'Rice', 'Bread'].map(term => <button className="mr-4 min-h-11" key={term} onClick={() => setQuery(term)}>{term}</button>)}
+        </section>}
         {/* Category aisle strip */}
         <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1">
           {AISLES.map((name) => {
@@ -234,7 +246,7 @@ export default function HomeStage({
               {query.trim() ? `No matches for “${query.trim()}”` : 'No items match these filters'}
             </h2>
             <p className="mt-1 text-[14px] text-[var(--color-text-secondary)]">
-              Try another keyword or clear active filters to browse the full demo catalog.
+              Try another keyword or clear active filters to browse the full catalogue.
             </p>
             <button
               type="button"
@@ -244,7 +256,7 @@ export default function HomeStage({
               Show all items
             </button>
           </div>
-        ) : scopeActive ? (
+        ) : filtersActive ? (
           <section className="mt-6">
             <div className="flex items-end justify-between">
               <div>
@@ -270,7 +282,7 @@ export default function HomeStage({
                   onAdd={onAdd}
                   onInc={onInc}
                   onDec={onDec}
-                  onOpen={onOpenProduct}
+                  onOpen={openResult}
                   layout="grid"
                   index={i}
                 />
@@ -296,7 +308,7 @@ export default function HomeStage({
             {bestSellers.length > 0 && (
               <Rail
                 eyebrow="Popular"
-                title="Best Sellers"
+                title="Best Sellers (sample)"
                 items={bestSellers}
                 bag={bag}
                 favs={favs}
@@ -324,6 +336,10 @@ export default function HomeStage({
           </>
         )}
 
+        {!filtersActive && recent.length > 0 && <Rail {...railProps} title="Recently Viewed" items={recent} />}
+        {!filtersActive && <Rail {...railProps} title="Offers" items={filtered.filter(p => p.mrp > p.price).slice(0, 5)} />}
+        {search && first && similar.length > 0 && <Rail {...railProps} eyebrow={first.name} title="Similar Products" items={similar} />}
+        {search && together.length > 0 && <Rail {...railProps} eyebrow={first.name} title="Bought Together" items={together} />}
         {filtersActive && filtered.length > 0 && (
           <button
             type="button"

@@ -4,7 +4,7 @@ import { ITEMS_BY_ID, findAlternatives, formatINR } from '../data/items'
 import { budgetOption, projectCart, proposedChanges } from '../lib/smart-cart'
 import { useQuickAiStore as store } from '../store/useQuickAiStore'
 
-export default function SmartReview({ proposal, onDone, onPantry, onDismiss }) {
+export default function SmartReview({ onOpenProduct, proposal, onDone, onPantry, onDismiss }) {
   const { result, revision, source } = proposal
   const session = store(s => s.sessionContext)
   const cart = store(s => s.cart)
@@ -46,10 +46,10 @@ export default function SmartReview({ proposal, onDone, onPantry, onDismiss }) {
       const max = op.op === 'remove' ? cart[item.id] || 0 : item.stock - (cart[item.id] || 0)
       return <div className="ai-line" key={index}>
         <div className="ai-product">
-          <img alt="" src={item.image} width="64" height="64" />
+          <button aria-label={'View ' + item.name} onClick={() => onOpenProduct(item)}><img alt="" src={item.image} width="64" height="64" /></button>
           <div>
-            <strong>{op.op === 'replace' ? 'Replace ' + ITEMS_BY_ID[op.productId].name + ' with' :
-              op.op === 'remove' ? 'Remove' : 'Add'} {item.name}</strong>
+            <button onClick={() => onOpenProduct(item)}><strong>{op.op === 'replace' ? 'Replace ' + ITEMS_BY_ID[op.productId].name + ' with' :
+              op.op === 'remove' ? 'Remove' : 'Add'} {item.name}</strong></button>
             <p>{item.unit} · {formatINR(item.price)} each · {item.stock} in stock</p>
           </div>
         </div>

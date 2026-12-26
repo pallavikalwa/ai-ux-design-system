@@ -1,9 +1,13 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { build } from 'esbuild'
 import { PhotonImage } from '@cf-wasm/photon'
+import { ITEMS } from '../data/items.js'
+import { ask } from '../lib/assistant.js'
 import { prepareTurn } from '../lib/ai-session.js'
 import { useQuickAiStore as store } from '../store/useQuickAiStore.js'
 import { rehearseBreakfast } from '../../tests/feasibility.js'
@@ -32,6 +36,7 @@ function output(data) {
 }
 
 beforeEach(() => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
   provider = vi.fn(async () => output(result))
   vi.stubGlobal('fetch', provider)
   reserve = vi.fn(async () => new Response(null, { status: 204 }))
@@ -41,12 +46,16 @@ beforeEach(() => {
   }
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
 
 it('locks the public route even with flags set and preserves assets', async () => {
-  expect((await worker.fetch(request(), env)).status).toBe(503)
+  const disabled = await worker.fetch(request(), env)
+  expect(disabled.status).toBe(503)
+  expect(console.warn).not.toHaveBeenCalled()
+  expect(await disabled.json()).toEqual({ code: 'AI_DISABLED' })
   env.ASSETS = { fetch: () => 'app' }
   expect(await worker.fetch(new Request(origin), env)).toBe('app')
   expect(reserve).not.toHaveBeenCalled()
@@ -142,6 +151,7 @@ it('preserves the rolling minute across UTC midnight and resets daily usage', as
 
 it('locks both modes in workerd and serializes reservations in local SQLite', async () => {
   vi.unstubAllGlobals()
+  const outbound = vi.fn(() => new Response(null, { status: 403 }))
   const bundle = await build({
     entryPoints: ['worker/index.js'], bundle: true, format: 'esm', conditions: ['workerd'],
     external: ['*.wasm'], write: false,
@@ -154,7 +164,7 @@ it('locks both modes in workerd and serializes reservations in local SQLite', as
         contents: readFileSync(createRequire(import.meta.url).resolve('@cf-wasm/photon/photon.wasm')) },
     ],
     bindings: { LIVE_AI_ENABLED: 'false' },
-    outboundService: () => new Response(null, { status: 403 }),
+    outboundService: outbound,
     durableObjects: { AI_QUOTA: { className: 'AiQuota', useSQLite: true } },
   }))
   try {
@@ -165,7 +175,9 @@ it('locks both modes in workerd and serializes reservations in local SQLite', as
       })
       expect(response.status).toBe(503)
       expect(response.headers.get('Cache-Control')).toBe('no-store')
+      expect(await response.json()).toEqual({ code: 'AI_DISABLED' })
     }
+    expect(outbound).not.toHaveBeenCalled()
     const ns = await mf.getDurableObjectNamespace('AI_QUOTA')
     const stub = ns.get(ns.idFromName('global'))
     async function burst(client) {
@@ -290,4 +302,169 @@ it('stops the rehearsal on quota denial without retry or fallback', async () => 
   await expect(rehearseBreakfast(store, png, localSend)).rejects.toThrow('Worker unavailable')
   expect(reserve).toHaveBeenCalledTimes(1)
   expect(provider).not.toHaveBeenCalled()
+})
+
+const localOrigin = 'http://127.0.0.1:8787'
+function localRequest(init) {
+  const req = new Request(localOrigin + '/api/ai', init)
+  req.headers.set('Origin', localOrigin)
+  req.headers.set('CF-Connecting-IP', '127.0.0.1')
+  return req
+}
+
+it.each(['false', undefined, 'TRUE', ' true ', '1', true])('fails closed for flag %s', async flag => {
+  const response = await worker.fetch(localRequest({ method: 'POST' }), { ...env, LIVE_AI_ENABLED: flag })
+  expect(await response.json()).toEqual({ code: 'AI_DISABLED' })
+  expect(reserve).not.toHaveBeenCalled()
+  expect(provider).not.toHaveBeenCalled()
+})
+
+it('round trips assistant requests through the enabled local Worker and mocked provider', async () => {
+  env.ALLOWED_ORIGINS = localOrigin
+  vi.stubGlobal('navigator', { onLine: true })
+  vi.stubGlobal('fetch', (url, init) => url === '/api/ai'
+    ? worker.fetch(localRequest(init), env) : provider(url, init))
+  const cart = store.getState().cart
+  try {
+    for (const source of ['voice', 'image', 'text']) {
+      const turn = prepareTurn(store, source)
+      const image = source === 'image' ? new Blob([png], { type: 'image/png' }) : undefined
+      const reply = await ask({ mode: 'live', source, text: 'Milk', context: turn.context, image })
+      const options = provider.mock.lastCall[1]
+      expect(options.headers['Api-Revision']).toBe('2026-05-20')
+      const payload = JSON.parse(options.body)
+      expect(payload.generation_config).toEqual({ max_output_tokens: 1024 })
+      expect(payload.model).toBe('gemini-3.5-flash-lite')
+      const operations = payload.response_format.schema.properties.operations
+      expect(operations).not.toHaveProperty('maxItems')
+      const fields = operations.items.properties
+      expect(fields.op.enum).toEqual(['add', 'remove', 'replace'])
+      for (const field of [fields.productId, fields.replaceWithProductId]) {
+        expect(field.enum).toEqual(ITEMS.map(p => p.id))
+      }
+      if (image) {
+        expect(payload.input).toEqual([
+          { type: 'text', text: expect.any(String) },
+          { type: 'image', mime_type: 'image/jpeg', data: expect.stringMatching(/^\/9j/) },
+        ])
+      }
+      expect(JSON.parse(image ? payload.input[0].text : payload.input)).toEqual({
+        source, text: 'Milk', context: turn.context,
+      })
+      expect(reply).toEqual(result)
+      expect(turn.accept(reply)).toBe(true)
+    }
+    expect(store.getState().cart).toBe(cart)
+    expect(reserve).toHaveBeenCalledTimes(3)
+    expect(console.warn).not.toHaveBeenCalled()
+    expect(provider).toHaveBeenCalledTimes(3)
+  } finally {
+    store.getState().clearSessionContext()
+  }
+})
+
+it('Wrangler dev vars override the disabled default', () => {
+  const { unstable_getVarsForDev } = createRequire(import.meta.url)('wrangler')
+  const dir = mkdtempSync(join(tmpdir(), 'quickai-vars-'))
+  const file = join(dir, '.dev.vars')
+  const read = () => unstable_getVarsForDev(join(dir, 'wrangler.jsonc'), [],
+    { LIVE_AI_ENABLED: 'false' }, undefined, true).LIVE_AI_ENABLED.value
+  writeFileSync(file, 'LIVE_AI_ENABLED=true')
+  try {
+    expect(read()).toBe('true')
+  } finally {
+    unlinkSync(file)
+    rmdirSync(dir)
+  }
+})
+
+it('explicit development demo uses only local suggestions', async () => {
+  const { context } = prepareTurn(store, 'text')
+  const demo = text => ask({ mode: 'offline', text, context })
+  expect((await demo('Breakfast')).items).toContainEqual(item)
+  expect((await demo('lip balm')).message).toContain('unavailable')
+  expect(provider).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['SCHEMA_COMPLEXITY', () => Response.json({ error: {
+    message: 'The schema produces too many states. private',
+  } }, { status: 400 })],
+  ...[
+    ['response_format.schema.properties.operations', 'REJECTED_RESPONSE_FORMAT'],
+    ['generationConfig.maxOutputTokens', 'REJECTED_GENERATION_CONFIG'],
+    ['input[1].data', 'REJECTED_INPUT'],
+    ['system_instruction', 'REJECTED_SYSTEM_INSTRUCTION'],
+    ['model', 'REJECTED_MODEL'],
+    ['private', 'PROVIDER_HTTP_400'],
+  ].map(([field, code]) => [code, () => Response.json({ error: {
+    details: [{ fieldViolations: [{ field, description: 'private' }] }],
+  } }, { status: 400 })]),
+  ['API_KEY_INVALID', () => Response.json({ error: { message: 'private', details: [{ reason: 'API_KEY_INVALID' }] } }, { status: 400 })],
+  ['PROVIDER_HTTP_400', () => Response.json({ error: { details: [{ reason: 'private' }] } }, { status: 400 })],
+  ['PROVIDER_HTTP_401', () => new Response('private', { status: 401 })],
+  ['PROVIDER_HTTP_403', () => new Response(null, { status: 403 })],
+  ['PROVIDER_HTTP_503', () => new Response('private', { status: 503 })],
+  ['PROVIDER_FETCH', () => { throw Error('private') }],
+  ['PROVIDER_BODY', () => new Response(null)],
+  ['PROVIDER_TOO_LARGE', () => new Response('x'.repeat(65537))],
+  ['PROVIDER_JSON', () => new Response('{private')],
+  ['PROVIDER_ENVELOPE', () => Response.json({ status: 'failed', steps: [] })],
+  ['MODEL_JSON', () => Response.json({ status: 'completed', steps: [
+    { type: 'model_output', content: [{ type: 'text', text: '{private' }] },
+  ] })],
+  ['SUGGESTION_INVALID', () => output({ ...result, items: [{ ...item, productId: 'private' }] })],
+  ['SUGGESTION_INVALID', () => output({ ...result, requiresConfirmation: false })],
+])('returns only the local diagnostic %s', async (code, mock) => {
+  provider.mockImplementationOnce(mock)
+  env.ALLOWED_ORIGINS = localOrigin
+  const response = await worker.fetch(localRequest({
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+  }), env)
+  expect(response.status).toBe(502)
+  expect(await response.json()).toEqual({ code })
+  expect(console.warn.mock.calls).toEqual([[expect.stringMatching(
+    new RegExp('^\\[QuickAI\\] status=502 code=' + code + ' durationMs=[0-9]+$')
+  )]])
+  expect(provider).toHaveBeenCalledTimes(1)
+  expect(reserve).toHaveBeenCalledTimes(1)
+})
+
+it('finishes reading a failed Worker response before assistant cleanup', async () => {
+  vi.stubGlobal('navigator', { onLine: true })
+  const response = Response.json({ code: 'MODEL_JSON' }, { status: 502 })
+  provider.mockResolvedValueOnce(response)
+  await expect(ask(input)).rejects.toMatchObject({ retryable: true })
+  expect(response.bodyUsed).toBe(true)
+})
+
+it('logs elapsed time and distinguishes provider throttling from local quotas', async () => {
+  env.ALLOWED_ORIGINS = localOrigin
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
+  provider.mockImplementationOnce(() => {
+    clock.mockReturnValue(1500)
+    return new Response(null, { status: 429 })
+  })
+  const send = () => worker.fetch(localRequest({
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+  }), env)
+  expect((await send()).status).toBe(429)
+  reserve.mockResolvedValueOnce(new Response(null, { status: 429 }))
+  expect((await send()).status).toBe(429)
+  expect(console.warn.mock.calls).toEqual([
+    ['[QuickAI] status=429 code=PROVIDER_HTTP_429 durationMs=500'],
+    ['[QuickAI] status=429 code=QUOTA_LIMIT durationMs=0'],
+  ])
+})
+
+it('retains the local operation bound and validates replacement proposals', async () => {
+  const operation = { op: 'replace', ...item, replaceWithProductId: 'bread' }
+  const proposal = { ...result, intent: 'build_cart', items: [], operations: [operation] }
+  provider.mockResolvedValueOnce(output(proposal))
+  expect(await (await handleAi(request(), env, true)).json()).toEqual(proposal)
+  for (const operations of [Array(ITEMS.length + 1).fill(operation),
+    [{ ...operation, replaceWithProductId: 'unknown' }]]) {
+    provider.mockResolvedValueOnce(output({ ...proposal, operations }))
+    expect((await handleAi(request(), env, true)).status).toBe(502)
+  }
 })

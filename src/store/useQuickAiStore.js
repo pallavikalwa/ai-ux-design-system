@@ -1,3 +1,4 @@
+import { deliverySnapshot, standard } from '../lib/delivery'
 import { create } from 'zustand'
 import { projectCart } from '../lib/smart-cart'
 import { ITEMS_BY_ID, computeBill, makeOrderId } from '../data/items'
@@ -42,7 +43,10 @@ export const EMPTY_SESSION_CONTEXT = {
   history: [],
 }
 
-export function createOrderSnapshot(cart, catalogById = ITEMS_BY_ID) {
+export function createOrderSnapshot(cart, catalogById = ITEMS_BY_ID, preference = standard) {
+  const createdAt = Date.now()
+  const delivery = deliverySnapshot(preference, new Date(createdAt))
+  if (!delivery) return null
   const entries = Object.entries(cart)
     .filter(([id, qty]) => qty > 0 && catalogById[id])
     .map(([id, qty]) => ({ item: catalogById[id], qty }))
@@ -65,7 +69,8 @@ export function createOrderSnapshot(cart, catalogById = ITEMS_BY_ID) {
     deliveryFee: bill.delivery,
     discount: bill.savings,
     total: bill.total,
-    createdAt: Date.now(),
+    createdAt,
+    delivery,
     status: 'saved_simulated',
     isSimulated: true,
   }
@@ -162,12 +167,12 @@ export const useQuickAiStore = create((set, get) => ({
 
   incItem: (productId) => get().addQuantity(productId, 1),
 
-  decItem: (productId) => {
+  decItem: (productId, removeAll = false) => {
     const prevCart = get().cart
     const current = prevCart[productId] || 0
     if (current <= 0) return
     const nextCart = { ...prevCart }
-    if (current - 1 <= 0) delete nextCart[productId]
+    if (removeAll === true || current - 1 <= 0) delete nextCart[productId]
     else nextCart[productId] = current - 1
     set((state) => ({ cart: nextCart, cartRevision: state.cartRevision + 1 }))
     idbPut('cart', nextCart).then((res) => {
@@ -252,9 +257,9 @@ export const useQuickAiStore = create((set, get) => ({
     })
   },
 
-  finalizeOrder: async () => {
+  finalizeOrder: async (delivery = standard) => {
     if (get().isPlacingOrder) return null
-    const snapshot = createOrderSnapshot(get().cart)
+    const snapshot = createOrderSnapshot(get().cart, ITEMS_BY_ID, delivery)
     if (!snapshot) return null
 
     set({ isPlacingOrder: true })

@@ -1,15 +1,16 @@
+import { DeliveryNote } from './DeliveryPicker'
 import { useState } from 'react'
 import { ArrowLeft, BadgeCheck, Bike, CheckCircle2, Home, Info, PackageCheck, Store } from 'lucide-react'
-import { formatINR } from '../data/items'
+import { ITEMS_BY_ID, formatINR } from '../data/items'
 
 const SIM_STEPS = [
-  { id: 0, label: 'Order saved (simulated)', desc: 'Immutable snapshot written to browser IndexedDB', icon: CheckCircle2 },
-  { id: 1, label: 'Demo packing stage', desc: 'Simulated warehouse step — no real fulfillment', icon: PackageCheck },
-  { id: 2, label: 'Demo dispatch stage', desc: 'Simulated courier status — no real rider assigned', icon: Bike },
-  { id: 3, label: 'Demo delivered stage', desc: 'End of simulated tracking preview', icon: BadgeCheck },
+  { id: 0, label: 'Order confirmed', desc: 'Prices and quantities recorded at checkout', icon: CheckCircle2 },
+  { id: 1, label: 'Packing', desc: 'Simulated warehouse step — no real fulfillment', icon: PackageCheck },
+  { id: 2, label: 'Dispatch', desc: 'Simulated courier status — no real rider assigned', icon: Bike },
+  { id: 3, label: 'Delivered', desc: 'End of simulated tracking preview', icon: BadgeCheck },
 ]
 
-export default function TrackerStage({ order, onHome, onBack }) {
+export default function TrackerStage({ onOpenProduct, order, onHome, onBack }) {
   const [step, setStep] = useState(0)
   const items = order.items || []
   const total = order.total ?? order.bill?.total ?? 0
@@ -17,15 +18,15 @@ export default function TrackerStage({ order, onHome, onBack }) {
 
   return (
     <div className="paper-bg animate-slide-in-right min-h-full w-full">
-      <header className="glass-header sticky top-0 z-20 px-4 py-3 lg:px-8">
-        <div className="mx-auto flex max-w-[800px] items-center justify-between gap-3">
+      <header className="glass-header sticky top-0 z-20 px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onBack}
-            aria-label="Back to receipt"
+            aria-label="Back"
             className="glass-pill flex h-11 w-11 items-center justify-center rounded-xl text-[var(--color-text-primary)] active:scale-95"
           >
-            <ArrowLeft className="h-5 w-5" strokeWidth={2} />
+            <ArrowLeft />
           </button>
           <div className="text-center">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-warning)]">
@@ -52,6 +53,7 @@ export default function TrackerStage({ order, onHome, onBack }) {
         </div>
 
         {/* Simulated route diagram */}
+        <DeliveryNote order={order} />
         <section className="bento-card overflow-hidden p-5">
           <div className="flex items-center justify-between">
             <span className="rounded-full bg-[var(--color-warm-ivory)] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
@@ -111,7 +113,7 @@ export default function TrackerStage({ order, onHome, onBack }) {
         {/* Timeline */}
         <section className="bento-card p-5">
           <h2 className="font-[var(--font-manrope)] text-[18px] font-bold text-[var(--color-text-primary)]">
-            Status Timeline (Simulated)
+            Status timeline
           </h2>
           <ol className="mt-4 space-y-3">
             {SIM_STEPS.map((s) => {
@@ -158,7 +160,7 @@ export default function TrackerStage({ order, onHome, onBack }) {
             <ul className="mt-3 space-y-1.5 text-[13px] text-[var(--color-text-secondary)]">
               {items.map((line) => (
                 <li key={line.productId} className="flex items-center justify-between">
-                  <span>{line.nameSnapshot} × {line.quantity}</span>
+                  <span><button className="min-h-11 text-left" disabled={!ITEMS_BY_ID[line.productId]} onClick={() => onOpenProduct(ITEMS_BY_ID[line.productId])}>{line.nameSnapshot} × {line.quantity}</button></span>
                   <span className="font-semibold tabular-nums text-[var(--color-text-primary)]">
                     {formatINR(line.unitPriceSnapshot * line.quantity)}
                   </span>

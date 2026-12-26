@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, ChevronRight, ShoppingBag } from 'lucide-react'
+import { Intro, Confirmation } from './components/Packing'
+import { useNavigation } from './useNavigation'
 import HomeStage from './components/HomeStage'
 import CategoryStage from './components/CategoryStage'
 import AiHubStage from './components/AiHubStage'
@@ -15,6 +17,12 @@ import { ITEMS, ITEMS_BY_ID, computeBill, formatINR } from './data/items'
 import { useQuickAiStore } from './store/useQuickAiStore'
 
 export default function App() {
+  const hydrated = useQuickAiStore(s => s.hydrated)
+  const [intro, setIntro] = useState(true)
+  useEffect(() => {
+    const timer = setTimeout(() => setIntro(false), matchMedia('(prefers-reduced-motion: reduce)').matches ? 450 : 2050)
+    return () => clearTimeout(timer)
+  }, [])
   const cart = useQuickAiStore((s) => s.cart)
   const wishlist = useQuickAiStore((s) => s.wishlist)
   const addresses = useQuickAiStore((s) => s.addresses)
@@ -39,10 +47,19 @@ export default function App() {
   const resetDemoData = useQuickAiStore((s) => s.resetDemoData)
 
   const [tab, setTab] = useState('home')
-  const [view, setView] = useState(null) // null | ai | bag | wishlist | receipt | track
-  const [productId, setProductId] = useState(null)
+  const [view, setView] = useState(null)
+  const [productId, setProductId] = useState(() => {
+    const id = new URLSearchParams(location.search).get('item')
+    return ITEMS.some(item => item.id === id) ? id : null
+  })
+  const back = useNavigation(tab, view, productId, setTab, setView, setProductId)
   const [activeOrder, setActiveOrder] = useState(null)
   const [toast, setToast] = useState(null)
+  const [recent, setRecent] = useState([])
+  useEffect(() => {
+    setToast(null)
+  }, [view, productId])
+
   const [homeKey, setHomeKey] = useState(0)
   const toastTimer = useRef(null)
 
@@ -140,6 +157,12 @@ export default function App() {
     setTab(nextTab)
   }
 
+  const openSearch = () => {
+    setProductId(null)
+    setView('search')
+    requestAnimationFrame(() => document.querySelector('[data-search] input')?.focus())
+  }
+
   const openWishlist = () => {
     setProductId(null)
     setView('wishlist')
@@ -150,23 +173,24 @@ export default function App() {
     setView('ai')
   }
 
-  const handleFinalize = async () => {
-    const snapshot = await finalizeOrder()
+  const handleFinalize = async delivery => {
+    const snapshot = await finalizeOrder(delivery)
     if (!snapshot) return
     setActiveOrder(snapshot)
-    setView('receipt')
+    setView('confirmed')
   }
 
   const resetToHome = () => {
     setView(null)
     setProductId(null)
     setTab('home')
-    setHomeKey((k) => k + 1)
+
   }
 
   const product = productId ? ITEMS_BY_ID[productId] : null
 
   const openProduct = useCallback((item) => {
+    setRecent(prev => [item, ...prev.filter(p => p.id !== item.id)].slice(0, 8))
     setProductId(item.id)
   }, [])
 
@@ -198,10 +222,12 @@ export default function App() {
     onOpenProduct: openProduct,
   }
 
-  const cartVisible = view === null && !product && (tab === 'home' || tab === 'category') && count > 0
-  const navActiveTab = view === 'bag' ? 'cart' : tab
+  const cartVisible = (view === null || view === 'search') && !product && (tab === 'home' || tab === 'category') && count > 0
+  const checkout = ['bag', 'review', 'catalogue'].includes(view)
+  const navActiveTab = checkout ? 'cart' : tab
   const currentOrder = activeOrder || orders[0] || null
 
+  if (!hydrated || intro) return <Intro />
   if (!onboardingCompleted) {
     return (
       <div className="paper-bg min-h-dvh w-full">
@@ -221,32 +247,28 @@ export default function App() {
       />
 
       <main className="relative min-w-0 flex-1 overflow-x-hidden">
-        {view === null && !product && tab === 'home' && (
-          <HomeStage
-            key={homeKey}
-            {...productProps}
-            count={count}
-            addressLabel={addressLabel}
-            onMic={openAi}
-            onOpenAi={openAi}
-            onProfile={() => selectTab('profile')}
-            onOpenWishlist={openWishlist}
-            wishlistCount={wishlistItems.length}
-          />
-        )}
+        {['home', 'search'].map(screen => (
+          <div key={screen + homeKey} data-search={screen === 'search' ? true : undefined} hidden={!!product || (screen === 'home' ? view !== null || tab !== 'home' : view !== 'search')}>
+            <HomeStage {...productProps} search={screen === 'search'} recent={recent} orders={orders}
+              addresses={addresses} onAddress={setDefaultAddress} count={count}
+              onSearch={openSearch} onBack={back}
+              onMic={openAi} onOpenAi={openAi} onProfile={() => selectTab('profile')}
+              onOpenWishlist={openWishlist} wishlistCount={wishlistItems.length} />
+          </div>
+        ))}
 
-        {view === null && !product && tab === 'category' && (
+        <div hidden={view !== null || !!product || tab !== 'category'}>
           <CategoryStage
             {...productProps}
             count={count}
             onOpenWishlist={openWishlist}
-            onBack={() => selectTab('home')}
+            onBack={back}
             wishlistCount={wishlistItems.length}
           />
-        )}
+        </div>
 
         {view === null && !product && tab === 'profile' && (
-          <ProfileStage
+          <ProfileStage onBack={back}
             orders={orders}
             addresses={addresses}
             onAddAddress={addAddress}
@@ -259,6 +281,8 @@ export default function App() {
             onResetDemoData={async () => {
               await resetDemoData()
               setActiveOrder(null)
+              setRecent([])
+              setHomeKey(k => k + 1)
               setView(null)
               setTab('home')
               showToast('Local demo data cleared')
@@ -267,7 +291,7 @@ export default function App() {
           />
         )}
 
-        <AiHubStage active={view === 'ai' && !product} onBack={() => setView(null)} onBag={() => selectTab('cart')} />
+        <AiHubStage onShop={openSearch} onOpenProduct={openProduct} active={view === 'ai' && !product} onBack={back} onBag={() => selectTab('cart')} />
 
         {view === 'wishlist' && !product && (
           <WishlistStage
@@ -277,7 +301,7 @@ export default function App() {
             onDec={decItem}
             onToggleFav={toggleFav}
             onMoveToBag={moveToBag}
-            onBack={() => setView(null)}
+            onBack={back}
             onOpenProduct={openProduct}
             onExplore={() => {
               setView(null)
@@ -286,34 +310,38 @@ export default function App() {
           />
         )}
 
-        {view === 'bag' && !product && (
-          <BagStage
+        <div hidden={!checkout || !!product}>
+          <BagStage onOpenProduct={openProduct} stage={product ? null : view} onStage={setView}
             lines={lines}
             bill={bill}
             count={count}
             onInc={inc}
             onDec={decItem}
-            onBack={() => setView(null)}
+            onBack={back}
             onFinalize={handleFinalize}
             isPlacingOrder={isPlacingOrder}
             addressLabel={addressLabel}
           />
+        </div>
+
+        {view === 'confirmed' && currentOrder && !product && (
+          <Confirmation onOpenProduct={openProduct} onBack={back} order={currentOrder} onReceipt={() => setView('receipt')} onTrack={() => setView('track')} />
         )}
 
         {view === 'receipt' && !product && currentOrder && (
-          <ReceiptStage
+          <ReceiptStage onOpenProduct={openProduct}
             order={currentOrder}
             onConfirm={() => setView('track')}
             onHome={resetToHome}
-            onBack={() => setView('bag')}
+            onBack={back}
           />
         )}
 
         {view === 'track' && !product && currentOrder && (
-          <TrackerStage
+          <TrackerStage onOpenProduct={openProduct}
             order={currentOrder}
             onHome={resetToHome}
-            onBack={() => setView('receipt')}
+            onBack={back}
           />
         )}
 
@@ -324,8 +352,8 @@ export default function App() {
             qty={cart[product.id] || 0}
             favorite={!!favs[product.id]}
             count={count}
-            cartTotal={bill.total}
-            onBack={closeProduct}
+            onDec={decItem}
+            onBack={back}
             onToggleFav={toggleFav}
             onAddToCart={handleAddPack}
             onOpenProduct={openProduct}
@@ -333,11 +361,7 @@ export default function App() {
               closeProduct()
               setView('bag')
             }}
-            onSearch={() => {
-              closeProduct()
-              setView(null)
-              setTab('home')
-            }}
+            onSearch={openSearch}
             onToast={showToast}
           />
         )}

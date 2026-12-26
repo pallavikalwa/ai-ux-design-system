@@ -1,0 +1,26 @@
+import { expect, test } from '@playwright/test'
+
+test('Wrangler serves the SPA and product links with the assistant disabled', async ({ page }) => {
+  const navigation = await page.goto('/preview/nested')
+  expect(navigation.status()).toBe(200)
+  await page.getByRole('button', { name: /browse as guest/i }).click()
+  await page.getByRole('navigation', { name: /main navigation/i })
+    .getByRole('button', { name: 'Ask QuickAI' }).click()
+  await page.locator('.assistant').getByRole('textbox').fill('Find milk')
+  const request = page.waitForResponse('**/api/ai')
+  await page.getByLabel('Send request').click()
+  const response = await request
+  expect(response.status()).toBe(503)
+  expect(await response.json()).toEqual({ code: 'AI_DISABLED' })
+  await page.getByText('Continue Shopping').click()
+  await page.getByRole('searchbox').fill('milk')
+  await page.getByRole('button', { name: /Fresh Milk.*Open product/ }).first().click()
+  await page.getByText('Add to Cart', { exact: true }).click()
+  await expect(page.getByLabel('Increase quantity', { exact: true })).toBeVisible()
+  await page.goto('/?item=milk')
+  await expect(page.getByRole('heading', { name: 'Fresh Milk', exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel('Increase quantity', { exact: true })).toBeVisible()
+  await page.goto('/?item=unknown')
+  await expect(page.getByRole('searchbox')).toBeVisible()
+})

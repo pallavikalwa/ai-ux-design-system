@@ -22,7 +22,9 @@ const responseFormat = {
         },
       },
       operations: {
-        type: 'array', maxItems: catalog.length,
+        // Avoid multiplying the two catalogue enums by every array position.
+        // validOperations still enforces the catalogue limit before acceptance.
+        type: 'array',
         items: {
           type: 'object', additionalProperties: false, required: ['op', 'productId', 'quantity'],
           properties: {
@@ -48,11 +50,11 @@ const instruction = [
   JSON.stringify(catalog),
 ].join('\n')
 
-function validate(result) {
+function modelText(result) {
   const step = result.steps.at(-1)
   if (result.status !== 'completed' || step.type !== 'model_output' ||
       step.content.length !== 1 || step.content[0].type !== 'text') throw new Error()
-  return validateSuggestion(JSON.parse(step.content[0].text))
+  return step.content[0].text
 }
 
 async function readBytes(message, limit) {
@@ -116,14 +118,68 @@ async function reserve(env, ip) {
   return stub.fetch('https://quota.internal/', { method: 'POST', headers: { 'X-Client': client } })
 }
 
-function reply(status, data = { error: 'AI unavailable' }) {
-  return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
+export function isLoopback(hostname) {
+  return ['127.0.0.1', 'localhost', '[::1]'].includes(hostname)
+}
+
+// Only fixed categories may leave the Worker. Field paths and messages can echo input.
+function invalidArgumentCode(error) {
+  const message = typeof error?.message === 'string' ? error.message : ''
+  if (/too many states|too many branching paths|schema (?:is )?too complex|exceeds the maximum allowed nesting depth/i.test(message)) {
+    return 'SCHEMA_COMPLEXITY'
+  }
+  const fields = {
+    responseformat: 'REJECTED_RESPONSE_FORMAT',
+    generationconfig: 'REJECTED_GENERATION_CONFIG',
+    systeminstruction: 'REJECTED_SYSTEM_INSTRUCTION',
+    input: 'REJECTED_INPUT',
+    model: 'REJECTED_MODEL',
+  }
+  for (const detail of Array.isArray(error?.details) ? error.details : []) {
+    if (!Array.isArray(detail?.fieldViolations)) continue
+    for (const violation of detail.fieldViolations) {
+      if (typeof violation?.field !== 'string') continue
+      const field = violation.field.split(/[.[]/, 1)[0].replaceAll('_', '').toLowerCase()
+      if (Object.hasOwn(fields, field)) return fields[field]
+    }
+  }
+  return 'PROVIDER_HTTP_400'
+}
+
+// Never forward provider messages, headers, arbitrary reason strings or exception text.
+async function rejectionCode(response) {
+  if ([400, 401, 403].includes(response.status)) {
+    try {
+      const error = parse(await readBytes(response, 65536)).error
+      const details = error?.details
+      const reasons = ['API_KEY_INVALID', 'API_KEY_EXPIRED', 'API_KEY_SERVICE_BLOCKED',
+        'API_KEY_HTTP_REFERRER_BLOCKED', 'API_KEY_IP_ADDRESS_BLOCKED', 'SERVICE_DISABLED']
+      const known = reasons.find(reason => Array.isArray(details) && details.some(d => d?.reason === reason))
+      if (known) return known
+      if (response.status === 400) return invalidArgumentCode(error)
+    } catch {
+      // Missing or unreadable error details still have a useful HTTP status.
+    }
+  }
+  return 'PROVIDER_HTTP_' + response.status
 }
 
 export async function handleAi(request, env, verified) {
-  if (!verified || env.LIVE_AI_ENABLED !== 'true' || !env.GEMINI_API_KEY?.trim() ||
-      !(env.QUOTA_SECRET?.length >= 32) || !env.AI_QUOTA) return reply(503)
+  const started = Date.now()
   const url = new URL(request.url)
+  const local = isLoopback(url.hostname)
+  function reply(status, data = { error: 'AI unavailable' }, code) {
+    if (local && status >= 400) {
+      // Codes are internal constants or numeric HTTP statuses, never response text.
+      const diagnostic = code ?? data.code ?? 'HTTP_' + status
+      console.warn(`[QuickAI] status=${status} code=${diagnostic} durationMs=${Math.max(0, Date.now() - started)}`)
+    }
+    return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
+  }
+
+  if (!verified || env.LIVE_AI_ENABLED !== 'true') return reply(503, { code: 'AI_DISABLED' })
+  if (!env.GEMINI_API_KEY?.trim() ||
+      !(env.QUOTA_SECRET?.length >= 32) || !env.AI_QUOTA) return reply(503, undefined, 'CONFIG_MISSING')
   if (request.method !== 'POST') return reply(405)
   const ip = request.headers.get('CF-Connecting-IP')
   if (!ip || url.origin !== request.headers.get('Origin') ||
@@ -140,13 +196,16 @@ export async function handleAi(request, env, verified) {
 
   try {
     const quota = await reserve(env, ip)
-    if (quota.status !== 204) return reply(quota.status === 429 ? 429 : 503)
+    if (quota.status !== 204) return quota.status === 429 ? reply(429, undefined, 'QUOTA_LIMIT') : reply(503, undefined, 'QUOTA_UNAVAILABLE')
   } catch {
-    return reply(503)
+    return reply(503, undefined, 'QUOTA_UNAVAILABLE')
   }
 
+  const gatewayError = code => reply(502, local ? { code } : undefined)
+  let stage = 'PROVIDER_FETCH'
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 15000)
+  const aborted = () => reply(504, undefined, request.signal.aborted ? 'CLIENT_ABORT' : 'PROVIDER_TIMEOUT')
   const abort = () => controller.abort()
   request.signal.addEventListener('abort', abort)
   try {
@@ -160,11 +219,24 @@ export async function handleAi(request, env, verified) {
         system_instruction: instruction, generation_config: { max_output_tokens: 1024 },
       }),
     })
-    if (response.status === 429) return reply(429)
-    if (!response.ok) return reply(502)
-    return reply(200, validate(parse(await readBytes(response, 65536))))
-  } catch {
-    return reply(controller.signal.aborted ? 504 : 502)
+    if (response.status === 429) return reply(429, undefined, 'PROVIDER_HTTP_429')
+    if (!response.ok) {
+      const code = local ? await rejectionCode(response) : undefined
+      return controller.signal.aborted ? aborted() : gatewayError(code)
+    }
+    stage = 'PROVIDER_BODY'
+    const bytes = await readBytes(response, 65536)
+    stage = 'PROVIDER_JSON'
+    const interaction = parse(bytes)
+    stage = 'PROVIDER_ENVELOPE'
+    const text = modelText(interaction)
+    stage = 'MODEL_JSON'
+    const suggestion = JSON.parse(text)
+    stage = 'SUGGESTION_INVALID'
+    return reply(200, validateSuggestion(suggestion))
+  } catch (error) {
+    if (controller.signal.aborted) return aborted()
+    return gatewayError(stage === 'PROVIDER_BODY' && error instanceof RangeError ? 'PROVIDER_TOO_LARGE' : stage)
   } finally {
     clearTimeout(timer)
     request.signal.removeEventListener('abort', abort)

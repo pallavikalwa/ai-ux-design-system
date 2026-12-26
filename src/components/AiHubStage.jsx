@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, RotateCcw, Send, Sparkles } from 'lucide-react'
+import { ArrowLeft, RotateCcw, Send, Sparkles, CookingPot, Wallet, Search, History } from 'lucide-react'
 import { useQuickAiStore as store } from '../store/useQuickAiStore'
-import { prepareTurn } from '../lib/ai-session'
+import { prepareTurn, validateSuggestion } from '../lib/ai-session'
 import { ask, breakfast, refine } from '../lib/assistant'
 import { ITEMS_BY_ID, formatINR } from '../data/items'
 import SmartReview from './SmartReview'
@@ -10,9 +10,11 @@ import AssistantMedia from './AssistantMedia'
 
 const modes = { offline: 'Offline Demo', live: 'Live AI', sample: 'Sample Input' }
 
-export default function AiHubStage({ active, onBack, onBag }) {
+export default function AiHubStage({ active, onShop, onBack, onBag, onOpenProduct }) {
   const session = store(s => s.sessionContext)
-  const [mode, setMode] = useState('offline')
+  const [mode, setMode] = useState('live')
+  const lastOrder = store(s => s.orders[0])
+  const input = useRef(null)
   const [draft, setDraft] = useState('')
   const [source, setSource] = useState('text')
   const [generation, setGeneration] = useState(0)
@@ -74,7 +76,8 @@ export default function AiHubStage({ active, onBack, onBag }) {
     if (request.current) return
     const controller = new AbortController()
     request.current = controller
-    retry.current = () => send(text, source, image)
+    retry.current = null
+    const resend = () => send(text, source, image)
     setConfirmed(false)
     setError('')
     setProposal(null)
@@ -84,7 +87,8 @@ export default function AiHubStage({ active, onBack, onBag }) {
       setTimeout(() => setBusy('Keep waiting?'), 15000),
       setTimeout(() => {
         cancel()
-        setError('Request timed out.')
+        retry.current = resend
+        setError('Request timed out. Try again.')
       }, 30000),
     ]
     controller.signal.onabort = () => timers.forEach(clearTimeout)
@@ -101,83 +105,137 @@ export default function AiHubStage({ active, onBack, onBag }) {
       const result = await ask({ mode, source, text, image, context: turn.context, signal: controller.signal })
       if (controller.signal.aborted) return
       if (!turn.accept(result)) throw Error('Cart or conversation changed. Try again.')
-      setMessages(old => [...old.slice(-5), { text, source, result }])
+      setMessages(old => [...old.slice(-5), { text, source, result, offline: mode === 'offline' }])
       if (!result.clarification && result.intent !== 'clarify') {
         setProposal({ result, revision: turn.context.cartRevision, source })
       }
       retry.current = null
+      if (image) setGeneration(n => n + 1)
       if (!image) {
         setDraft('')
         setSource('text')
       }
     } catch (err) {
-      if (!controller.signal.aborted) setError(err.message)
+      if (!controller.signal.aborted) {
+        retry.current = err.retryable ? resend : null
+        setError(err.message)
+      }
     } finally {
       timers.forEach(clearTimeout)
       if (request.current === controller) cancel()
     }
   }
 
+  function compose(text, origin = 'text') {
+    retry.current = null
+    setError('')
+    setSource(origin)
+    setDraft(text)
+    input.current?.focus()
+  }
+
+  function repeatOrder() {
+    retry.current = null
+    if (!lastOrder?.items?.length) return setError('No previous order yet. Find a product to get started.')
+    const items = lastOrder.items.filter(line => ITEMS_BY_ID[line.productId]?.stock >= line.quantity)
+      .map(({ productId, quantity }) => ({ productId, quantity }))
+    if (!items.length) return setError('Your previous items are unavailable. Try another product.')
+    const result = validateSuggestion({
+      intent: 'build_cart', items, operations: [], clarification: null,
+      message: items.length === lastOrder.items.length ? 'Review these items at current prices.' : 'Unavailable items were left out. Review current prices.',
+    })
+    setError('')
+    setProposal({ result, source: 'text', revision: store.getState().cartRevision })
+    setMessages(old => [...old.slice(-5), { text: 'Repeat my order', source: 'Order history', result, offline: mode === 'offline' }])
+  }
+
+  function choose(next) {
+    discardRequest()
+    setMode(next)
+    setGeneration(n => n + 1)
+  }
+
   if (!active) return null
   return <section className="assistant">
     <header>
-      <button aria-label="Back" onClick={onBack}><ArrowLeft /></button>
-      <button onClick={() => reset(mode)}><RotateCcw size={18} />New conversation</button>
+      <button className="size-11 shrink-0" aria-label="Back" onClick={onBack}><ArrowLeft /></button>
+      <h1 tabIndex={-1} ref={heading}>Ask QuickAI</h1>
+      <button className="ai-new" aria-label="New conversation" onClick={() => reset('live')}><RotateCcw size={16} />New Conversation</button>
     </header>
-    <div className="ai-grid">
-      <aside>
-        <h1 tabIndex={-1} ref={heading}><Sparkles /> Ask QuickAI</h1>
-        <div className="ai-modes" role="group" aria-label="Assistant mode">
+    <div className="ai-chat">
+      {import.meta.env.DEV && <details>
+        <summary>Development tools</summary>
+        <div className="ai-actions">
           {Object.entries(modes).map(([id, label]) =>
-            <button key={id} aria-pressed={mode === id} onClick={() => mode !== id && reset(id)}>{label}</button>)}
+            <button key={id} aria-pressed={mode === id} onClick={() => choose(id)}>{label}</button>)}
+          {mode === 'sample' && <button onClick={() => send(breakfast, 'voice')}>Sample breakfast</button>}
         </div>
-        <p>{mode === 'offline' ? 'Local catalogue examples. No AI or uploads.' :
-          'AI is disabled in this build. When enabled, Gemini receives your input, recent context and cart. Data may be retained and reviewed. Avoid personal details.'}</p>
-        <small>Changing mode starts a new conversation.</small>
+      </details>}
+      {!messages.length && <div className="ai-welcome">
+        <Sparkles size={32} aria-hidden="true" />
+        <h2>What's on your list?</h2>
+        <p>Shop smarter with your voice, camera or a simple message.</p>
+        <div className="ai-suggestions">
+          <button disabled={!!busy} onClick={() => compose(breakfast)}><CookingPot />Plan a meal</button>
+          <button disabled={!!busy} onClick={() => compose('Milk and bread under ₹200')}><Wallet />Shop on a budget</button>
+          <button disabled={!!busy} onClick={() => compose('Find ')}><Search />Find a product</button>
+          <button disabled={!!busy} onClick={repeatOrder}><History />Repeat my order</button>
+        </div>
+      </div>}
         {session.history.length > 0 && <div className="ai-plan">
           <strong>Shopping plan</strong>
           <p>{session.peopleCount} {session.peopleCount === 1 ? 'person' : 'people'}
             {session.budget && ' · ' + formatINR(session.budget) + ' including fees'}</p>
           <p>Pantry · {session.pantryItems.map(id => ITEMS_BY_ID[id].name).join(', ') || 'Nothing selected'}</p>
           {session.dietaryPrefs.length > 0 && <p>Preferences · {session.dietaryPrefs.join(', ')}. Check labels before buying.</p>}
-          {!busy && mode === 'offline' && <button aria-pressed={session.pantryItems.includes('bread')}
+          {!busy && mode === 'offline' && session.history.some(turn => turn.productIds.includes('bread')) && <button aria-pressed={session.pantryItems.includes('bread')}
             onClick={() => togglePantry('bread')}>I have bread</button>}
         </div>}
-      </aside>
-      <div className="ai-chat">
-        <h2>{messages.length ? modes[mode] : 'What’s on your list?'}</h2>
         <div role="log" aria-label="Conversation">
-          {messages.map(({ text, source, result }, i) => <article key={i}>
-            <strong>{source} · {text}</strong>
+          {messages.map(({ text, source, result, offline }, i) => <article key={i}>
+            <strong>{offline && 'Offline · '}{source} · {text}</strong>
             <p>{result.clarification || result.message}</p>
             {result.items.filter(i => source === 'image' || !session.pantryItems.includes(i.productId))
               .map(i => ITEMS_BY_ID[i.productId].name).join(' · ')}
           </article>)}
         </div>
         <div ref={latest}>
-          {proposal && <SmartReview proposal={proposal} onPantry={togglePantry}
+          {proposal && <SmartReview onOpenProduct={onOpenProduct} proposal={proposal} onPantry={togglePantry}
             onDismiss={() => setProposal(null)} onDone={() => { setProposal(null); setConfirmed(true) }} />}
           {confirmed && <div role="status">Bag updated. <button onClick={onBag}>View bag</button></div>}
-          {error && <div role="alert">{error} {retry.current && <button onClick={() => retry.current()}>Retry</button>}</div>}
+          {error && <div role="alert">{error}
+            <div className="ai-actions mt-2">
+              <button className="btn-ai" onClick={onShop}>Continue Shopping</button>
+              {retry.current && <button onClick={() => retry.current()}>Retry</button>}
+            </div></div>}
         </div>
-        {busy ? <div className="ai-progress" role="status">{busy}
+        {busy && <div className="ai-progress" role="status">{busy}
           {busy === 'Keep waiting?' && <button onClick={() => setBusy('Still working…')}>Continue</button>}
           <button onClick={discardRequest}>Cancel</button>
-        </div> : <>
-          <div className="ai-actions">
-            <button onClick={() => send(breakfast, 'voice')}>Example transcript · Breakfast for two under ₹300</button>
-            <button onClick={() => send('Paneer rice bowl')}>Paneer rice bowl</button>
-            {session.history.length > 0 && <button onClick={() => send(refine)}>{refine}</button>}
+        </div>}
+        {session.history.length > 0 && mode !== 'sample' && !busy &&
+          <button disabled={!!busy} onClick={() => compose(refine)}>{refine}</button>}
+        <div className="ai-composer">
+          <fieldset disabled={!!busy}>
+            {mode !== 'offline' && <AssistantMedia key={generation} mode={mode}
+              onTranscript={text => compose(text, 'voice')}
+              onClear={() => { retry.current = null; setError('') }}
+              onImage={file => send('Which ingredients do I already have?', 'image', file)} />}
+            {mode !== 'sample' && <form onSubmit={e => { e.preventDefault(); send(draft.trim(), source) }}>
+              <input ref={input} aria-label="Shopping request" maxLength={500} value={draft} placeholder="Message QuickAI"
+                onChange={e => compose(e.target.value, source)} />
+              <button className="btn-ai" aria-label="Send request" disabled={!draft.trim()}><Send size={20} /></button>
+            </form>}
+          </fieldset>
+          <div className="ai-choice">
+            {mode === 'offline' ? <>
+              <span>Offline · Local catalogue only. No AI or uploads.</span>
+              <button disabled={!!busy} onClick={() => choose('live')}>Return to assistant</button>
+            </> : <>
+              <span>Speech may use browser services. AI may retain inputs and shopping context. Avoid personal details.</span>
+            </>}
           </div>
-          {mode !== 'offline' && <AssistantMedia key={generation} mode={mode}
-            onTranscript={text => { setDraft(text); setSource('voice') }}
-            onImage={file => send('Which ingredients do I already have?', 'image', file)} />}
-          {mode !== 'sample' && <form onSubmit={e => { e.preventDefault(); send(draft.trim(), source) }}>
-            <input aria-label="Shopping request" maxLength={500} value={draft} placeholder="Type a request…" onChange={e => setDraft(e.target.value)} />
-            <button className="btn-ai" aria-label="Send request" disabled={!draft.trim()}><Send size={20} /></button>
-          </form>}
-        </>}
-      </div>
+        </div>
     </div>
   </section>
 }

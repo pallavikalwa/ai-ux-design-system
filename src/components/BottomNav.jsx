@@ -198,17 +198,6 @@ export default function BottomNav({ tab, count, onTab, onAi, aiActive = false })
             onClick={() => onTab('profile')}
           />
         </nav>
-
-        <div className="border-t border-[var(--color-border)] p-4">
-          <div className="ai-surface rounded-xl border border-[var(--color-ai-indigo)]/15 p-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-ai-indigo)]">
-              Local shopping
-            </p>
-            <p className="mt-1 text-[12px] leading-snug text-[var(--color-text-secondary)]">
-              Live AI and Sample Input are disabled. Offline Demo works locally.
-            </p>
-          </div>
-        </div>
       </aside>
     </>
   )

@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @theme {
+  /* Keep the 4px layout grid stable when users increase their text size. */
+  --spacing: 4px;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-manrope: "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -242,7 +244,7 @@
   to { transform: translateX(0); opacity: 1; }
 }
 @keyframes receiptIn {
-  from { transform: translateY(-24px) scale(0.98); opacity: 0; }
+  from { transform: translateY(-100%); }
   to { transform: translateY(0) scale(1); opacity: 1; }
 }
 @keyframes pop {
@@ -280,7 +282,7 @@
 .animate-fade-in { animation: fadeIn 180ms ease-out both; }
 .animate-sheet-up { animation: sheetUp 250ms ease-out both; }
 .animate-slide-in-right { animation: slideInRight 220ms ease-out both; }
-.animate-receipt-in { animation: receiptIn 250ms ease-out both; }
+.animate-receipt-in { animation: receiptIn 950ms ease-out both; }
 .animate-pop { animation: pop 200ms ease-out both; }
 .animate-rise { animation: rise 200ms ease-out both; }
 .animate-scan { animation: scanLine 2.1s ease-in-out infinite; }
@@ -298,6 +300,7 @@
   --receipt-rule: 1px solid color-mix(in srgb, currentColor 48%, transparent);
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
+  container-type: inline-size;
   background:
     linear-gradient(89deg, transparent 48%, rgb(83 56 20 / 4%) 50%, rgb(255 255 255 / 16%) 50.4%, transparent 53%),
     linear-gradient(181deg, transparent 65%, rgb(83 56 20 / 5%) 67%, rgb(255 255 255 / 20%) 67.4%, transparent 69%),
@@ -306,22 +309,50 @@
     0 8px 18px -8px rgb(24 32 28 / 28%);
 }
 
-.receipt-paper h2 { font-family: Georgia, 'Times New Roman', serif; }
+.receipt-paper h2 { font-size: min(2.25rem, 14cqi); font-family: Georgia, 'Times New Roman', serif; }
 .receipt-paper :is(th, td) { padding-block: 6px; vertical-align: baseline; }
 .receipt-paper th { text-align: left; }
 .receipt-paper :is(tbody, tfoot) th { font-weight: inherit; }
 .receipt-paper tr > :last-child { text-align: right; white-space: nowrap; padding-left: 12px; }
+@container (max-width: 260px) {
+  .receipt-paper :is(th, td) { font-size: min(1em, 8cqi); }
+}
 .receipt-paper thead { border-block: var(--receipt-rule); }
 .receipt-paper tfoot, .receipt-paper tfoot tr:last-child { border-top: var(--receipt-rule); }
 
-@keyframes settleBag {
-  from { transform: translateY(-12px) rotate(-5deg); opacity: 0; }
-  75% { transform: translateY(2px) rotate(1deg); }
-  to { transform: none; opacity: 1; }
+.printer {
+  border-top: 6px solid var(--color-text-primary);
+  border-radius: 4px;
+  padding: 0 6px 16px;
+  overflow: hidden;
 }
-
+.packing {
+  position: relative;
+  width: min(76vw, 34dvh, 320px);
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 12px 9px rgb(24 32 28 / 15%));
+}
+.packing .bag-front {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 22%, 64% 30%, 100% 22%, 100% 100%, 0 100%);
+}
+.parcel {
+  position: absolute;
+  width: 30%;
+  height: 34%;
+  object-fit: contain;
+  transform: rotate(var(--tilt));
+  filter: drop-shadow(1px 3px 3px rgb(24 32 28 / 18%));
+}
 @media (prefers-reduced-motion: no-preference) {
-  .receipt-bag { animation: settleBag 250ms ease-out both; }
+  .parcel { animation: pack 680ms both; }
+}
+@keyframes pack {
+  0% { transform: translateY(-65dvh) rotate(0); animation-timing-function: ease-in; }
+  78% { transform: translateY(6%) rotate(var(--tilt)); animation-timing-function: ease-out; }
+  100% { transform: rotate(var(--tilt)); }
 }
 
 /* Honor user reduced-motion preference globally */

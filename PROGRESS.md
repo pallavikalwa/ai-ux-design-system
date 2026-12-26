@@ -1,8 +1,26 @@
 # QuickAI — Progress & Decision Log
 
-Date: 2026-12-26 | Checkpoint: `0907d8b` | **Batch A local preflight passed. Genuine AI gate pending.**
+Date: 2026-12-26 | Checkpoint: `75fbcbc` | **Batch A local genuine AI protocol PASS. Hosted Free capacity remains pending.**
 
-## Batch A adapter and feasibility rehearsal — 2026-12-26 (uncommitted)
+- Owner confirmed Free tier, no linked billing account and zero prior requests/input/output tokens. Authorized this bounded test. Local SQLite startup needed sandbox escalation before any provider call. Ran `tests/feasibility.js` via a one-off Node stdin harness using the local Worker handleAi with a temporary in-memory test override and Miniflare SQLite AiQuota. No browser or microphone involved.
+- Exactly 3 genuine gemini-3.5-flash-lite requests, no retries or substitutions. All provider and Worker statuses 200. All responses passed Worker and client schema checks and expected catalog IDs. Times include client validation. Totals use computeBill with delivery and savings.
+
+| Synthetic input | IDs | Result | Latency |
+| --- | --- | --- | --- |
+| Breakfast transcript for two under ₹300 | milk, bread | ₹104 | 2257 ms |
+| Bundled bread PNG | bread | Recognized | 2099 ms |
+| Skip pantry item, keep budget | milk | ₹59 | 1160 ms |
+
+- All within targets (5 s transcript/text, 10 s image). Image input carried voice history. Refinement carried both summaries and explicit pantry bread from the harness. This tests supplied context, not autonomous pantry inference. Store subscription and cart identity checks detected zero cart mutations. No API failures.
+- Finally reset in-memory LIVE_AI_ENABLED=false and verified .dev.vars and Wrangler remained false. Public gate unchanged. No billing activation, deployment or commit. Earlier local suite results below were not rerun.
+
+### Earlier blocked attempt (superseded)
+
+- Started clean. Owner confirmed Gemini Free tier. No account evidence available here for remaining gemini-3.5-flash-lite quota or an unlinked billing account with restricted upgrades. Hosted Cloudflare Free capacity also remains unverified. Kept LIVE_AI_ENABLED=false in both local vars and Wrangler. No billing changes or deployment.
+- Sent 0/3 genuine requests, zero retries, ₹0 incurred. Voice transcript breakfast for two under ₹300, bread recognition and contextual refinement all skipped. Each latency is N/A. Genuine schema acceptance, IDs, fee-inclusive totals, context continuity and cart integrity remain untested. No provider error was observed.
+- `npm.cmd run verify` initially failed on sandbox directory access. Authorized rerun passed production build, Vitest 45/45 (including local atomic quota tests, synthetic three-turn cart checks and quota denial without retry), Playwright Chromium 1/1 responsive shopping and accessibility smoke. No manual UI audit. `git diff --check` passed.
+
+## Batch A adapter and feasibility rehearsal — 2026-12-26 (historical)
 
 - Verification: first suite run hit Vitest's unsupported import.meta.resolve. Switched to Node createRequire. `npm.cmd run test:unit -- src/test/worker.test.js` passed 32/32 before adding the quota-stop scenario. Final `npm.cmd run verify` passed production build, 45/45 Vitest (33 Worker) and 1/1 Chromium shopping, persistence, responsive and accessibility smoke at 320/375/768/1440px. `git diff --check` passed. No separate manual UI or real-device review.
 

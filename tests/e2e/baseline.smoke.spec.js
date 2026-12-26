@@ -106,8 +106,21 @@ test.describe('QuickAI Phase 2 (B, C, D) verification & responsive capture', () 
     await expect(page.getByRole('heading', { name: /smart cart/i })).toBeVisible()
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'cart-1440x900.png'), fullPage: false })
 
-    await page.getByRole('button', { name: /confirm demo order/i }).first().click()
-    await expect(page.getByText(/demo receipt · simulated checkout/i)).toBeVisible()
+    await page.getByRole('button', { name: /review order/i }).click()
+    const review = page.getByRole('dialog', { name: 'Final review' })
+    const total = await review.getByText(/^Total /).innerText()
+    await expect(page.getByRole('article', { name: 'RECEIPT' })).toHaveCount(0)
+    await review.getByRole('button', { name: /confirm demo order/i }).click()
+    const receipt = page.getByRole('article', { name: 'RECEIPT' })
+    await expect(receipt.getByRole('row', { name: /TOTAL / })).toContainText(total.slice(6))
+    await expect(page.locator('.receipt-bag')).toHaveCSS('animation-name', 'settleBag')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(page.locator('.receipt-bag')).toHaveCSS('animation-name', 'none')
+    for (const width of [320, 360, 375, 393, 430, 768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      expect(await receipt.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth)).toBe(true)
+      if (width === 320 || width === 1440) await receipt.screenshot({ path: path.join(SCREENSHOT_DIR, 'receipt-' + width + '.png') })
+    }
     await page.getByRole('button', { name: /view simulated tracking/i }).click()
     await expect(page.getByText(/simulated order tracking only/i)).toBeVisible()
 

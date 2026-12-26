@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowLeft, Minus, Plus, ReceiptText } from 'lucide-react'
 import ProductImage from './ProductImage'
 import BrandedBag from './BrandedBag'
@@ -17,6 +17,7 @@ export default function BagStage({
   isPlacingOrder = false,
   addressLabel = 'HOME · Demo address',
 }) {
+  const review = useRef(null)
   const [slot, setSlot] = useState(0)
 
   return (
@@ -217,12 +218,12 @@ export default function BagStage({
 
                 <button
                   type="button"
-                  onClick={onFinalize}
+                  onClick={() => review.current.showModal()}
                   disabled={isPlacingOrder}
                   className="btn-emerald mt-4 hidden h-12 w-full items-center justify-center gap-2 text-[15px] font-semibold lg:flex"
                 >
                   <ReceiptText className="h-5 w-5" />
-                  {isPlacingOrder ? 'Saving order…' : 'Confirm Demo Order'}
+                  Review order
                 </button>
               </div>
             </aside>
@@ -230,18 +231,40 @@ export default function BagStage({
         )}
       </div>
 
+      <dialog ref={review} aria-labelledby="review-title" className="bento-card m-auto w-[min(420px,90vw)] p-5 text-sm tabular-nums backdrop:bg-black/30">
+        <h2 id="review-title" className="text-xl font-bold">Final review</h2>
+        <p className="my-3">{addressLabel} · {DELIVERY_SLOTS[slot]}</p>
+        <ul>
+          {lines.map(({ item, qty }) => (
+            <li key={item.id} className="flex justify-between gap-3 py-1">
+              <span>{item.name} × {qty}</span><span>{formatINR(item.price * qty)}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 border-t pt-3">Subtotal {formatINR(bill.subtotal)} · Delivery {formatINR(bill.delivery)}</p>
+        {bill.savings > 0 && <p>Discount −{formatINR(bill.savings)}</p>}
+        <p className="my-2 text-lg font-bold">Total {formatINR(bill.total)}</p>
+        <p>Demo payment only. No money will be charged.</p>
+        <button type="button" className="min-h-12 w-full" disabled={isPlacingOrder} onClick={() => review.current.close()}>
+          Edit cart
+        </button>
+        <button type="button" className="btn-emerald min-h-12 w-full" disabled={isPlacingOrder} onClick={onFinalize}>
+          {isPlacingOrder ? 'Saving order…' : 'Confirm Demo Order'}
+        </button>
+      </dialog>
+
       {/* Mobile / tablet checkout bar */}
       {lines.length > 0 && (
         <div className="fixed inset-x-0 bottom-[64px] z-30 border-t border-[var(--color-border)] bg-[var(--color-white)]/95 px-4 py-3 backdrop-blur-md lg:hidden">
           <button
             type="button"
-            onClick={onFinalize}
+            onClick={() => review.current.showModal()}
             disabled={isPlacingOrder}
             className="btn-emerald mx-auto flex h-12 w-full max-w-[640px] items-center justify-between px-5 text-[14px] font-semibold"
           >
             <span className="flex items-center gap-2">
               <ReceiptText className="h-4 w-4" />
-              {isPlacingOrder ? 'Saving order…' : 'Confirm Demo Order'}
+              Review order
             </span>
             <span className="tabular-nums">{formatINR(bill.total)}</span>
           </button>

@@ -280,7 +280,7 @@
 .animate-fade-in { animation: fadeIn 180ms ease-out both; }
 .animate-sheet-up { animation: sheetUp 250ms ease-out both; }
 .animate-slide-in-right { animation: slideInRight 220ms ease-out both; }
-.animate-receipt-in { animation: receiptIn 320ms ease-out both; }
+.animate-receipt-in { animation: receiptIn 250ms ease-out both; }
 .animate-pop { animation: pop 200ms ease-out both; }
 .animate-rise { animation: rise 200ms ease-out both; }
 .animate-scan { animation: scanLine 2.1s ease-in-out infinite; }
@@ -292,29 +292,36 @@
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 
-/* Thermal receipt edges (uses warm ivory surface) */
-.receipt-edge-top {
-  height: 12px;
-  background-image:
-    linear-gradient(45deg, var(--color-white) 50%, transparent 50%),
-    linear-gradient(-45deg, var(--color-white) 50%, transparent 50%);
-  background-size: 12px 12px;
-  background-position: top;
-  background-repeat: repeat-x;
-}
-.receipt-edge-bottom {
-  height: 12px;
-  background-image:
-    linear-gradient(135deg, transparent 50%, var(--color-white) 50%),
-    linear-gradient(225deg, transparent 50%, var(--color-white) 50%);
-  background-size: 12px 12px;
-  background-position: bottom;
-  background-repeat: repeat-x;
-}
+/* Receipt-only stock and ink. */
 .receipt-paper {
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset,
-    0 18px 36px -22px rgba(24, 32, 28, 0.35),
-    0 6px 14px -10px rgba(24, 32, 28, 0.18);
+  --receipt-stock: #F0E4CA;
+  --receipt-rule: 1px solid color-mix(in srgb, currentColor 48%, transparent);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+  background:
+    linear-gradient(89deg, transparent 48%, rgb(83 56 20 / 4%) 50%, rgb(255 255 255 / 16%) 50.4%, transparent 53%),
+    linear-gradient(181deg, transparent 65%, rgb(83 56 20 / 5%) 67%, rgb(255 255 255 / 20%) 67.4%, transparent 69%),
+    var(--receipt-stock);
+  box-shadow: inset 0 0 2px rgb(91 59 16 / 35%), inset 0 0 18px rgb(91 59 16 / 8%),
+    0 8px 18px -8px rgb(24 32 28 / 28%);
+}
+
+.receipt-paper h2 { font-family: Georgia, 'Times New Roman', serif; }
+.receipt-paper :is(th, td) { padding-block: 6px; vertical-align: baseline; }
+.receipt-paper th { text-align: left; }
+.receipt-paper :is(tbody, tfoot) th { font-weight: inherit; }
+.receipt-paper tr > :last-child { text-align: right; white-space: nowrap; padding-left: 12px; }
+.receipt-paper thead { border-block: var(--receipt-rule); }
+.receipt-paper tfoot, .receipt-paper tfoot tr:last-child { border-top: var(--receipt-rule); }
+
+@keyframes settleBag {
+  from { transform: translateY(-12px) rotate(-5deg); opacity: 0; }
+  75% { transform: translateY(2px) rotate(1deg); }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .receipt-bag { animation: settleBag 250ms ease-out both; }
 }
 
 /* Honor user reduced-motion preference globally */

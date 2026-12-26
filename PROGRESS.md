@@ -147,3 +147,9 @@ Image and shared context require future validated transport and bounded decoding
 ### Owner verification required before proceeding
 
 Confirm the unbilled Free project, model access, available quota, eligible audience, privacy disclosure and Cloudflare Workers Free account with SQLite access and remaining capacity. Later supply a restricted `GEMINI_API_KEY` and independent random `QUOTA_SECRET` (32+ characters) only via ignored local vars or Worker secrets. Configure exact `ALLOWED_ORIGINS`. Never send secrets in chat or Git. A controlled genuine text, voice transcript, image and context spike, account-level quota verification and release review are still pending. Keep E–G blocked.
+
+## 2026-12-26 - Batch H receipt refinement
+
+- Decision: Owner-approved receipt-only #F0E4CA stock, serif heading, subtle grain, creases and straight shaded edges. Replaced decorative barcode and clipped lines with a semantic snapshot table. Existing bag settles above the sheet with reduced-motion support. Added native final review for address, delivery, totals and demo payment before confirmation.
+- Ran `npm.cmd run verify *> verify-h.log` outside sandbox after Vite config access failed. Build passed, Vitest 55/55, Chromium Playwright 7/7. Checked receipt fit at 320, 360, 375, 393, 430, 768, 1024, 1280 and 1440px, review total, named rows, motion preference and simulated tracking. Manually inspected receipt screenshots at 320 and 1440px for alignment and readability.
+- Pending physical mobile, 200% zoom, manual keyboard and screen reader checks. No live AI verification.

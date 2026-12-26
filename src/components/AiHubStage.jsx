@@ -1,123 +1,183 @@
-import { ArrowLeft, ChevronRight, Info, MessageCircle, Mic, ScanLine, Sparkles } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, RotateCcw, Send, Sparkles } from 'lucide-react'
+import { useQuickAiStore as store } from '../store/useQuickAiStore'
+import { prepareTurn } from '../lib/ai-session'
+import { ask, breakfast, refine } from '../lib/assistant'
+import { ITEMS_BY_ID, formatINR } from '../data/items'
+import SmartReview from './SmartReview'
+import './assistant.css'
+import AssistantMedia from './AssistantMedia'
 
-const MODES = [
-  {
-    id: 'assistant',
-    title: 'Sample Recipe Chat (Offline Demo)',
-    desc: 'Preview deterministic local bundle suggestions',
-    meta: 'Paneer Butter Masala · 4 demo items',
-    icon: MessageCircle,
-  },
-  {
-    id: 'mic',
-    title: 'Voice Preview (Offline Demo)',
-    desc: 'Preview simulated transcript matching without mic access',
-    meta: '“Add milk, brown bread, and eggs”',
-    icon: Mic,
-  },
-  {
-    id: 'camera',
-    title: 'Scan Preview (Offline Demo)',
-    desc: 'Preview simulated item detection without camera access',
-    meta: 'Instant Coffee Jar · demo fixture',
-    icon: ScanLine,
-  },
-]
+const modes = { offline: 'Offline Demo', live: 'Live AI', sample: 'Sample Input' }
 
-export default function AiHubStage({ onBack, onOpenMode }) {
-  return (
-    <div className="ai-surface animate-slide-in-right min-h-full w-full">
-      <header className="glass-header sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-3 lg:px-8">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back"
-            className="glass-pill flex h-11 w-11 items-center justify-center rounded-xl text-[var(--color-text-primary)] transition active:scale-95 lg:hidden"
-          >
-            <ArrowLeft className="h-5 w-5" strokeWidth={2} />
-          </button>
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-ai-indigo)]">
-              QuickAI Assistant
-            </p>
-            <h1 className="font-[var(--font-manrope)] text-[22px] font-bold leading-tight tracking-tight text-[var(--color-text-primary)]">
-              AI Shopping Hub
-            </h1>
-          </div>
+export default function AiHubStage({ active, onBack, onBag }) {
+  const session = store(s => s.sessionContext)
+  const [mode, setMode] = useState('offline')
+  const [draft, setDraft] = useState('')
+  const [source, setSource] = useState('text')
+  const [generation, setGeneration] = useState(0)
+  const [messages, setMessages] = useState([])
+  const [proposal, setProposal] = useState(null)
+  const [confirmed, setConfirmed] = useState(false)
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const request = useRef(null)
+  const retry = useRef(null)
+  const heading = useRef(null)
+  const latest = useRef(null)
+
+  function togglePantry(id) {
+    const pantry = session.pantryItems
+    const pantryItems = pantry.includes(id) ? pantry.filter(p => p !== id) : [...pantry, id]
+    store.setState({ sessionContext: { ...session, pantryItems } })
+    if (proposal?.source !== 'image') setProposal(null)
+  }
+
+  function cancel() {
+    request.current?.abort()
+    request.current = null
+    setBusy('')
+  }
+
+  function discardRequest() {
+    cancel()
+    retry.current = null
+    setError('')
+  }
+
+  useEffect(() => {
+    if (active) heading.current?.focus()
+    else discardRequest()
+    return () => request.current?.abort()
+  }, [active])
+
+  useEffect(() => {
+    if (active && (messages.length || error)) latest.current?.scrollIntoView({ block: 'nearest' })
+  }, [messages, error])
+
+  function reset(next) {
+    cancel()
+    retry.current = null
+    setMode(next)
+    setConfirmed(false)
+    setGeneration(n => n + 1)
+    setSource('text')
+    setDraft('')
+    setMessages([])
+    setError('')
+    setProposal(null)
+    store.getState().clearSessionContext()
+    heading.current?.focus()
+  }
+
+  async function send(text, source = 'text', image) {
+    if (request.current) return
+    const controller = new AbortController()
+    request.current = controller
+    retry.current = () => send(text, source, image)
+    setConfirmed(false)
+    setError('')
+    setProposal(null)
+    setBusy('Checking your request…')
+    const timers = [
+      setTimeout(() => setBusy('Still working…'), 5000),
+      setTimeout(() => setBusy('Keep waiting?'), 15000),
+      setTimeout(() => {
+        cancel()
+        setError('Request timed out.')
+      }, 30000),
+    ]
+    controller.signal.onabort = () => timers.forEach(clearTimeout)
+    try {
+      const preferences = {}
+      const budget = text.match(/(?:under\s*₹?|budget(?: of)?\s*₹?|₹)\s*([\d,]+(?:\.\d{1,2})?)/i)
+      if (budget) preferences.budget = Math.round(Number(budget[1].replaceAll(',', '')) * 100)
+      const diet = text.toLowerCase().match(/\b(vegan|vegetarian|gluten.free|dairy.free|nut.free)\b/g)
+      if (diet) preferences.dietaryPrefs = [...new Set([...session.dietaryPrefs, ...diet])]
+      if (/for two/i.test(text)) preferences.peopleCount = 2
+      const people = text.match(/for (\d+) (?:people|persons)/i)
+      if (people) preferences.peopleCount = Number(people[1])
+      const turn = prepareTurn(store, source, preferences)
+      const result = await ask({ mode, source, text, image, context: turn.context, signal: controller.signal })
+      if (controller.signal.aborted) return
+      if (!turn.accept(result)) throw Error('Cart or conversation changed. Try again.')
+      setMessages(old => [...old.slice(-5), { text, source, result }])
+      if (!result.clarification && result.intent !== 'clarify') {
+        setProposal({ result, revision: turn.context.cartRevision, source })
+      }
+      retry.current = null
+      if (!image) {
+        setDraft('')
+        setSource('text')
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) setError(err.message)
+    } finally {
+      timers.forEach(clearTimeout)
+      if (request.current === controller) cancel()
+    }
+  }
+
+  if (!active) return null
+  return <section className="assistant">
+    <header>
+      <button aria-label="Back" onClick={onBack}><ArrowLeft /></button>
+      <button onClick={() => reset(mode)}><RotateCcw size={18} />New conversation</button>
+    </header>
+    <div className="ai-grid">
+      <aside>
+        <h1 tabIndex={-1} ref={heading}><Sparkles /> Ask QuickAI</h1>
+        <div className="ai-modes" role="group" aria-label="Assistant mode">
+          {Object.entries(modes).map(([id, label]) =>
+            <button key={id} aria-pressed={mode === id} onClick={() => mode !== id && reset(id)}>{label}</button>)}
         </div>
-        <span className="rounded-full border border-[var(--color-ai-indigo)]/25 bg-[var(--color-white)] px-3 py-1 text-[11px] font-bold text-[var(--color-ai-indigo)]">
-          Offline Demo
-        </span>
-      </header>
-
-      <main className="mx-auto max-w-[960px] px-4 pb-28 pt-5 lg:px-8 lg:pb-12">
-        <div
-          role="note"
-          className="mb-4 flex items-start gap-3 rounded-2xl border border-[var(--color-warning)]/30 bg-[var(--color-white)] p-4"
-        >
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-warning)]" strokeWidth={2} />
-          <div className="min-w-0 text-[13px] leading-relaxed text-[var(--color-text-primary)]">
-            <p className="font-semibold">Live AI &amp; Sample Input are currently disabled</p>
-            <p className="mt-0.5 text-[var(--color-text-secondary)]">
-              Provider billing protection and atomic quota limits are pending Batch A verification.
-              Previews below use labeled local Offline Demo fixtures only.
-            </p>
-          </div>
+        <p>{mode === 'offline' ? 'Local catalogue examples. No AI or uploads.' :
+          'AI is disabled in this build. When enabled, Gemini receives your input, recent context and cart. Data may be retained and reviewed. Avoid personal details.'}</p>
+        <small>Changing mode starts a new conversation.</small>
+        {session.history.length > 0 && <div className="ai-plan">
+          <strong>Shopping plan</strong>
+          <p>{session.peopleCount} {session.peopleCount === 1 ? 'person' : 'people'}
+            {session.budget && ' · ' + formatINR(session.budget) + ' including fees'}</p>
+          <p>Pantry · {session.pantryItems.map(id => ITEMS_BY_ID[id].name).join(', ') || 'Nothing selected'}</p>
+          {session.dietaryPrefs.length > 0 && <p>Preferences · {session.dietaryPrefs.join(', ')}. Check labels before buying.</p>}
+          {!busy && mode === 'offline' && <button aria-pressed={session.pantryItems.includes('bread')}
+            onClick={() => togglePantry('bread')}>I have bread</button>}
+        </div>}
+      </aside>
+      <div className="ai-chat">
+        <h2>{messages.length ? modes[mode] : 'What’s on your list?'}</h2>
+        <div role="log" aria-label="Conversation">
+          {messages.map(({ text, source, result }, i) => <article key={i}>
+            <strong>{source} · {text}</strong>
+            <p>{result.clarification || result.message}</p>
+            {result.items.filter(i => source === 'image' || !session.pantryItems.includes(i.productId))
+              .map(i => ITEMS_BY_ID[i.productId].name).join(' · ')}
+          </article>)}
         </div>
-
-        <section className="rounded-2xl bg-[var(--color-ai-indigo)] p-6 text-[var(--color-white)] shadow-sm">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="max-w-[560px]">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-white/85">
-                Offline Demo Mode
-              </p>
-              <h2 className="mt-1 font-[var(--font-manrope)] text-[24px] font-bold leading-tight">
-                Preview voice, scan, and chat flows safely.
-              </h2>
-              <p className="mt-2 text-[14px] leading-relaxed text-white/90">
-                No microphone, camera, or external API calls are made in Offline Demo Mode.
-                All suggested items require your confirmation before modifying the cart.
-              </p>
-            </div>
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15">
-              <Sparkles className="h-7 w-7" strokeWidth={2} />
-            </span>
-          </div>
-        </section>
-
-        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
-          {MODES.map((mode) => {
-            const Icon = mode.icon
-            return (
-              <button
-                key={mode.id}
-                type="button"
-                onClick={() => onOpenMode(mode.id)}
-                className="bento-card flex flex-col items-start gap-3 p-4 text-left transition hover:border-[var(--color-ai-indigo)]/40 hover:shadow-md active:scale-[0.99]"
-              >
-                <div className="flex w-full items-center justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--color-ai-lavender)] text-[var(--color-ai-indigo)]">
-                    <Icon className="h-5 w-5" strokeWidth={2} />
-                  </span>
-                  <ChevronRight className="h-5 w-5 text-[var(--color-text-secondary)]" />
-                </div>
-                <div>
-                  <span className="block text-[15px] font-bold text-[var(--color-text-primary)]">
-                    {mode.title}
-                  </span>
-                  <span className="mt-1 block text-[13px] text-[var(--color-text-secondary)]">
-                    {mode.desc}
-                  </span>
-                </div>
-                <span className="mt-auto inline-block rounded-full bg-[var(--color-ai-lavender)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-ai-indigo)]">
-                  {mode.meta}
-                </span>
-              </button>
-            )
-          })}
+        <div ref={latest}>
+          {proposal && <SmartReview proposal={proposal} onPantry={togglePantry}
+            onDismiss={() => setProposal(null)} onDone={() => { setProposal(null); setConfirmed(true) }} />}
+          {confirmed && <div role="status">Bag updated. <button onClick={onBag}>View bag</button></div>}
+          {error && <div role="alert">{error} {retry.current && <button onClick={() => retry.current()}>Retry</button>}</div>}
         </div>
-      </main>
+        {busy ? <div className="ai-progress" role="status">{busy}
+          {busy === 'Keep waiting?' && <button onClick={() => setBusy('Still working…')}>Continue</button>}
+          <button onClick={discardRequest}>Cancel</button>
+        </div> : <>
+          <div className="ai-actions">
+            <button onClick={() => send(breakfast, 'voice')}>Example transcript · Breakfast for two under ₹300</button>
+            <button onClick={() => send('Paneer rice bowl')}>Paneer rice bowl</button>
+            {session.history.length > 0 && <button onClick={() => send(refine)}>{refine}</button>}
+          </div>
+          {mode !== 'offline' && <AssistantMedia key={generation} mode={mode}
+            onTranscript={text => { setDraft(text); setSource('voice') }}
+            onImage={file => send('Which ingredients do I already have?', 'image', file)} />}
+          {mode !== 'sample' && <form onSubmit={e => { e.preventDefault(); send(draft.trim(), source) }}>
+            <input aria-label="Shopping request" maxLength={500} value={draft} placeholder="Type a request…" onChange={e => setDraft(e.target.value)} />
+            <button className="btn-ai" aria-label="Send request" disabled={!draft.trim()}><Send size={20} /></button>
+          </form>}
+        </>}
+      </div>
     </div>
-  )
+  </section>
 }

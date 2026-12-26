@@ -178,7 +178,7 @@ export default function HomeStage({
             <button
               type="button"
               onClick={onMic}
-              aria-label="Voice preview (Offline Demo)"
+              aria-label="Open QuickAI voice and text"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--color-ai-lavender)] text-[var(--color-ai-indigo)] transition hover:opacity-90 active:scale-95"
             >
               <Mic className="h-4 w-4" strokeWidth={2} />

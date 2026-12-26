@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { projectCart } from '../lib/smart-cart'
 import { ITEMS_BY_ID, computeBill, makeOrderId } from '../data/items'
 import { clearAllStores, commitOrderAndClearCart, idbGet, idbPut } from './idbAdapter'
 
@@ -268,6 +269,24 @@ export const useQuickAiStore = create((set, get) => ({
       storageError: txRes.ok ? null : txRes.error,
     }))
     return snapshot
+  },
+
+  confirmProposal: ({ revision, operations, quote, session, confirmed }) => {
+    const current = get()
+    if (confirmed !== true || current.isPlacingOrder || revision !== current.cartRevision ||
+        current.sessionContext !== session) return false
+    let review
+    try {
+      review = projectCart(current.cart, operations, session)
+    } catch {
+      return false
+    }
+    if (review.over || review.quote !== quote) return false
+    set({ cart: review.next, cartRevision: revision + 1 })
+    idbPut('cart', review.next).then(res => {
+      if (!res.ok) set({ storageError: res.error })
+    })
+    return true
   },
 
   clearSessionContext: () => set({ sessionContext: { ...EMPTY_SESSION_CONTEXT } }),

@@ -41,11 +41,32 @@ export function validContext(context) {
     validItems(context.cart) && Number.isSafeInteger(context.cartRevision) && context.cartRevision >= 0
 }
 
+export function validOperations(operations) {
+  if (!Array.isArray(operations) || operations.length > ITEMS.length) return false
+  const seen = new Set()
+  return operations.every(entry => {
+    const keys = ['op', 'productId', 'quantity']
+    const ids = [entry?.productId]
+    if (entry?.op === 'replace') {
+      keys.push('replaceWithProductId')
+      ids.push(entry.replaceWithProductId)
+    }
+    return exact(entry, keys) && ['add', 'remove', 'replace'].includes(entry.op) &&
+      Number.isSafeInteger(entry.quantity) && entry.quantity > 0 &&
+      ids.every(id => {
+        if (seen.has(id) || !ITEMS.some(p => p.id === id && entry.quantity <= p.stock)) return false
+        seen.add(id)
+        return true
+      })
+  })
+}
+
 export function validateSuggestion(data) {
   if (!exact(data, ['intent', 'message', 'items', 'operations', 'clarification']) ||
       !intents.includes(data.intent) || !plain(data.message) ||
       !(data.clarification === null || plain(data.clarification)) ||
-      !Array.isArray(data.operations) || data.operations.length || !validItems(data.items)) {
+      !validItems(data.items) || !validOperations(data.operations) ||
+      (data.operations.length && (data.items.length || data.intent !== 'build_cart' || data.clarification))) {
     throw new Error('Invalid suggestion')
   }
   return data
@@ -68,8 +89,11 @@ export function prepareTurn(store, source, preferences = {}) {
     accept(result) {
       const current = store.getState()
       if (current.sessionContext !== sessionContext || current.cartRevision !== cartRevision) return false
-      const { intent, items } = validateSuggestion(result)
-      const turn = { source, intent, productIds: items.map(item => item.productId) }
+      const { intent, items, operations } = validateSuggestion(result)
+      if (operations.some(o => o.op !== 'add' && !(cart[o.productId] >= o.quantity))) {
+        throw Error('Requested removal exceeds the quantity in your bag.')
+      }
+      const turn = { source, intent, productIds: [...items, ...operations].map(item => item.productId) }
       store.setState({ sessionContext: { ...session, history: [...session.history.slice(-2), turn] } })
       return true
     },

@@ -1,0 +1,165 @@
+import { useEffect, useRef, useState } from 'react'
+import { Camera, Mic, Upload } from 'lucide-react'
+
+function stop(stream) {
+  stream?.getTracks().forEach(track => track.stop())
+}
+
+export default function AssistantMedia({ mode, onTranscript, onImage }) {
+  const [notice, setNotice] = useState('')
+  const [listening, setListening] = useState(false)
+  const [camera, setCamera] = useState(false)
+  const [preview, setPreview] = useState(null)
+  const video = useRef(null)
+  const upload = useRef(null)
+  const speech = useRef(null)
+  const stream = useRef(null)
+  const generation = useRef(0)
+
+  function release() {
+    generation.current++
+    const recognition = speech.current
+    speech.current = null
+    recognition?.abort()
+    stop(stream.current)
+    stream.current = null
+  }
+
+  useEffect(() => release, [])
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview.url)
+  }, [preview])
+
+  function clear() {
+    release()
+    setCamera(false)
+    setListening(false)
+    setPreview(null)
+    setNotice('')
+    return generation.current
+  }
+
+  function listen() {
+    clear()
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!Recognition) return setNotice('Speech is unsupported here. Type your request instead.')
+    try {
+      const recognizer = new Recognition()
+      speech.current = recognizer
+      recognizer.lang = 'en-IN'
+      recognizer.onresult = event => {
+        if (speech.current !== recognizer) return
+        const text = event.results[0]?.[0]?.transcript?.trim()
+        clear()
+        if (text) onTranscript(text)
+        setNotice(text ? 'Edit your transcript before sending.' : 'No speech detected. Try again or type.')
+      }
+      recognizer.onerror = event => {
+        if (speech.current !== recognizer) return
+        clear()
+        setNotice(event.error === 'not-allowed' ? 'Microphone denied. Type instead.' :
+          event.error === 'no-speech' ? 'No speech detected. Try again or type.' : 'Speech unavailable. Type instead.')
+      }
+      recognizer.onend = () => {
+        if (speech.current !== recognizer) return
+        speech.current = null
+        setListening(false)
+        setNotice('No speech detected. Try again or type.')
+      }
+      recognizer.start()
+      if (speech.current === recognizer) setListening(true)
+    } catch {
+      clear()
+      setNotice('Microphone unavailable. Type instead.')
+    }
+  }
+
+  async function openCamera() {
+    const id = clear()
+    if (!navigator.mediaDevices?.getUserMedia) return setNotice('Camera unsupported. Upload a photo or type.')
+    setCamera(true)
+    try {
+      const media = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      if (id !== generation.current) return stop(media)
+      stream.current = media
+      video.current.srcObject = media
+      await video.current.play()
+    } catch {
+      if (id !== generation.current) return
+      clear()
+      setNotice('Camera denied or unavailable. Upload a photo or type.')
+    }
+  }
+
+  async function inspect(file, id) {
+    if (id !== generation.current) return
+    try {
+      if (!file || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ||
+        !file.size || file.size > 5000000) throw Error()
+      const bitmap = await createImageBitmap(file)
+      const { width, height } = bitmap
+      bitmap.close()
+      if (width > 2048 || height > 2048 || width * height > 1048576) throw Error()
+      if (generation.current === id) setPreview({ file, url: URL.createObjectURL(file) })
+    } catch {
+      if (generation.current === id) setNotice('Use a valid JPEG, PNG or WebP up to 5 MB, 2048 px per side and 1 megapixel.')
+    }
+  }
+
+  function capture() {
+    const { videoWidth: w, videoHeight: h } = video.current
+    if (!w || !h) return setNotice('Waiting for the camera…')
+    const canvas = document.createElement('canvas')
+    const scale = Math.min(1, 1024 / Math.max(w, h))
+    canvas.width = Math.round(w * scale)
+    canvas.height = Math.round(h * scale)
+    try {
+      canvas.getContext('2d').drawImage(video.current, 0, 0, canvas.width, canvas.height)
+      const id = clear()
+      canvas.toBlob(blob => inspect(blob, id), 'image/jpeg', 0.85)
+    } catch {
+      clear()
+      setNotice('Capture failed. Upload a photo instead.')
+    }
+  }
+
+  async function sample() {
+    const id = clear()
+    try {
+      const response = await fetch('/images/bread.png')
+      if (!response.ok) throw Error()
+      await inspect(await response.blob(), id)
+    } catch {
+      if (id === generation.current) setNotice('Sample unavailable. Try again.')
+    }
+  }
+
+  return <div>
+    {mode === 'live' && <p className="mb-2">Your browser may send speech to its recognition service. Review text or photos before sending.</p>}
+    <div className="ai-actions">
+      {mode === 'sample' ? <button onClick={sample}>Preview bread sample</button> : <>
+        <button onClick={listening ? clear : listen}><Mic size={18} />{listening ? 'Stop listening' : 'Speak'}</button>
+        <button onClick={camera ? clear : openCamera}><Camera size={18} />{camera ? 'Close camera' : 'Camera'}</button>
+        <button onClick={() => upload.current.click()}><Upload size={18} />Upload</button>
+        <input hidden ref={upload} type="file" aria-label="Upload photo" accept="image/png,image/jpeg,image/webp"
+          onChange={e => {
+            const file = e.target.files[0]
+            e.target.value = ''
+            if (file) inspect(file, clear())
+          }} />
+      </>}
+    </div>
+    <p role="status">{listening ? 'Listening…' : notice}</p>
+    <video ref={video} hidden={!camera} muted playsInline className="max-h-64 w-full" />
+    {camera && <button onClick={capture}>Capture photo</button>}
+    {preview && <>
+      <img src={preview.url} alt="Photo to submit" className="mx-auto my-3 max-h-48 rounded-xl" />
+      <p>Blurry? Retake in better light. Include only groceries.</p>
+      <div className="ai-actions">
+        <button className="btn-ai" onClick={() => onImage(preview.file)}>Send photo</button>
+        {mode === 'live' && <button onClick={openCamera}>Retake</button>}
+        <button onClick={clear}>Discard</button>
+      </div>
+    </>}
+  </div>
+}

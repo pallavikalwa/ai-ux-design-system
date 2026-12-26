@@ -87,7 +87,7 @@ it.each(['live', 'sample'])('routes %s through the same guarded adapter', async 
   expect(payload).toMatchObject({
     model: 'gemini-3.5-flash-lite', store: false, generation_config: { max_output_tokens: 1024 },
     response_format: { type: 'text', mime_type: 'application/json', schema: {
-      additionalProperties: false, properties: { operations: { maxItems: 0 } },
+      additionalProperties: false, properties: { operations: { items: { additionalProperties: false, required: ['op', 'productId', 'quantity'] } } },
     } },
   })
   expect(JSON.parse(payload.input)).toEqual({ source: 'text', text: 'Milk' })

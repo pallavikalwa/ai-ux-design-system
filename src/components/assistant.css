@@ -1,0 +1,80 @@
+.assistant {
+  max-width: 1120px;
+  margin: auto;
+  padding: 16px 16px calc(112px + env(safe-area-inset-bottom));
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: var(--color-text-primary);
+}
+.assistant header, .assistant form, .ai-actions, .ai-modes, .assistant h1 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.assistant header { justify-content: space-between; margin-bottom: 16px; }
+.assistant h1, .assistant h2 { font: 700 24px/32px var(--font-manrope); }
+.assistant h1, .assistant h1 svg { color: var(--color-ai-indigo); }
+.ai-grid, .assistant aside, .ai-chat { display: grid; align-items: start; gap: 16px; min-width: 0; }
+.assistant aside, .ai-chat { border-radius: 16px; padding: 16px; background: var(--color-white); }
+.ai-chat { background: var(--color-ai-lavender); }
+.assistant button, .assistant input, .assistant select {
+  min-height: 48px;
+  min-width: 48px;
+  max-width: 100%;
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: var(--color-white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.assistant button { font-weight: 600; }
+.assistant input, .assistant select { border: 1px solid var(--color-text-secondary); width: 100%; }
+.assistant [hidden] { display: none; }
+.assistant button:hover { text-decoration: underline; }
+.assistant button[aria-pressed=true], .assistant button.btn-ai { background: var(--color-ai-indigo); color: var(--color-white); }
+.assistant button:disabled { background: var(--color-disabled); color: var(--color-text-secondary); }
+.ai-modes, .ai-actions { flex-wrap: wrap; }
+.ai-modes button { flex: 1; padding: 8px; }
+.assistant article { border-radius: 12px; background: var(--color-white); padding: 12px; margin-bottom: 8px; }
+.assistant article strong { display: block; color: var(--color-ai-indigo); margin-bottom: 8px; }
+.assistant [role=alert] { color: var(--color-error); background: var(--color-white); padding: 12px; border-radius: 12px; }
+.assistant :is(button,input,select,summary) { scroll-margin-block: 100px; }
+.ai-progress { background: linear-gradient(120deg,var(--color-fresh-mint),var(--color-white)); padding: 12px; }
+@media (min-width: 600px) {
+  .assistant { padding: 32px 32px 112px; }
+  .assistant aside, .ai-chat { padding: 24px; }
+}
+@media (min-width: 1024px) {
+  .ai-grid { grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 24px; }
+}
+
+.ai-plan, .ai-card, .ai-line { display: grid; gap: 12px; min-width: 0; }
+.ai-plan, .ai-card { background: var(--color-white); border-radius: 16px; padding: 16px; }
+.ai-plan { background: var(--color-fresh-mint); }
+.ai-product, .ai-card h3 { display: flex; align-items: center; gap: 12px; }
+.ai-card h3 { font: 700 18px/24px var(--font-manrope); }
+.ai-line { border-bottom: 1px solid var(--color-border); padding-bottom: 12px; }
+.ai-line img { object-fit: contain; height: 64px; }
+.ai-card button:not(:disabled) { background: var(--color-warm-ivory); }
+.ai-card button.ai-confirm:not(:disabled), .ai-card button[aria-pressed=true] {
+  color: var(--color-white); background: var(--color-emerald);
+}
+.ai-chat > *, .ai-grid > *, .ai-card > * { min-width: 0; }
+.ai-chat > div { scroll-margin-bottom: 104px; }
+.assistant button:focus-visible { position: relative; }
+@media (min-width: 600px) {
+  .ai-line { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .ai-line select { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) and (max-width: 1210px) {
+  .ai-line { grid-template-columns: minmax(0, 1fr); }
+}
+.assistant :focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }
+@media (max-width: 380px) {
+  .ai-card { padding: 12px; }
+  .ai-line .ai-actions { gap: 4px; }
+}

@@ -5,9 +5,6 @@ import CategoryStage from './components/CategoryStage'
 import AiHubStage from './components/AiHubStage'
 import ProfileStage from './components/ProfileStage'
 import BottomNav from './components/BottomNav'
-import MicModal from './components/MicModal'
-import CameraModal from './components/CameraModal'
-import AssistantModal from './components/AssistantModal'
 import BagStage from './components/BagStage'
 import ReceiptStage from './components/ReceiptStage'
 import TrackerStage from './components/TrackerStage'
@@ -44,7 +41,6 @@ export default function App() {
   const [tab, setTab] = useState('home')
   const [view, setView] = useState(null) // null | ai | bag | wishlist | receipt | track
   const [productId, setProductId] = useState(null)
-  const [sheet, setSheet] = useState(null) // mic | camera | assistant
   const [activeOrder, setActiveOrder] = useState(null)
   const [toast, setToast] = useState(null)
   const [homeKey, setHomeKey] = useState(0)
@@ -84,7 +80,6 @@ export default function App() {
   const addItems = useCallback(
     (ids, message) => {
       const { addedCount, rejected } = addItemsStore(ids)
-      setSheet(null)
       if (rejected.length > 0 && addedCount === 0) {
         showToast('Item unavailable or stock limit reached')
       } else if (message) {
@@ -136,7 +131,6 @@ export default function App() {
   const wishlistItems = useMemo(() => ITEMS.filter((item) => favs[item.id]), [favs])
 
   const selectTab = (nextTab) => {
-    setSheet(null)
     setProductId(null)
     if (nextTab === 'cart') {
       setView('bag')
@@ -147,13 +141,11 @@ export default function App() {
   }
 
   const openWishlist = () => {
-    setSheet(null)
     setProductId(null)
     setView('wishlist')
   }
 
   const openAi = () => {
-    setSheet(null)
     setProductId(null)
     setView('ai')
   }
@@ -167,7 +159,6 @@ export default function App() {
 
   const resetToHome = () => {
     setView(null)
-    setSheet(null)
     setProductId(null)
     setTab('home')
     setHomeKey((k) => k + 1)
@@ -176,7 +167,6 @@ export default function App() {
   const product = productId ? ITEMS_BY_ID[productId] : null
 
   const openProduct = useCallback((item) => {
-    setSheet(null)
     setProductId(item.id)
   }, [])
 
@@ -237,7 +227,7 @@ export default function App() {
             {...productProps}
             count={count}
             addressLabel={addressLabel}
-            onMic={() => setSheet('mic')}
+            onMic={openAi}
             onOpenAi={openAi}
             onProfile={() => selectTab('profile')}
             onOpenWishlist={openWishlist}
@@ -277,7 +267,7 @@ export default function App() {
           />
         )}
 
-        {view === 'ai' && !product && <AiHubStage onBack={() => setView(null)} onOpenMode={setSheet} />}
+        <AiHubStage active={view === 'ai' && !product} onBack={() => setView(null)} onBag={() => selectTab('cart')} />
 
         {view === 'wishlist' && !product && (
           <WishlistStage
@@ -368,9 +358,6 @@ export default function App() {
         )}
       </main>
 
-      {sheet === 'mic' && <MicModal onClose={() => setSheet(null)} onAdd={addItems} />}
-      {sheet === 'camera' && <CameraModal onClose={() => setSheet(null)} onAdd={addItems} />}
-      {sheet === 'assistant' && <AssistantModal onClose={() => setSheet(null)} onAdd={addItems} />}
 
       {toast && (
         <div className="pointer-events-none fixed inset-x-0 top-4 z-[70] flex justify-center px-4">

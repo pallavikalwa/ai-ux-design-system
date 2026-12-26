@@ -1,5 +1,22 @@
 # QuickAI — Progress & Decision Log
 
+## Batches E–G · 2026-12-26 · base `68aa401` · uncommitted
+
+Started clean (`git rev-parse --show-toplevel HEAD`, `git status --short`). Owner authorized local implementation after Batch A. No genuine provider calls, dependency changes, billing activation, deployment or commit. Checked Wrangler and the ignored local flag (boolean only). Both remain false. Public Worker release gate unchanged.
+
+- **E** replaced the separate modal flows with a persistent in-memory assistant. Mode changes explicitly reset the conversation. Offline Demo is the local default. Live and Sample use only same-origin Worker requests and cannot fall back to fixtures. Added cancellation, reset, retry, clarification, quota, progress and timeout handling. Extended the shared validator and Worker output schema for proposed add/remove/replace operations. The Worker never edits carts. Initial operation-history regression fixed. `npm.cmd run verify` passed build and 45/45 Vitest. After narrowing an ambiguous reset selector, `npm.cmd run test:e2e` passed 2/2 Chromium.
+- **F** added editable browser speech, camera capture, preview, retake, upload and bundled sample photo. Explicit submission only. Discarded media stays out of storage. Close, capture, navigation and reset release tracks. Unsupported and denied states preserve manual entry. `npm.cmd run verify` passed build, 45/45 Vitest, 4/4 Chromium.
+- **G** added review of local catalogue lines, recipe examples, explicit pantry selections, quantity controls, alternatives and smaller baskets. The budget applies to the projected whole bag including delivery. Confirmation checks the session, revision, operations, quantities, stock, current price quote and budget before a single cart update using existing IndexedDB persistence. Offline matching covers examples and catalogue keywords only. Budget and household extraction supports common numeric forms and the breakfast example. No dietary verification.
+- Mocked journey used an edited breakfast transcript for two under ₹300, bread photo, manual pantry selection and text refinement. The client excluded repeated bread, calculated ₹59 for milk and ₹93 after increasing to two, and required confirmation. Camera tests use a synthetic canvas stream. No device permission prompts, real speech service or live Gemini schema compatibility tested. Hosted Free capacity and release review remain pending. The Worker provider timeout can end a request at 15 seconds before the UI's 30-second limit.
+
+### Final E–G verification
+
+- `npm.cmd run verify` passed production build, Vitest 55/55 and Playwright Chromium 7/7, including baseline commerce, denied permissions, malformed upload, camera release, stale reset, quota, invalid response, timeout, explicit confirmation and delivery-inclusive budget checks. `git diff --check` passed with Windows line-ending warnings only.
+- Checked assistant overflow and keyboard access to confirmation with reduced motion at 320, 360, 375, 393, 430, 768, 1024, 1280 and 1440 px. Fixed a test that refocused an already focused button after scrolling. It now uses Tab from the preceding select and checks focus, outline, full visibility and clickability.
+- Visually inspected Offline Demo review captures at `test-results/assistant/review-375.png`, `test-results/assistant/review-768.png` and `test-results/assistant/review-1440.png`. Initial full-page capture placed the fixed nav across products. Recaptured at document height after viewport checks. Final controls, totals and navigation are unobstructed. Generated files are in Playwright's ignored output directory. No real-device, 200% zoom, screen reader or full WCAG audit.
+
+## Earlier Batch A evidence
+
 Date: 2026-12-26 | Checkpoint: `75fbcbc` | **Batch A local genuine AI protocol PASS. Hosted Free capacity remains pending.**
 
 - Owner confirmed Free tier, no linked billing account and zero prior requests/input/output tokens. Authorized this bounded test. Local SQLite startup needed sandbox escalation before any provider call. Ran `tests/feasibility.js` via a one-off Node stdin harness using the local Worker handleAi with a temporary in-memory test override and Miniflare SQLite AiQuota. No browser or microphone involved.

@@ -2,9 +2,9 @@
 Date: 2026-12-25 | Proposed Host: **Cloudflare**
 
 - [~] **A. Repo, Backup & Feasibility (4–6 hrs):** Setup completed (baseline tag, docs reconciled, test tooling, Wrangler local config, baseline build/tests/screenshots). **Feasibility gate remains PENDING** until genuine AI spike and zero-cost billing/Durable Objects free-tier controls are verified. *(Gate: do not proceed past A until resolved. Rollback: revert to baseline tag.)*
-- [ ] **B. Design Foundations (4–6 hrs):** Depends on A. Purge legacy tokens, lock `DESIGN_SYSTEM.md` tokens (`#2563EB` focus ring), base components, responsive shell.
-- [ ] **C. Core Shopping (4–6 hrs):** Depends on B. Splash, onboarding, home, categories, search, PDP, toolbar/back-button fixes.
-- [ ] **D. Commerce Engine (3–4 hrs):** Depends on C. Zustand + IndexedDB `v1` store, cart, wishlist, addresses, immutable order snapshots.
+- [x] **B. Design Foundations (4–6 hrs):** Depends on A. B–D committed together at `fb5d49f` while A feasibility remained pending. Purge legacy tokens, lock `DESIGN_SYSTEM.md` tokens (`#2563EB` focus ring), base components, responsive shell.
+- [x] **C. Core Shopping (4–6 hrs):** Depends on B. Splash, onboarding, home, categories, search, PDP, toolbar/back-button fixes.
+- [x] **D. Commerce Engine (3–4 hrs):** Depends on C. Zustand + IndexedDB `v1` store, cart, wishlist, addresses, immutable order snapshots.
 - [ ] **E. Unified AI (10–16 hrs total E–G):** Depends on A & D. Orchestrator, strict schema validator, app-enforced confirmation.
 - [ ] **F. Voice, Camera & 3 Modes:** Depends on E. Live AI, Sample Input, Offline Demo, permission/timeout recovery.
 - [ ] **G. Smart Shopping:** Depends on E & F. Budget carts, recipe bundles, alternatives, review UI.

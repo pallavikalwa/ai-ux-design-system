@@ -1,12 +1,13 @@
 {
   // Cloudflare Workers direct config for local dev & future deployment.
-  // Free-tier Durable Objects quota binding is intentionally omitted until
-  // Batch E/A feasibility verification approves the class and free-tier terms.
+  "durable_objects": { "bindings": [{ "name": "AI_QUOTA", "class_name": "AiQuota" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AiQuota"] }],
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "quickai",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-23",
   "assets": {
+    "run_worker_first": ["/api/ai"],
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application"

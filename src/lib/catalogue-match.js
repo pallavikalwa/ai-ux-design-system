@@ -13,9 +13,17 @@ const names = ITEMS.flatMap(item =>
 const numbers = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const budgetPattern = /(?:\b(?:under|within|up to|below|budget(?: of)?)\s*(?:₹|rs\.?|inr)?|₹|\brs\.?|\binr)\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)(?!\d|\.\d)/i
 
+export function parsePaise(value) {
+  const parts = /^(\d*)(?:\.(\d{0,2}))?$/.exec(value)
+  if (!parts || !(parts[1] || parts[2])) return undefined
+  const paise = Number(parts[1] + (parts[2] || '').padEnd(2, '0'))
+  return Number.isSafeInteger(paise) ? paise : undefined
+}
+
 export function readBudget(text) {
   const found = text.match(budgetPattern)
-  return found ? Math.round(Number(found[1].replaceAll(',', '')) * 100) : undefined
+  if (!found) return undefined
+  return parsePaise(found[1].replaceAll(',', '')) ?? null
 }
 
 export function listWithoutBudget(text) {
@@ -53,8 +61,15 @@ export function catalogueMatch(text, { session, cart }) {
       clarification: items.length ? null : message,
     }),
   })
-  const clarify = () => result('List product names and pack counts, for example “2 milk and 1 bread under ₹200”.')
+  const mission = /\b(breakfast|brunch|lunch|dinner|supper|meals?|recipes?|cook|menu|plan|party|picnic|groceries for|shopping list for|feed|cooking)\b/i.test(text)
+  const clarify = () => {
+    if (mission) {
+      return { ...result('Catalogue Match matches specific product names. Try items like milk, bread, eggs—live AI meal planning is unavailable in this demo.'), unsupportedMission: true }
+    }
+    return result('List product names and pack counts, for example “2 milk and 1 bread under ₹200”.')
+  }
   if (!plain(text)) return clarify()
+  if (mission && session.dietaryPrefs.length) return clarify()
   if (session.dietaryPrefs.length) return result('I can’t verify dietary preferences. Please check product labels.')
   const budget = readBudget(text)
   if (budget !== undefined && (!budget || budget > 10000000)) return clarify()

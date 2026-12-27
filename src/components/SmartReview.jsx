@@ -3,10 +3,10 @@ import CartPairs from './CartPairs'
 import { useId, useState } from 'react'
 import { Minus, Plus, ShoppingBag } from 'lucide-react'
 import { ITEMS_BY_ID, findAlternatives, formatINR } from '../data/items'
-import { budgetOption, projectCart } from '../lib/smart-cart'
+import { budgetOption, reviewCart } from '../lib/smart-cart'
 import { useQuickAiStore as store } from '../store/useQuickAiStore'
 
-export default function SmartReview({ onOpenProduct, proposal, onDone, onDismiss, setOps }) {
+export default function SmartReview({ onOpenProduct, proposal, onEditCart, onChangeBudget, onDone, onDismiss, setOps }) {
   const detailId = useId()
   const { operations: ops, revision } = proposal
   const session = store(s => s.sessionContext)
@@ -15,14 +15,14 @@ export default function SmartReview({ onOpenProduct, proposal, onDone, onDismiss
   const [failed, setFailed] = useState(false)
 
   if (current !== revision || failed) return <p role="alert">Cart or prices changed. Request a new suggestion.</p>
-  if (!ops.length) return <p>No new items to add. Check your pantry or try another request.</p>
 
   let review, problem
   try {
-    review = projectCart(cart, ops, session)
+    review = reviewCart(cart, ops, session)
   } catch (error) {
     problem = error.message
   }
+  if (!ops.length && !review?.over) return <p>No new items to add. Check your pantry or try another request.</p>
   const blocked = new Set([...session.pantryItems, ...Object.keys(cart),
     ...ops.flatMap(op => [op.productId, op.replaceWithProductId])])
   const smaller = review?.over ? budgetOption(cart, ops, session) : []
@@ -33,7 +33,7 @@ export default function SmartReview({ onOpenProduct, proposal, onDone, onDismiss
   }
   return <div className="ai-card mission-review" role="region" aria-label="Proposed basket">
     <h3><ShoppingBag size={20} /> Proposed basket</h3>
-    <p>{Object.keys(cart).length ? 'Totals include your current cart. ' : ''}Nothing changes in your cart until you confirm.</p>
+    <p>Nothing changes in your cart until you confirm.</p>
     {ops.map((op, index) => {
       const key = op.op === 'replace' ? 'replaceWithProductId' : 'productId'
       const item = ITEMS_BY_ID[op[key]]
@@ -74,18 +74,40 @@ export default function SmartReview({ onOpenProduct, proposal, onDone, onDismiss
       onSelect={item => setOps([...ops, { op: 'add', productId: item.id, quantity: 1 }])} />}
     <div aria-live="polite">
       {problem || <>
-        <p>Cart subtotal {formatINR(review.bill.subtotal)} · Delivery {formatINR(review.bill.delivery)}</p>
-        <h3>Cart total {formatINR(review.bill.total)}</h3>
-        {session.budget !== null && <p className={review.over ? 'font-semibold text-[var(--color-error)]' : 'font-semibold text-[var(--color-deep-forest)]'}>
-          {review.over ? 'Over budget by ' : 'Remaining budget '}{formatINR(Math.abs(session.budget - review.bill.total))}
-          {' · Limit '}{formatINR(session.budget)} including fees
-        </p>}
+        <Breakdown review={review} budget={session.budget} additionsOnly={ops.every(op => op.op === 'add')} />
+        {review.over && <div className="ai-actions mt-3">
+          <button onClick={onEditCart}>Edit current cart</button>
+          <button onClick={onChangeBudget}>Change budget</button>
+        </div>}
         {smaller.length > 0 && <button onClick={() => setOps(smaller)}>Review smaller basket within budget</button>}
       </>}
     </div>
     <div className="ai-actions">
-      <button className="ai-confirm" disabled={!review || review.over} onClick={confirm}>Confirm cart changes</button>
+      <button className="ai-confirm" disabled={!ops.length || !review || review.over} onClick={confirm}>Confirm cart changes</button>
       <button onClick={onDismiss}>Dismiss</button>
     </div>
+  </div>
+}
+
+function Breakdown({ review, budget, additionsOnly }) {
+  const { bill, existing, change, over } = review
+  const rows = [
+    ['Existing cart subtotal', formatINR(existing)],
+    [additionsOnly ? 'Proposed additions subtotal' : 'Net proposed changes',
+      (change < 0 ? '−' : '+') + formatINR(Math.abs(change))],
+    ['Delivery fee', formatINR(bill.delivery)],
+  ]
+  return <div className="grid gap-2 tabular-nums">
+    <dl className="grid gap-2">
+      {rows.map(([label, amount]) => <div key={label} className="flex flex-wrap justify-between gap-x-2">
+        <dt>{label}</dt>{' '}<dd className="font-semibold">{amount}</dd>
+      </div>)}
+    </dl>
+    <p className="border-t border-[var(--color-border)] pt-2 text-lg font-bold">Combined cart total {formatINR(bill.total)}</p>
+    <p className={over ? 'font-semibold text-[var(--color-error)]' : 'font-semibold text-[var(--color-deep-forest)]'}>
+      {budget === null ? 'No budget set' : over
+        ? <>Over budget by {formatINR(bill.total - budget)} · Limit {formatINR(budget)} including fees</>
+        : <>{formatINR(budget - bill.total)} remaining within {formatINR(budget)} budget</>}
+    </p>
   </div>
 }

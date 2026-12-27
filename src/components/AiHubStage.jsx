@@ -4,7 +4,7 @@ import { useQuickAiStore as store } from '../store/useQuickAiStore'
 import { prepareTurn, validateSuggestion } from '../lib/ai-session'
 import { ask, breakfast, refine } from '../lib/assistant'
 import { ITEMS, ITEMS_BY_ID, formatINR } from '../data/items'
-import { catalogueMatch, listWithoutBudget, pantryRemoval, readBudget, removalTarget } from '../lib/catalogue-match'
+import { catalogueMatch, listWithoutBudget, pantryRemoval, parsePaise, readBudget, removalTarget } from '../lib/catalogue-match'
 import SmartReview from './SmartReview'
 import ImageCandidates from './ImageCandidates'
 import { proposedChanges } from '../lib/smart-cart'
@@ -19,6 +19,10 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
   const lastOrder = store(s => s.orders[0])
   const input = useRef(null)
   const [draft, setDraft] = useState('')
+  const budgetInput = useRef(null)
+  const editingCart = useRef(null)
+  const [budgetOpen, setBudgetOpen] = useState(false)
+  const [guidance, setGuidance] = useState('')
   const [limit, setLimit] = useState('')
   const [limitInvalid, setLimitInvalid] = useState(false)
   const [statedPeople, setStatedPeople] = useState(null)
@@ -41,10 +45,24 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
 
   function editLimit(field) {
     setLimit(field.value)
-    setLimitInvalid(!field.validity.valid)
-    if (!field.validity.valid) return
-    const budget = field.value === '' ? null : Math.round(field.valueAsNumber * 100)
-    store.setState({ sessionContext: { ...session, budget } })
+    const budget = field.value === '' ? null : parsePaise(field.value)
+    const invalid = !field.validity.valid || budget === undefined || (budget !== null && (budget <= 0 || budget > 10000000))
+    setLimitInvalid(invalid)
+    if (catalogue) setProposal(null)
+    if (!invalid) store.setState({ sessionContext: { ...session, budget } })
+  }
+
+  function changeBudget() {
+    if (!catalogue) setBudgetOpen(true)
+    requestAnimationFrame(() => {
+      budgetInput.current?.focus()
+      budgetInput.current?.scrollIntoView({ block: 'center' })
+    })
+  }
+
+  function editCart() {
+    editingCart.current = { proposal, lastOrder }
+    onBag()
   }
 
   function togglePantry(id) {
@@ -90,8 +108,16 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
   }
 
   useEffect(() => {
-    if (active) heading.current?.focus()
-    else discardRequest()
+    if (active) {
+      heading.current?.focus()
+      const edit = editingCart.current
+      editingCart.current = null
+      // Only an explicit cart edit may re-quote the same proposed additions.
+      if (edit && edit.proposal === proposal && edit.lastOrder === lastOrder &&
+          proposal.operations.every(op => op.op === 'add')) {
+        setProposal({ ...proposal, key: ++sequence.current, revision: store.getState().cartRevision })
+      }
+    } else discardRequest()
     return () => request.current?.abort()
   }, [active])
 
@@ -100,6 +126,8 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
   }, [messages, error])
 
   function reset(next) {
+    setBudgetOpen(false)
+    setGuidance('')
     setLimit('')
     setLimitInvalid(false)
     setStatedPeople(null)
@@ -132,6 +160,7 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
     setConfirmed(false)
     setError('')
     setDetection(null)
+    setGuidance('')
     setBusy('Checking your request…')
     const timers = [
       setTimeout(() => setBusy('Still working…'), 5000),
@@ -162,6 +191,12 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
       const target = !image && !local && mode === 'live' && removalTarget(text, turn.context)
       if (target === 'ambiguous') throw Error('Remove from the proposed basket or your actual cart? Please specify which.')
       const match = local ? catalogueMatch(text, turn.context) : null
+      if (match?.unsupportedMission) {
+        setProposal(null)
+        setGuidance(match.suggestion.message)
+        input.current?.focus()
+        return
+      }
       const result = local ? match.suggestion : await ask({ mode: sampleImage ? 'sample' : mode, source, text, image, context: turn.context, signal: controller.signal })
       if (controller.signal.aborted) return
       if (!turn.accept(result, target)) throw Error('Cart or conversation changed. Try again.')
@@ -212,6 +247,7 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
     setError('')
     setOfferMatch(null)
     setSource(origin)
+    setGuidance('')
     setDraft(text)
     input.current?.focus()
   }
@@ -240,6 +276,11 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
   }
 
   if (!active) return null
+  const budgetField = <label>Budget in ₹ (optional)
+    <input ref={budgetInput} type="number" id="mission-budget" min="0.01" max="100000" step="0.01" inputMode="decimal"
+      value={limit} placeholder="No limit" aria-invalid={limitInvalid} onChange={event => editLimit(event.target)} />
+  </label>
+  const budgetWarning = limitInvalid && <p role="alert">Enter ₹0.01 to ₹1,00,000 with up to two decimal places.</p>
   return <section className="assistant">
     <header>
       <button className="size-11 shrink-0" aria-label="Back" onClick={onBack}><ArrowLeft /></button>
@@ -281,20 +322,18 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
               if (list) send(list, source, undefined, true)
             }}>
               <label htmlFor="mission-list" className="font-bold text-lg">Shopping list</label>
-              <p id="mission-hint">Enter product names and pack counts. Separate items with commas or Shift + Enter.</p>
+              <p id="mission-hint">Match product names or keywords with pack quantities. Separate items with commas or Shift + Enter.</p>
               <textarea id="mission-list" ref={input} rows={3} maxLength={500} value={draft}
-                aria-label="Shopping request" aria-describedby="mission-hint" placeholder="2 milk, 1 bread"
+                aria-label="Shopping request" aria-describedby={guidance ? 'mission-guidance' : 'mission-hint'} placeholder="e.g., 2 milk, 1 brown bread, 6 eggs"
                 onKeyDown={event => {
                   if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                     event.preventDefault()
                     event.currentTarget.form.requestSubmit()
                   }
                 }} onChange={event => compose(event.target.value, source)} />
+              {guidance && <p role="alert" id="mission-guidance">{guidance}</p>}
               <div className="mission-fields">
-                <label>Budget in ₹ (optional)
-                  <input type="number" id="mission-budget" min="0.01" max="100000" step="0.01" inputMode="decimal"
-                    value={limit} placeholder="No limit" aria-invalid={limitInvalid} onChange={event => editLimit(event.target)} />
-                </label>
+                {budgetField}
                 <label>Already at home
                   <select value="" onChange={event => togglePantry(event.target.value)}>
                     <option value="" disabled>Exclude an item</option>
@@ -303,7 +342,7 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
                   </select>
                 </label>
               </div>
-              {limitInvalid && <p role="alert">Enter ₹0.01 to ₹1,00,000 with up to two decimal places.</p>}
+              {budgetWarning}
               {session.pantryItems.length > 0 && <div className="ai-actions">Excluded
                 {session.pantryItems.map(id => <button type="button" key={id} onClick={() => togglePantry(id)}
                   aria-label={'Include ' + ITEMS_BY_ID[id].name}>{ITEMS_BY_ID[id].name} ×</button>)}
@@ -311,6 +350,7 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
               <p>Budget includes your current cart and delivery.</p>
               <button type="submit" className="btn-ai" aria-label="Send request" disabled={!draft.trim() || limitInvalid}>Review basket</button>
             </form>}
+            {!catalogue && budgetOpen && <div className="mission-fields">{budgetField}{budgetWarning}</div>}
             {lastOrder && mode !== 'sample' && <button onClick={repeatOrder}><History size={18} />Repeat my order</button>}
             {mode !== 'offline' && <AssistantMedia key={generation} mode={catalogue ? 'catalogue' : mode}
               onDescribe={() => input.current?.focus()}
@@ -348,6 +388,7 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
           {detection && <ImageCandidates detection={detection} proposal={proposal}
             onChoose={chooseCandidate} onDismiss={() => setDetection(null)} />}
           {proposal && !busy && !error && !limitInvalid && <SmartReview key={proposal.key} onOpenProduct={onOpenProduct} proposal={proposal}
+            onEditCart={editCart} onChangeBudget={changeBudget}
             setOps={operations => setProposal({ ...proposal, operations })}
             onDismiss={() => setProposal(null)}
             onDone={() => { setDetection(null); setProposal(null); setDraft(''); setConfirmed(true) }} />}

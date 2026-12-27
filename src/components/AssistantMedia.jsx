@@ -116,7 +116,7 @@ export default function AssistantMedia({ mode, onTranscript, onImage, onClear, o
         {!speech.busy && !speech.denied && <button onClick={listen}><Mic size={18} />Speak</button>}
         {speech.busy && <button onClick={speech.cancel}>Cancel voice</button>}
         <button aria-haspopup={camera ? undefined : 'dialog'} onClick={camera ? clear : () => sheet.current.showModal()}>
-          <Camera size={18} />{camera ? 'Close camera' : 'Camera'}
+          <Camera size={18} />{camera ? 'Close camera' : mode === 'catalogue' ? 'Sample photo demo' : 'Camera'}
         </button>
         <dialog ref={sheet} className="ai-sheet" aria-labelledby="photo-heading">
           <h2 id="photo-heading">Add a photo</h2>

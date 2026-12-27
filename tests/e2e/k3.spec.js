@@ -88,10 +88,10 @@ test('shopping cards, switches, saved addresses and dialogs', async ({ page }) =
   await page.getByRole('navigation').getByRole('button', { name: 'Ask QuickAI' }).click()
   await checkHint(page.getByLabel('Shopping request'))
   await inspect(page, 'assistant')
-  await b('Camera').click()
+  await b('Sample photo demo').click()
   await wrap(page, b('Take a photo'), b('Cancel'))
   await page.keyboard.press('Escape')
-  await expect(b('Camera')).toBeFocused()
+  await expect(b('Sample photo demo')).toBeFocused()
 })
 
 test('review focus, nested catalogue, reduced motion and demo progress', async ({ page }) => {

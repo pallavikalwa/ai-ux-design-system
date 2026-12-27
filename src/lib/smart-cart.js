@@ -2,7 +2,13 @@ import { ITEMS_BY_ID, computeBill } from '../data/items'
 import { validOperations, validItems } from './ai-session'
 
 export function projectCart(cart, operations, session) {
-  if (!validOperations(operations) || !operations.length) throw Error('Choose a valid set of changes.')
+  if (!operations?.length) throw Error('Choose a valid set of changes.')
+  return reviewCart(cart, operations, session)
+}
+
+// An empty edit can display the current bill, but projectCart never authorizes it.
+export function reviewCart(cart, operations, session) {
+  if (!validOperations(operations)) throw Error('Choose a valid set of changes.')
   const next = { ...cart }
   for (const { op, productId, replaceWithProductId, quantity } of operations) {
     if (op !== 'add') {
@@ -20,9 +26,11 @@ export function projectCart(cart, operations, session) {
   if (!validItems(items)) throw Error('Check quantities and available stock.')
   const lines = items.map(({ productId, quantity }) => ({ item: ITEMS_BY_ID[productId], qty: quantity }))
   const bill = computeBill(lines)
+  const existing = Object.entries(cart).reduce((sum, [id, qty]) => sum + ITEMS_BY_ID[id].price * qty, 0)
+  const change = bill.subtotal - existing
   const over = session.budget !== null && bill.total > session.budget
   const quote = JSON.stringify([operations, next, lines.map(l => l.item.price), bill, session.budget])
-  return { next, bill, over, quote }
+  return { next, bill, existing, change, over, quote }
 }
 
 export function proposedChanges(result, session) {

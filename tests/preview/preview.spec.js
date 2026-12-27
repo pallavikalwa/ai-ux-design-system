@@ -10,7 +10,7 @@ test('Wrangler serves the SPA and product links with the assistant disabled', as
   let submissions = 0
   page.on('request', req => { if (req.url().endsWith('/api/ai')) submissions++ })
   await page.getByLabel('Send request').click()
-  await expect(page.getByText('Cart total ₹59')).toBeVisible()
+  await expect(page.getByText('Combined cart total ₹59')).toBeVisible()
   expect(submissions).toBe(0)
   const response = await page.request.get('/api/ai')
   expect(response.status()).toBe(503)

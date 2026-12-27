@@ -17,6 +17,8 @@ it('only records explicitly owned products, never a bare removal or an ambiguous
 })
 
 it('keeps paise and rejects partial decimal matches', () => {
+  expect(readBudget('under ₹0.29')).toBe(29)
+  expect(readBudget('under ₹1000000000000000000')).toBeNull()
   expect(readBudget('under ₹300.25.')).toBe(30025)
   expect(readBudget('under ₹300.256')).toBeUndefined()
 })

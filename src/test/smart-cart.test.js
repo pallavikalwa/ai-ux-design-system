@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { budgetOption, projectCart, proposedChanges } from '../lib/smart-cart'
+import { budgetOption, projectCart, proposedChanges, reviewCart } from '../lib/smart-cart'
 import { validateSuggestion } from '../lib/ai-session'
 import { useQuickAiStore as store } from '../store/useQuickAiStore'
 
@@ -40,4 +40,16 @@ it('rejects missing confirmation, changed quotes and duplicate submissions', () 
   expect(state.confirmProposal({ ...review, confirmed: true })).toBe(true)
   expect(state.confirmProposal({ ...review, confirmed: true })).toBe(false)
   expect(store.getState().cart).toEqual({ milk: 1 })
+})
+
+it('keeps integer paise across mixed changes and skips without authorizing an empty edit', () => {
+  expect(projectCart({ bread: 1 }, [replace], session)).toMatchObject({ existing: 4500, change: -1100 })
+  expect(projectCart({ milk: 1 }, [{ ...add, op: 'remove' }], session)).toMatchObject({ existing: 3400, change: -3400 })
+  expect(reviewCart({ gummies: 1 }, [], session)).toMatchObject({
+    existing: 24900, change: 0, bill: { delivery: 0, total: 24900 }, over: true,
+  })
+  expect(() => projectCart({ gummies: 1 }, [], session)).toThrow()
+  for (const budget of [5899, 5900, 5901]) {
+    expect(projectCart({}, [add], { ...session, budget }).over).toBe(budget < 5900)
+  }
 })

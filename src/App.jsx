@@ -57,6 +57,7 @@ export default function App() {
   const toggleWishlist = useQuickAiStore((s) => s.toggleWishlist)
   const moveToBagStore = useQuickAiStore((s) => s.moveToBag)
   const addAddress = useQuickAiStore((s) => s.addAddress)
+  const updateAddress = useQuickAiStore((s) => s.updateAddress)
   const deleteAddress = useQuickAiStore((s) => s.deleteAddress)
   const setDefaultAddress = useQuickAiStore((s) => s.setDefaultAddress)
   const togglePreference = useQuickAiStore((s) => s.togglePreference)
@@ -71,7 +72,7 @@ export default function App() {
     return ITEMS.some(item => item.id === id) ? id : null
   })
   const { back, sheet, setSheet } = useNavigation(tab, view, productId, setTab, setView, setProductId)
-  const [activeOrder, setActiveOrder] = useState(null)
+  const [searchQuery, setSearchQuery] = useState('')
   const [toast, setToast] = useState(null)
   const [recent, setRecent] = useState([])
   useEffect(() => {
@@ -109,7 +110,7 @@ export default function App() {
 
   const defaultAddr = addresses.find((a) => a.isDefault) || addresses[0]
   const addressLabel = defaultAddr
-    ? `${defaultAddr.label} · ${defaultAddr.line1}, ${defaultAddr.city}`
+    ? `${defaultAddr.label} · ${[defaultAddr.line1, defaultAddr.line2, defaultAddr.city].filter(Boolean).join(', ')}`
     : 'HOME · Demo address'
 
   const addItems = useCallback(
@@ -200,7 +201,6 @@ export default function App() {
   const handleFinalize = async delivery => {
     const snapshot = await finalizeOrder(delivery)
     if (!snapshot) return
-    setActiveOrder(snapshot)
     setView('confirmed')
   }
 
@@ -249,7 +249,8 @@ export default function App() {
   const cartVisible = (view === null || view === 'search') && !product && (tab === 'home' || tab === 'category') && count > 0
   const checkout = ['bag', 'review', 'catalogue'].includes(view)
   const navActiveTab = checkout ? 'cart' : tab
-  const currentOrder = activeOrder || orders[0] || null
+  const [orderScreen, orderId] = (view || '').split(':')
+  const currentOrder = orderId ? orders.find(order => order.id === orderId) : orders[0]
 
   if (!hydrated || intro) return <Intro />
   if (!onboardingCompleted) {
@@ -276,7 +277,8 @@ export default function App() {
             <HomeStage drawerOpen={sheet === screen} openDrawer={() => setSheet(screen)} {...productProps} onBrowse={browseCategory} search={screen === 'search'} recent={recent} orders={orders}
               addresses={addresses} onAddress={setDefaultAddress} count={count}
               onSearch={openSearch} onBack={back}
-              onMic={openAi} onOpenAi={openAi} onProfile={() => selectTab('profile')}
+              query={screen === 'search' ? searchQuery : ''} setQuery={setSearchQuery}
+              onOpenAi={openAi} onProfile={() => selectTab('profile')}
               onOpenWishlist={openWishlist} wishlistCount={wishlistItems.length} />
           </div>
         ))}
@@ -296,6 +298,8 @@ export default function App() {
             orders={orders}
             addresses={addresses}
             onAddAddress={addAddress}
+            onUpdateAddress={updateAddress}
+            onOpenOrder={(screen, id) => setView(screen + ':' + id)}
             onDeleteAddress={deleteAddress}
             onSetDefaultAddress={setDefaultAddress}
             settings={preferences}
@@ -304,7 +308,7 @@ export default function App() {
             onOpenWishlist={openWishlist}
             onResetDemoData={async () => {
               await resetDemoData()
-              setActiveOrder(null)
+              setSearchQuery('')
               setRecent([])
               setHomeKey(k => k + 1)
               setView(null)
@@ -352,16 +356,16 @@ export default function App() {
           <Confirmation onOpenProduct={openProduct} onBack={back} order={currentOrder} onReceipt={() => setView('receipt')} onTrack={() => setView('track')} />
         )}
 
-        {view === 'receipt' && !product && currentOrder && (
+        {orderScreen === 'receipt' && !product && currentOrder && (
           <ReceiptStage onOpenProduct={openProduct}
             order={currentOrder}
-            onConfirm={() => setView('track')}
+            onConfirm={() => setView('track:' + currentOrder.id)}
             onHome={resetToHome}
             onBack={back}
           />
         )}
 
-        {view === 'track' && !product && currentOrder && (
+        {orderScreen === 'track' && !product && currentOrder && (
           <TrackerStage onOpenProduct={openProduct}
             order={currentOrder}
             onHome={resetToHome}

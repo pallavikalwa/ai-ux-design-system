@@ -5,14 +5,24 @@ const suggestion = {
   intent: 'build_cart', message: 'Breakfast ideas', clarification: null, operations: [],
   items: ['milk', 'bread'].map(productId => ({ productId, quantity: 1 })),
 }
+// Exercise provider contracts through the development controls with intercepted requests.
+test.use({ baseURL: 'http://127.0.0.1:4174' })
+async function selectMockMode(ui) {
+  await ui.getByText('Development tools').click()
+  await ui.getByRole('button', { name: 'Live AI', exact: true }).click()
+  await ui.getByText('Development tools').click()
+}
+
 test.beforeEach(async ({ page }) => {
+  await page.route('**/api/ai', route => route.abort())
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto('/')
   await page.getByRole('button', { name: /browse as guest/i }).click()
   await page.getByRole('navigation', { name: /main navigation/i }).getByRole('button', { name: 'Ask QuickAI' }).click()
+  await selectMockMode(page.locator('.assistant'))
 })
 
-test('production isolation, quota, invalid response and reset during a request', async ({ page }) => {
+test('quota, invalid response and reset during a request', async ({ page }) => {
   const ui = page.locator('.assistant')
   let calls = 0
   let release
@@ -25,7 +35,6 @@ test('production isolation, quota, invalid response and reset during a request',
     await route.fulfill({ json: suggestion })
   })
   await expect(ui.getByText('Shop offline')).toHaveCount(0)
-  await expect(ui.getByText('Development tools')).toHaveCount(0)
   await ui.getByRole('textbox').fill('Milk')
   await ui.getByLabel('Send request').click()
   await expect(ui.getByRole('alert')).toContainText('limit reached')
@@ -313,6 +322,7 @@ test('punctuated breakfast budget survives bread photo and voice correction unti
   await ui.getByText('Confirm bag changes').click()
   await expect(ui.getByText('View bag')).toBeVisible()
   await ui.getByRole('button', { name: 'New conversation' }).click()
+  await selectMockMode(ui)
   await box.fill('Milk')
   await send.click()
   await expect.poll(() => turns.length).toBe(5)
@@ -370,6 +380,7 @@ test('fee guard, keyboard, responsive review and screenshots', async ({ page }) 
   await ui.getByRole('textbox').press('Enter')
   await expect(ui.getByText('Confirm bag changes')).toBeDisabled()
   await ui.getByRole('button', { name: 'New conversation' }).click()
+  await selectMockMode(ui)
   await ui.getByText('Plan a meal').click()
   await ui.getByLabel('Send request').click()
   await expect(ui.getByText('Bag total ₹104')).toBeVisible()
@@ -457,7 +468,7 @@ test('availability, retained input and explicit fallback', async ({ page }) => {
     const response = failures.length ? failures.shift() : { json: suggestion }
     return response ? route.fulfill(response) : route.abort()
   })
-  await expect(ui.getByText('Sample Input')).toHaveCount(0)
+  await expect(ui.getByText('Sample Input')).toBeHidden()
   for (const step of ['welcome', 'sheet', 'disabled']) {
     if (step === 'disabled') {
       await ui.getByRole('textbox').fill('Milk')

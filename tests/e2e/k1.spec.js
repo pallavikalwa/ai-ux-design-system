@@ -45,7 +45,7 @@ test('catalogue relationships and unavailable category routes', async ({ page })
   await expect(page.getByRole('button', { name: /^Electronics.*items/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('explicit local match keeps the bag untouched until an affordable edit is confirmed', async ({ page }) => {
+test('default local match keeps the bag untouched until an affordable edit is confirmed', async ({ page }) => {
   test.setTimeout(90000)
   let calls = 0
   await page.route('**/api/ai', route => {
@@ -58,11 +58,10 @@ test('explicit local match keeps the bag untouched until an affordable edit is c
     await ui.getByRole('textbox').fill(text)
     await ui.getByLabel('Send request').click()
   }
-  await submit('2 milk and bread under ₹120')
-  await expect(ui.getByRole('log')).toBeEmpty()
-  const opt = ui.getByText('Use Catalogue Match')
+  await expect(ui.getByText('Development tools')).toHaveCount(0)
+  const opt = ui.getByText('Catalogue Match available · Live AI and photo recognition unavailable in this demo')
   await capture(page, 'fallback', opt)
-  await opt.click()
+  await submit('2 milk and bread under ₹120')
   const confirm = ui.getByText('Confirm bag changes')
   await expect(ui.getByText('Bag total ₹138')).toBeVisible()
   await expect(confirm).toBeDisabled()
@@ -85,7 +84,7 @@ test('explicit local match keeps the bag untouched until an affordable edit is c
   await expect(confirm).toHaveCount(0)
   await submit('batteries')
   await expect(ui.getByText('Browse Electronics')).toBeVisible()
-  expect(calls).toBe(1)
+  expect(calls).toBe(0)
   await page.getByRole('navigation').getByRole('button', { name: /Cart/ }).click()
   const pairs = page.getByText('Pairs well with', { exact: true })
   await capture(page, 'smart-cart', pairs)
@@ -93,31 +92,37 @@ test('explicit local match keeps the bag untouched until an affordable edit is c
   await expect(page.getByRole('heading', { name: 'Instant Coffee Jar' })).toBeVisible()
 })
 
-test('sample is inspected and explicitly sent as image, cancellation discards a late answer', async ({ page }) => {
-  test.setTimeout(60000)
-  let calls = 0, release
-  const pending = new Promise(resolve => { release = resolve })
-  let metadata
-  await page.route('**/api/ai', async route => {
-    calls++
-    metadata = JSON.parse(Buffer.from(route.request().headers()['x-ai-input'], 'base64').toString())
-    await pending
-    await route.fulfill({ json: { status: 'matched', candidates: ['bread'] } })
+test.describe('mocked photo transport', () => {
+  test.use({ baseURL: 'http://127.0.0.1:4174' })
+  test('sample is inspected and explicitly sent as image, cancellation discards a late answer', async ({ page }) => {
+    test.setTimeout(60000)
+    let calls = 0, release
+    const pending = new Promise(resolve => { release = resolve })
+    let metadata
+    await page.route('**/api/ai', async route => {
+      calls++
+      metadata = JSON.parse(Buffer.from(route.request().headers()['x-ai-input'], 'base64').toString())
+      await pending
+      await route.fulfill({ json: { status: 'matched', candidates: ['bread'] } })
+    })
+    await page.getByRole('navigation').getByRole('button', { name: 'Ask QuickAI' }).click()
+    const ui = page.locator('.assistant')
+    await ui.getByText('Development tools').click()
+    await ui.getByRole('button', { name: 'Live AI', exact: true }).click()
+    await ui.getByText('Development tools').click()
+    await ui.getByText('Camera', { exact: true }).click()
+    await ui.getByText('Use sample image (bread)').click()
+    await expect(ui.getByAltText('Photo to submit')).toBeVisible()
+    await capture(page, 'sample', ui.getByText('Send photo'))
+    expect(calls).toBe(0)
+    await ui.getByText('Send photo').click()
+    await expect.poll(() => calls).toBe(1)
+    expect(metadata).toMatchObject({ mode: 'sample', source: 'image' })
+    await ui.getByText('Cancel', { exact: true }).filter({ visible: true }).click()
+    release()
+    await expect(ui.getByAltText('Photo to submit')).toBeVisible()
+    await ui.getByText('Discard').click()
+    await expect(ui.getByRole('log')).toBeEmpty()
+    await expect(ui.getByText('Confirm bag changes')).toHaveCount(0)
   })
-  await page.getByRole('navigation').getByRole('button', { name: 'Ask QuickAI' }).click()
-  const ui = page.locator('.assistant')
-  await ui.getByText('Camera', { exact: true }).click()
-  await ui.getByText('Use sample image (bread)').click()
-  await expect(ui.getByAltText('Photo to submit')).toBeVisible()
-  await capture(page, 'sample', ui.getByText('Send photo'))
-  expect(calls).toBe(0)
-  await ui.getByText('Send photo').click()
-  await expect.poll(() => calls).toBe(1)
-  expect(metadata).toMatchObject({ mode: 'sample', source: 'image' })
-  await ui.getByText('Cancel', { exact: true }).filter({ visible: true }).click()
-  release()
-  await expect(ui.getByAltText('Photo to submit')).toBeVisible()
-  await ui.getByText('Discard').click()
-  await expect(ui.getByRole('log')).toBeEmpty()
-  await expect(ui.getByText('Confirm bag changes')).toHaveCount(0)
 })

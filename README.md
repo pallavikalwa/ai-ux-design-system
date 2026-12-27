@@ -4,15 +4,15 @@
 
 QuickAI is a grocery shopping prototype. You can browse as a guest, compare products, save favourites, review delivery fees and check out with demo payment. Orders, receipts and tracking are simulated. Use sample details only.
 
-**Live AI is disabled on the public Worker.** Manual shopping works independently. Catalogue Match is an explicitly selected, local text matcher for product names and pack counts. It cannot identify photos or plan a meal.
+**Live AI is disabled on the public Worker.** Manual shopping works independently. Catalogue Match checks product names and pack counts locally. It cannot identify photos or plan a meal.
 
 ## Try the demo
 
 1. Choose **Browse as guest**. Search for milk, open Fresh Milk and add a pack to the cart.
 2. Review the order. A single ₹34 pack costs ₹59 with ₹25 delivery. Confirm the demo order, open the receipt and reload to find the order in Profile.
-3. Open **Ask QuickAI** and enter `2 milk and bread under ₹120`. The disabled assistant offers **Use Catalogue Match** or **Continue Shopping**. Choose Catalogue Match. The ₹138 proposal exceeds the limit. Decrease milk to one pack to reach ₹104, then explicitly confirm to change the bag.
+3. Open **Ask QuickAI** and enter `2 milk and bread under ₹120`. This checkout defaults to Catalogue Match. On the earlier hosted release, choose **Use Catalogue Match** when offered. The ₹138 proposal exceeds the limit. Decrease milk to one pack to reach ₹104, then explicitly confirm to change the bag.
 
-The initial assistant submission reaches the disabled Worker endpoint, which returns HTTP 503 with `AI_DISABLED`. Once selected, Catalogue Match processes text in the browser. Avoid submitting personal data or private photos. Browser speech recognition may use an external service.
+The Sprint 1 demo processes shopping lists in the browser without submitting them to the disabled endpoint. Photos stay in preview while you describe an item. The home mic opens editable voice search. Browser speech recognition may use an external service. Use sample data only.
 
 ## How it works
 

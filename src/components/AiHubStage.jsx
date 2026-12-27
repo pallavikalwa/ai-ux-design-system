@@ -11,11 +11,11 @@ import { proposedChanges } from '../lib/smart-cart'
 import './assistant.css'
 import AssistantMedia from './AssistantMedia'
 
-const modes = { offline: 'Offline Demo', live: 'Live AI', sample: 'Sample Input' }
+const modes = { catalogue: 'Catalogue Match', offline: 'Offline Demo', live: 'Live AI', sample: 'Sample Input' }
 
 export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, onOpenProduct }) {
   const session = store(s => s.sessionContext)
-  const [mode, setMode] = useState('live')
+  const [mode, setMode] = useState('catalogue')
   const lastOrder = store(s => s.orders[0])
   const input = useRef(null)
   const [draft, setDraft] = useState('')
@@ -29,6 +29,7 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
   const [error, setError] = useState('')
   const [offerMatch, setOfferMatch] = useState(null)
   const [matching, setMatching] = useState(false)
+  const catalogue = mode === 'catalogue' || matching
   const request = useRef(null)
   const sequence = useRef(0)
   const retry = useRef(null)
@@ -107,6 +108,8 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
 
   async function send(text, source = 'text', image, local = false, sampleImage = false) {
     if (request.current) return
+    if (catalogue && image) return
+    local = local || catalogue
     const controller = new AbortController()
     request.current = controller
     retry.current = null
@@ -217,9 +220,12 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
     <header>
       <button className="size-11 shrink-0" aria-label="Back" onClick={onBack}><ArrowLeft /></button>
       <h1 tabIndex={-1} ref={heading}>Ask QuickAI</h1>
-      <button className="ai-new" aria-label="New conversation" onClick={() => reset('live')}><RotateCcw size={16} />New Conversation</button>
+      <button className="ai-new" aria-label="New conversation" onClick={() => reset('catalogue')}><RotateCcw size={16} />New Conversation</button>
     </header>
     <div className="ai-chat">
+      {mode === 'catalogue' && <p className="ai-plan text-sm font-semibold text-[var(--color-ai-indigo)]">
+        Catalogue Match available · Live AI and photo recognition unavailable in this demo
+      </p>}
       {import.meta.env.DEV && <details>
         <summary>Development tools</summary>
         <div className="ai-actions">
@@ -231,9 +237,9 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
       {!messages.length && <div className="ai-welcome">
         <Sparkles size={32} aria-hidden="true" />
         <h2>What's on your list?</h2>
-        <p>Shop smarter with your voice, camera or a simple message.</p>
+        <p>{catalogue ? 'Type or say product names and quantities. Review your list before adding it to the bag.' : 'Shop with your voice, camera or a message.'}</p>
         <div className="ai-suggestions">
-          <button disabled={!!busy} onClick={() => compose(breakfast)}><CookingPot />Plan a meal</button>
+          <button disabled={!!busy} onClick={() => compose(catalogue ? 'Milk and bread' : breakfast)}><CookingPot />{catalogue ? 'Milk and bread' : 'Plan a meal'}</button>
           <button disabled={!!busy} onClick={() => compose('Milk and bread under ₹200')}><Wallet />Shop on a budget</button>
           <button disabled={!!busy} onClick={() => compose('Find ')}><Search />Find a product</button>
           <button disabled={!!busy} onClick={repeatOrder}><History />Repeat my order</button>
@@ -280,7 +286,7 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
           {busy === 'Keep waiting?' && <button onClick={() => setBusy('Still working…')}>Continue</button>}
           <button onClick={discardRequest}>Cancel</button>
         </div>}
-        {session.history.length > 0 && mode !== 'sample' && !matching && !busy &&
+        {session.history.length > 0 && mode !== 'sample' && !catalogue && !busy &&
           <button disabled={!!busy} onClick={() => compose(refine)}>{refine}</button>}
         <div className="ai-composer">
           {matching && <div className="ai-actions mb-2">
@@ -288,12 +294,13 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
             <button disabled={!!busy} onClick={() => { setMatching(false); discardRequest() }}>Return to assistant</button>
           </div>}
           <fieldset disabled={!!busy}>
-            {!matching && mode !== 'offline' && <AssistantMedia key={generation} mode={mode}
+            {mode !== 'offline' && <AssistantMedia key={generation} mode={catalogue ? 'catalogue' : mode}
+              onDescribe={() => compose('')}
               onTranscript={text => compose(text, 'voice')}
               onClear={() => { retry.current = null; setOfferMatch(null); setError('') }}
               onImage={(file, sampleImage) => send('Identify groceries in this photo', 'image', file, false, sampleImage)} />}
             {mode !== 'sample' && <form onSubmit={e => { e.preventDefault(); send(draft.trim(), source, undefined, matching) }}>
-              <input ref={input} aria-label="Shopping request" maxLength={500} value={draft} placeholder={matching ? "2 milk and 1 bread" : "Message QuickAI"}
+              <input ref={input} aria-label="Shopping request" maxLength={500} value={draft} placeholder={catalogue ? "2 milk and 1 bread" : "Message QuickAI"}
                 onChange={e => compose(e.target.value, source)} />
               <button className="btn-ai" aria-label="Send request" disabled={!draft.trim()}><Send size={20} /></button>
             </form>}
@@ -301,8 +308,8 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
           <div className="ai-choice">
             {mode === 'offline' ? <>
               <span>Offline · Local catalogue only. No AI or uploads.</span>
-              <button disabled={!!busy} onClick={() => choose('live')}>Return to assistant</button>
-            </> : matching ? <span>Check quantities and delivery fees before confirming.</span> : <>
+              <button disabled={!!busy} onClick={() => choose('catalogue')}>Return to assistant</button>
+            </> : catalogue ? <span>Local matching only. Photos stay here. Speech may use browser services.</span> : <>
               <span>Speech may use browser services. AI may retain inputs and shopping context. Avoid personal details.</span>
             </>}
           </div>

@@ -7,12 +7,15 @@ test('Wrangler serves the SPA and product links with the assistant disabled', as
   await page.getByRole('navigation', { name: /main navigation/i })
     .getByRole('button', { name: 'Ask QuickAI' }).click()
   await page.locator('.assistant').getByRole('textbox').fill('Find milk')
-  const request = page.waitForResponse('**/api/ai')
+  let submissions = 0
+  page.on('request', req => { if (req.url().endsWith('/api/ai')) submissions++ })
   await page.getByLabel('Send request').click()
-  const response = await request
+  await expect(page.getByText('Bag total ₹59')).toBeVisible()
+  expect(submissions).toBe(0)
+  const response = await page.request.get('/api/ai')
   expect(response.status()).toBe(503)
   expect(await response.json()).toEqual({ code: 'AI_DISABLED' })
-  await page.getByText('Continue Shopping').click()
+  await page.locator('.assistant').getByLabel('Back').click()
   await page.getByRole('searchbox').fill('milk')
   await page.getByRole('button', { name: /Fresh Milk.*Open product/ }).first().click()
   await page.getByText('Add to Cart', { exact: true }).click()

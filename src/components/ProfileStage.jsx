@@ -55,6 +55,8 @@ export default function ProfileStage({
   order,
   addresses = [],
   onAddAddress,
+  onUpdateAddress,
+  onOpenOrder,
   onDeleteAddress,
   onSetDefaultAddress,
   settings,
@@ -66,9 +68,12 @@ export default function ProfileStage({
 }) {
   const reset = useRef(null)
   const add = useRef(null)
-  const [pinError, setPinError] = useState(false)
+  const opener = useRef(null)
+  const [editing, setEditing] = useState(null)
+  const [errors, setErrors] = useState({})
   const [label, setLabel] = useState('')
   const [line1, setLine1] = useState('')
+  const [line2, setLine2] = useState('')
   const [city, setCity] = useState('')
   const [pincode, setPincode] = useState('')
   const [showAddForm, setShowAddForm] = useState(false)
@@ -79,31 +84,42 @@ export default function ProfileStage({
 
   const submitAddress = (event) => {
     event.preventDefault()
-    if (!validPin(pincode)) {
-      setPinError(true)
-      event.currentTarget.elements.pincode.focus()
+    const missing = {}
+    if (!label.trim()) missing.label = 'Enter an address label.'
+    if (!validPin(pincode)) missing.pincode = 'Enter a six-digit PIN.'
+    if (!line1.trim()) missing.line1 = 'Enter a street or flat.'
+    if (!city.trim()) missing.city = 'Enter a city.'
+    setErrors(missing)
+    if (Object.keys(missing).length) {
+      event.currentTarget.elements.namedItem(Object.keys(missing)[0]).focus()
       return
     }
-    if (!label.trim() || !line1.trim() || !city.trim()) return
-    onAddAddress &&
-      onAddAddress({
-        label: label.trim().toUpperCase(),
-        line1: line1.trim(),
-        line2: '',
-        city: city.trim(),
-        pincode: pincode.trim(),
-      })
+    const fields = { label: label.trim().toUpperCase(), line1: line1.trim(), line2: line2.trim(),
+      city: city.trim(), pincode: pincode.trim() }
+    if (editing) {
+      if (!onUpdateAddress(editing, fields)) return setErrors({ label: 'This address is no longer available.' })
+    } else onAddAddress(fields)
     closeAddress()
   }
 
+  function openAddress(button, address) {
+    opener.current = button
+    setEditing(address?.id || null)
+    setErrors({})
+    setLabel(address?.label || '')
+    setLine1(address?.line1 || '')
+    setLine2(address?.line2 || '')
+    setCity(address?.city || '')
+    setPincode(address?.pincode || '')
+    setShowAddForm(true)
+    requestAnimationFrame(() => document.getElementById('address-label')?.focus())
+  }
+
   function closeAddress() {
-    add.current.focus()
-    setPinError(false)
-    setLabel('')
-    setLine1('')
-    setCity('')
-    setPincode('')
+    const trigger = opener.current
+    setEditing(null)
     setShowAddForm(false)
+    requestAnimationFrame(() => (trigger?.isConnected ? trigger : add.current)?.focus())
   }
 
   return (
@@ -174,8 +190,8 @@ export default function ProfileStage({
               <button
                 type="button"
                 ref={add}
-                aria-expanded={showAddForm}
-                onClick={() => showAddForm ? closeAddress() : setShowAddForm(true)}
+                aria-expanded={showAddForm && !editing}
+                onClick={event => showAddForm && !editing ? closeAddress() : openAddress(event.currentTarget)}
                 className="flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-warm-ivory)] px-3 text-sm font-semibold text-[var(--color-text-primary)]"
               >
                 <Plus className="h-4 w-4" />
@@ -185,27 +201,28 @@ export default function ProfileStage({
           </div>
 
           {showAddForm && (
-            <form onSubmit={submitAddress} className="mt-3 grid grid-cols-1 gap-2.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-warm-ivory)] p-3.5 sm:grid-cols-2">
+            <form noValidate onSubmit={submitAddress} className="mt-3 grid grid-cols-1 gap-2.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-warm-ivory)] p-3.5 sm:grid-cols-2">
+              <h3 className="font-bold sm:col-span-2">{editing ? 'Edit address' : 'New address'}</h3>
               <p className="text-sm sm:col-span-2">* Required fields · Demo addresses only</p>
               {[
-                ['Address label', label, setLabel, 'Home or work'],
-                ['Pincode', pincode, setPincode, '6 digits'],
-                ['Address line 1', line1, setLine1, 'Street or flat'],
-                ['City', city, setCity, 'City'],
-              ].map(([title, value, update, hint]) => {
-                const isPin = update === setPincode
+                ['label', 'Address label', label, setLabel, 'Home or work'],
+                ['pincode', 'Pincode', pincode, setPincode, '6 digits'],
+                ['line1', 'Address line 1', line1, setLine1, 'Street or flat'],
+                ['line2', 'Address line 2', line2, setLine2, 'Optional'],
+                ['city', 'City', city, setCity, 'City'],
+              ].map(([name, title, value, update, hint]) => {
+                const required = name !== 'line2'
                 return <label key={title} className="min-w-0 text-sm font-semibold">
-                  {title} *
-                  <input required aria-label={title} value={value} placeholder={hint}
-                    name={isPin ? 'pincode' : title} inputMode={isPin ? 'numeric' : 'text'}
-                    pattern={isPin ? undefined : '.*[^ ].*'}
-                    aria-invalid={isPin && pinError} aria-describedby={isPin && pinError ? 'pin-error' : undefined}
+                  {title}{required && ' *'}
+                  <input required={required} aria-label={title} value={value} placeholder={hint}
+                    id={'address-' + name} name={name} inputMode={name === 'pincode' ? 'numeric' : 'text'}
+                    aria-invalid={!!errors[name]} aria-describedby={errors[name] ? name + '-error' : undefined}
                     onChange={event => {
                       update(event.target.value)
-                      if (isPin) setPinError(false)
+                      if (errors[name]) setErrors({ ...errors, [name]: undefined })
                     }}
                     className="mt-1 block h-12 w-full rounded-xl border border-[var(--color-text-secondary)] bg-white px-3 font-normal placeholder:text-[var(--color-text-secondary)]" />
-                  {isPin && pinError && <span id="pin-error" role="alert" className="text-[var(--color-error)]">Enter a six-digit PIN.</span>}
+                  {errors[name] && <span id={name + '-error'} role="alert" className="text-[var(--color-error)]">{errors[name]}</span>}
                 </label>
               })}
               <button type="button" className="min-h-11" onClick={closeAddress}>Cancel</button>
@@ -233,11 +250,14 @@ export default function ProfileStage({
                     )}
                   </div>
                   <p className="mt-0.5 text-sm text-[var(--color-text-secondary)]">
-                    {addr.line1}, {addr.city} {addr.pincode}
-                    {!validPin(addr.pincode) && " · Invalid PIN. Add a replacement address."}
+                    {[addr.line1, addr.line2, addr.city].filter(Boolean).join(', ')} {addr.pincode}
+                    {!validPin(addr.pincode) && " · Edit to correct the PIN."}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" aria-label={`Edit ${addr.label} address`} aria-expanded={editing === addr.id}
+                    className="min-h-11 min-w-11 rounded-xl border border-[var(--color-border)] px-3 text-sm font-semibold"
+                    onClick={event => openAddress(event.currentTarget, addr)}>Edit</button>
                   {!addr.isDefault && validPin(addr.pincode) && onSetDefaultAddress && (
                     <button
                       type="button"
@@ -289,7 +309,7 @@ export default function ProfileStage({
                   year: 'numeric',
                 })
                 return (
-                  <div key={ord.id} className="flex items-center gap-3 py-3">
+                  <div key={ord.id} className="flex flex-wrap items-center gap-3 py-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-fresh-mint)] text-[var(--color-emerald)]">
                       <ShoppingBag className="h-5 w-5" />
                     </span>
@@ -305,6 +325,12 @@ export default function ProfileStage({
                     <span className="text-sm font-bold tabular-nums text-[var(--color-text-primary)]">
                       {mask(formatINR(total))}
                     </span>
+                    <div className="flex w-full flex-wrap gap-2">
+                      <button className="min-h-11 rounded-xl border border-[var(--color-border)] px-3 text-sm font-semibold"
+                        onClick={() => onOpenOrder('receipt', ord.id)}>View receipt</button>
+                      <button className="min-h-11 rounded-xl border border-[var(--color-border)] px-3 text-sm font-semibold"
+                        onClick={() => onOpenOrder('track', ord.id)}>Track order</button>
+                    </div>
                   </div>
                 )
               })}

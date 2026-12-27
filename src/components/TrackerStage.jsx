@@ -51,7 +51,7 @@ export default function TrackerStage({ onOpenProduct, order, onHome, onBack }) {
           </p>
         </div>
 
-        <DeliveryNote order={order} />
+        <DeliveryNote order={order} showAddress />
         <section className="bento-card p-4">
           <h2 className="text-xl font-bold">Delivery Progress</h2>
           <p role="status" className="mt-1 text-sm font-semibold text-[var(--color-emerald)]">

@@ -235,6 +235,20 @@ export const useQuickAiStore = create((set, get) => ({
     return newAddr
   },
 
+  updateAddress: (id, { label, line1, line2 = '', city, pincode }) => {
+    const addresses = get().addresses
+    if (!addresses.some(a => a.id === id) || !validPin(pincode) ||
+        ![label, line1, city].every(value => typeof value === 'string' && value.trim())) return false
+    const next = addresses.map(a => a.id === id
+      ? { ...a, label: label.trim(), line1: line1.trim(), line2: line2.trim(), city: city.trim(), pincode }
+      : a)
+    set({ addresses: next })
+    idbPut('addresses', next).then(res => {
+      if (!res.ok && res.error) set({ storageError: res.error })
+    })
+    return true
+  },
+
   deleteAddress: (addressId) => {
     const prev = get().addresses
     if (prev.length <= 1) return
@@ -275,9 +289,11 @@ export const useQuickAiStore = create((set, get) => ({
 
   finalizeOrder: async (delivery = get().deliveryDraft) => {
     const addresses = get().addresses
-    if (get().isPlacingOrder || !validPin((addresses.find(a => a.isDefault) || addresses[0])?.pincode)) return null
+    const address = addresses.find(a => a.isDefault) || addresses[0]
+    if (get().isPlacingOrder || !validPin(address?.pincode)) return null
     const snapshot = createOrderSnapshot(get().cart, ITEMS_BY_ID, delivery)
     if (!snapshot) return null
+    snapshot.addressSnapshot = { ...address }
 
     set({ isPlacingOrder: true })
     const nextOrders = [snapshot, ...get().orders]

@@ -81,6 +81,21 @@ describe('commerce store, stock caps, paise filters, and immutable snapshots', (
     expect(findAlternatives('batteries')).toEqual([])
   })
 
+  it('edits an address by ID without changing the default flag or historical snapshots', async () => {
+    const store = useQuickAiStore.getState()
+    const home = store.addresses.find(a => a.isDefault)
+    store.addQuantity('milk', 1)
+    const order = await store.finalizeOrder()
+    expect(order.addressSnapshot).toEqual(home)
+    expect(order.addressSnapshot).not.toBe(home)
+    expect(store.updateAddress(home.id, { ...home, pincode: '12' })).toBe(false)
+    expect(store.updateAddress(home.id, { ...home, city: '   ' })).toBe(false)
+    expect(store.updateAddress('unknown', home)).toBe(false)
+    expect(store.updateAddress(home.id, { ...home, id: 'changed', isDefault: false, line1: 'New street' })).toBe(true)
+    expect(useQuickAiStore.getState().addresses.find(a => a.isDefault)).toEqual({ ...home, line1: 'New street' })
+    expect(useQuickAiStore.getState().orders[0].addressSnapshot).toEqual(home)
+  })
+
   it('persists address book CRUD and default reassignment in store state', () => {
     const added = useQuickAiStore.getState().addAddress({
       label: 'STUDIO',

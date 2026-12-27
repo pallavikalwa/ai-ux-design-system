@@ -1,6 +1,7 @@
 import { estimate } from '../lib/delivery'
 import { useMemo, useState } from 'react'
-import { ArrowLeft, ChevronDown, Heart, MapPin, Mic, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { ArrowLeft, ChevronDown, Heart, MapPin, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
+import VoiceSearch from './VoiceSearch'
 import { AISLES, ITEMS, complements, findAlternatives } from '../data/items'
 import { AISLE_ICONS } from '../data/categoryMeta'
 import { DEFAULT_FILTERS, applyFilters, countActiveFilters } from '../data/filters'
@@ -8,6 +9,20 @@ import ProductCard from './ProductCard'
 import UserAvatar from './UserAvatar'
 import FilterSortBar from './FilterSortBar'
 import FilterDrawer from './FilterDrawer'
+
+function typoSuggestion(query) {
+  const q = query.trim().toLowerCase()
+  if (!/^[a-z]{4,24}$/.test(q)) return
+  const words = new Set(ITEMS.flatMap(item => item.name.split(' ')))
+  const matches = [...words].filter(word => {
+    const candidate = word.toLowerCase()
+    if (candidate.length !== q.length) return false
+    const i = [...q].findIndex((letter, index) => candidate[index] !== letter)
+    return i >= 0 && i + 1 < q.length && q[i] === candidate[i + 1] && q[i + 1] === candidate[i] &&
+      q.slice(i + 2) === candidate.slice(i + 2)
+  })
+  if (matches.length === 1) return matches[0]
+}
 
 function Rail({ eyebrow, title, items, bag, favs, onToggleFav, onAdd, onInc, onDec, onOpenProduct }) {
   return (
@@ -55,7 +70,7 @@ export default function HomeStage({
   onDec,
   onAdd,
   onToggleFav,
-  onMic,
+  query, setQuery,
   onOpenAi,
   onProfile,
   onOpenWishlist,
@@ -72,7 +87,6 @@ export default function HomeStage({
     if (term) setHistory(prev => [term, ...prev.filter(s => s !== term)].slice(0, 6))
   }
   const railProps = { bag, favs, onToggleFav, onAdd, onInc, onDec, onOpenProduct }
-  const [query, setQuery] = useState('')
   const [aisle, setAisle] = useState('All')
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
 
@@ -87,11 +101,21 @@ export default function HomeStage({
         !q ||
         item.name.toLowerCase().includes(q) ||
         item.brand.toLowerCase().includes(q) ||
-        item.aisle.toLowerCase().includes(q)
+        item.aisle.toLowerCase() === q
       return inAisle && inQuery
     })
-    return applyFilters(base, filters)
+    const results = applyFilters(base, filters)
+    if (!q) return results
+    const rank = item => {
+      const name = item.name.toLowerCase()
+      if (name === q) return 0
+      if (name.split(' ').includes(q)) return 1
+      return name.includes(q) ? 2 : 3
+    }
+    return results.sort((a, b) => rank(a) - rank(b))
   }, [query, aisle, filters])
+  const correction = !filtered.length && search && !ITEMS.some(item => item.name.toLowerCase().includes(query.trim().toLowerCase()))
+    ? typoSuggestion(query) : null
 
   const forYou = useMemo(() => filtered.filter((item) => item.aisle === 'Fresh' && item.foryou), [filtered])
   const bestSellers = useMemo(() => filtered.filter((item) => item.bestseller), [filtered])
@@ -173,7 +197,7 @@ export default function HomeStage({
         {!search && <p className="mb-3 text-sm font-semibold text-[var(--color-deep-forest)] tabular-nums">{estimate}</p>}
         {/* Search & Ask QuickAI row */}
         <div className="flex items-center gap-2.5">
-          <label className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--color-text-secondary)] bg-[var(--color-white)] px-3.5 shadow-sm">
+          <div className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--color-text-secondary)] bg-[var(--color-white)] px-3.5 shadow-sm">
             <Search className="h-5 w-5 shrink-0 text-[var(--color-text-secondary)]" strokeWidth={2} />
             <input
               onFocus={search ? undefined : onSearch}
@@ -185,15 +209,8 @@ export default function HomeStage({
               type="search"
               className="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)]"
             />
-            <button
-              type="button"
-              onClick={onMic}
-              aria-label="Open QuickAI voice and text"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--color-ai-lavender)] text-[var(--color-ai-indigo)] transition hover:opacity-90 active:scale-95"
-            >
-              <Mic className="h-4 w-4" strokeWidth={2} />
-            </button>
-          </label>
+            <VoiceSearch onSearch={term => { setQuery(term); onSearch() }} />
+          </div>
           <button
             type="button"
             onClick={onOpenAi}
@@ -205,10 +222,13 @@ export default function HomeStage({
           </button>
         </div>
 
-        {search && <section className="mt-4">
-          {history.length > 0 && <h2 className="font-bold">Recent searches</h2>}
+        <p className="mt-2 text-xs text-[var(--color-text-secondary)]">Mic for voice search · Speech may use browser services. Ask QuickAI builds a shopping list.</p>
+        {search && history.length > 0 && <section className="mt-4">
+          <h2 className="font-bold">Recent searches</h2>
           {history.map(term => <button key={term} className="my-1 mr-2 min-h-11 max-w-full rounded-full border px-4 [overflow-wrap:anywhere]" onClick={() => setQuery(term)}>{term}</button>)}
-          {history.length > 0 && <button className="min-h-11 underline" onClick={() => setHistory([])}>Clear history</button>}
+          <button className="min-h-11 underline" onClick={() => setHistory([])}>Clear history</button>
+        </section>}
+        {search && !query.trim() && <section className="mt-4">
           <h2 className="font-bold">Suggested searches</h2>
           {['Milk', 'Rice', 'Bread'].map(term => <button className="mt-2 mr-2 min-h-11 rounded-full bg-[var(--color-fresh-mint)] px-4 text-sm font-semibold text-[var(--color-deep-forest)]" key={term} onClick={() => setQuery(term)}>{term}</button>)}
         </section>}
@@ -251,6 +271,8 @@ export default function HomeStage({
               {query.trim() ? `No matches for “${query.trim()}”` : 'No items match these filters'}
             </h2>
             <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
+              {correction && <button className="block mx-auto min-h-11 font-semibold text-[var(--color-emerald)] underline"
+                onClick={() => setQuery(correction)}>Did you mean {correction}?</button>}
               Try another keyword or clear active filters to browse the full catalogue.
             </p>
             <button

@@ -52,7 +52,7 @@ export default function ReceiptStage({ onOpenProduct, order, onConfirm, onHome, 
             <h2 id="receipt-title" className="my-2 text-4xl font-bold tracking-widest">RECEIPT</h2>
             <p className="font-semibold">Order {order.id}</p>
             <p>{dateStr} · {timeStr}</p>
-            <DeliveryNote order={order} />
+            <DeliveryNote order={order} showAddress />
           </header>
 
           <table className="mt-4 w-full">

@@ -21,9 +21,14 @@ function Choice({ selected, children, ...props }) {
     {...props}>{children}</button>
 }
 
-export function DeliveryNote({ order }) {
-  if (!order.delivery) return null
-  return <p className="my-2 text-sm tabular-nums">Simulated delivery · {deliveryLabel(order.delivery)}</p>
+export function DeliveryNote({ order, showAddress = false }) {
+  const address = order.addressSnapshot
+  return <>
+    {order.delivery && <p className="my-2 text-sm tabular-nums">Simulated delivery · {deliveryLabel(order.delivery)}</p>}
+    {showAddress && address && <p className="text-sm [overflow-wrap:anywhere]">
+      {[address.line1, address.line2, address.city, address.pincode].filter(Boolean).join(', ')}
+    </p>}
+  </>
 }
 
 export default function DeliveryPicker({ value, now, onChange }) {

@@ -1,29 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Mic, Images } from 'lucide-react'
+import { useSpeech } from './VoiceSearch'
 
 function stop(stream) {
   stream?.getTracks().forEach(track => track.stop())
 }
 
-export default function AssistantMedia({ mode, onTranscript, onImage, onClear }) {
+export default function AssistantMedia({ mode, onTranscript, onImage, onClear, onDescribe }) {
   const [notice, setNotice] = useState('')
   const [galleryFallback, setGalleryFallback] = useState(false)
-  const [voiceIssue, setVoiceIssue] = useState(false)
-  const [listening, setListening] = useState(false)
+  const speech = useSpeech(onTranscript)
   const [camera, setCamera] = useState(false)
   const [preview, setPreview] = useState(null)
   const video = useRef(null)
   const sheet = useRef(null)
   const upload = useRef(null)
-  const speech = useRef(null)
   const stream = useRef(null)
   const generation = useRef(0)
 
   function release() {
     generation.current++
-    const recognition = speech.current
-    speech.current = null
-    recognition?.abort()
     stop(stream.current)
     stream.current = null
   }
@@ -37,52 +33,16 @@ export default function AssistantMedia({ mode, onTranscript, onImage, onClear })
     onClear()
     release()
     setCamera(false)
-    setListening(false)
+    speech.cancel()
     setPreview(null)
     setGalleryFallback(false)
-    setVoiceIssue(false)
     setNotice('')
     return generation.current
   }
 
-  function voiceRecovery(message) {
-    clear()
-    setVoiceIssue(true)
-    setNotice(message)
-  }
-
   function listen() {
-    clear()
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (!Recognition) return setNotice('Speech is unsupported here. Type your request instead.')
-    try {
-      const recognizer = new Recognition()
-      speech.current = recognizer
-      recognizer.lang = 'en-IN'
-      recognizer.onresult = event => {
-        if (speech.current !== recognizer) return
-        const text = event.results[0]?.[0]?.transcript?.trim()
-        if (!text) return voiceRecovery('No speech detected. Try again or type.')
-        clear()
-        onTranscript(text)
-        setNotice('Edit your transcript before sending.')
-      }
-      recognizer.onerror = event => {
-        if (speech.current !== recognizer) return
-        voiceRecovery(['not-allowed', 'service-not-allowed'].includes(event.error)
-          ? 'Microphone denied. Allow microphone access in your browser’s site settings, then retry or type below.' :
-          event.error === 'no-speech' ? 'No speech detected. Try again or type.' : 'Speech unavailable. Type instead.')
-      }
-      recognizer.onend = () => {
-        if (speech.current !== recognizer) return
-        speech.current = null
-        voiceRecovery('No speech detected. Try again or type.')
-      }
-      recognizer.start()
-      if (speech.current === recognizer) setListening(true)
-    } catch {
-      voiceRecovery('Microphone unavailable. Check your microphone and site permissions, or type below.')
-    }
+    if (!preview) clear()
+    speech.start()
   }
 
   function offerGallery(message) {
@@ -152,7 +112,8 @@ export default function AssistantMedia({ mode, onTranscript, onImage, onClear })
   return <div>
     <div className="ai-actions">
       {mode === 'sample' ? <button onClick={sample}>Preview bread sample</button> : <>
-        <button onClick={listening ? clear : listen}><Mic size={18} />{listening ? 'Stop listening' : 'Speak'}</button>
+        <button onClick={speech.listening ? speech.stop : listen}><Mic size={18} />{speech.listening ? 'Stop listening' : 'Speak'}</button>
+        {speech.listening && <button onClick={speech.cancel}>Cancel voice</button>}
         <button aria-haspopup={camera ? undefined : 'dialog'} onClick={camera ? clear : () => sheet.current.showModal()}>
           <Camera size={18} />{camera ? 'Close camera' : 'Camera'}
         </button>
@@ -160,7 +121,7 @@ export default function AssistantMedia({ mode, onTranscript, onImage, onClear })
           <h2 id="photo-heading">Add a photo</h2>
           <button onClick={() => { sheet.current.close(); openCamera() }}><Camera />Take a photo</button>
           <button onClick={() => { sheet.current.close(); upload.current.click() }}><Images />Choose from gallery</button>
-          <button onClick={() => { sheet.current.close(); sample() }}><Images />Use sample image (bread)</button>
+          <button onClick={() => { sheet.current.close(); sample() }}><Images />Use sample image (bread){mode === 'catalogue' && ' · Simulated preview'}</button>
           <button onClick={() => sheet.current.close()}>Cancel</button>
         </dialog>
         <input hidden ref={upload} type="file" aria-label="Upload photo" accept="image/png,image/jpeg,image/webp"
@@ -171,18 +132,19 @@ export default function AssistantMedia({ mode, onTranscript, onImage, onClear })
           }} />
       </>}
     </div>
-    <p role="status">{listening ? 'Listening…' : notice}</p>
-    {voiceIssue && <button onClick={listen}>Retry voice</button>}
+    <p role="status">{speech.status || notice}</p>
+    {speech.issue && <button onClick={listen}>Retry voice</button>}
     {galleryFallback && <button onClick={() => upload.current.click()}>Choose from gallery</button>}
     <video ref={video} hidden={!camera} muted playsInline className="max-h-64 w-full" />
     {camera && <button onClick={capture}>Capture photo</button>}
     {preview && <>
-      {preview.sampleImage && <p>Sample image · Bread. Send to request identification.</p>}
-      <img src={preview.url} alt="Photo to submit" className="mx-auto my-3 max-h-48 rounded-xl" />
-      <p>Blurry? Retake in better light. Include only groceries.</p>
+      {preview.sampleImage && <p>{mode === 'catalogue' ? 'Simulated sample preview · Bread' : 'Sample image · Bread. Send to request identification.'}</p>}
+      <img src={preview.url} alt={mode === 'catalogue' ? 'Local photo preview' : 'Photo to submit'} className="mx-auto my-3 max-h-48 rounded-xl" />
+      <p>{mode === 'catalogue' ? 'Preview only. Enter the product name and quantity below.' : 'Blurry? Retake in better light. Include only groceries.'}</p>
       <div className="ai-actions">
-        <button className="btn-ai" onClick={() => onImage(preview.file, preview.sampleImage)}>Send photo</button>
-        {mode === 'live' && <button onClick={openCamera}>Retake</button>}
+        {mode === 'catalogue' ? <button className="btn-ai" onClick={onDescribe}>Describe this item instead</button>
+          : <button className="btn-ai" onClick={() => onImage(preview.file, preview.sampleImage)}>Send photo</button>}
+        {mode !== 'sample' && <button onClick={openCamera}>Retake</button>}
         <button onClick={clear}>Discard</button>
       </div>
     </>}

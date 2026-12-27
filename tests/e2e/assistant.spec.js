@@ -55,16 +55,24 @@ test('media denial, invalid uploads and unsupported speech preserve manual entry
   const ui = page.locator('.assistant')
   await page.evaluate(() => {
     window.SpeechRecognition = class {
-      start() { this.onerror({ error: 'not-allowed' }) }
+      start() { window.voiceAttempt = this }
       abort() {}
     }
     navigator.mediaDevices.getUserMedia = async () => { throw Error() }
   })
   await ui.getByText('Speak', { exact: true }).click()
-  await expect(ui).toContainText('Microphone denied')
-  await expect(ui).toContainText('site settings')
-  await ui.getByText('Retry voice').click()
-  await expect(ui.getByText('Retry voice')).toBeVisible()
+  await expect(ui).toContainText('Waiting for microphone access')
+  await expect(ui.getByText(/listening/i)).toHaveCount(0)
+  await page.evaluate(() => window.voiceAttempt.onerror({ error: 'not-allowed' }))
+  const recovery = ui.getByRole('group', { name: 'Microphone access' })
+  await expect(recovery).toContainText('Microphone denied')
+  await expect(recovery).toContainText('site settings')
+  await recovery.getByText('Retry microphone').click()
+  await page.evaluate(() => window.voiceAttempt.onstart())
+  await expect(ui.getByText('Stop listening')).toBeVisible()
+  await page.evaluate(() => window.voiceAttempt.onerror({ error: 'service-not-allowed' }))
+  await recovery.getByText('Type instead').click()
+  await expect(ui.getByLabel('Shopping request')).toBeFocused()
   await page.evaluate(() => { window.SpeechRecognition = window.webkitSpeechRecognition = undefined })
   await ui.getByText('Speak', { exact: true }).click()
   await expect(ui).toContainText('Speech is unsupported')

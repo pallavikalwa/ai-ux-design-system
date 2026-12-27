@@ -4,14 +4,14 @@ import { Mic } from 'lucide-react'
 export function useSpeech(onTranscript) {
   const active = useRef(null)
   const [status, setStatus] = useState('')
-  const [issue, setIssue] = useState(false)
+  const [phase, setPhase] = useState('idle')
 
   function cancel() {
     const recognition = active.current
     active.current = null
     recognition?.abort()
     setStatus('')
-    setIssue(false)
+    setPhase('idle')
   }
 
   useEffect(() => () => {
@@ -20,10 +20,10 @@ export function useSpeech(onTranscript) {
     recognition?.abort()
   }, [])
 
-  function recover(message) {
+  function recover(message, reason = 'error') {
     cancel()
     setStatus(message)
-    setIssue(true)
+    setPhase(reason)
   }
 
   function start() {
@@ -34,9 +34,12 @@ export function useSpeech(onTranscript) {
       const recognition = new Recognition()
       active.current = recognition
       recognition.lang = 'en-IN'
+      setPhase('waiting')
       setStatus('Waiting for microphone access…')
       recognition.onstart = () => {
-        if (active.current === recognition) setStatus('Listening…')
+        if (active.current !== recognition) return
+        setPhase('listening')
+        setStatus('Listening…')
       }
       recognition.onresult = event => {
         if (active.current !== recognition) return
@@ -48,9 +51,10 @@ export function useSpeech(onTranscript) {
       }
       recognition.onerror = event => {
         if (active.current !== recognition) return
-        recover(['not-allowed', 'service-not-allowed'].includes(event.error)
-          ? 'Microphone denied. Allow microphone access in your browser’s site settings, then retry or type below.'
-          : event.error === 'no-speech' ? 'No speech detected. Try again or type.' : 'Speech unavailable. Type instead.')
+        if (['not-allowed', 'service-not-allowed'].includes(event.error)) {
+          return recover('Microphone denied. Allow microphone access in your browser’s site settings, then retry.', 'denied')
+        }
+        recover(event.error === 'no-speech' ? 'No speech detected. Try again or type.' : 'Speech unavailable. Type instead.')
       }
       recognition.onend = () => {
         if (active.current === recognition) recover('No speech detected. Try again or type.')
@@ -63,17 +67,35 @@ export function useSpeech(onTranscript) {
 
   function stop() {
     try {
+      setPhase('finishing')
       setStatus('Finishing transcript…')
       active.current?.stop()
     } catch {
       recover('Speech unavailable. Type instead.')
     }
   }
-  return { start, stop, cancel, status, issue, listening: !!active.current }
+  return {
+    start, stop, cancel, status, busy: !!active.current,
+    listening: phase === 'listening', denied: phase === 'denied', issue: phase === 'error',
+  }
+}
+
+export function MicrophoneRecovery({ message, onRetry, onType }) {
+  const group = useRef(null)
+  useEffect(() => {
+    group.current.scrollIntoView({ block: 'center' })
+  }, [])
+  return <div ref={group} role="group" aria-label="Microphone access" className="grid gap-2 rounded-xl bg-[var(--color-warm-ivory)] p-3 text-sm">
+    <p role="alert">{message}</p>
+    <button type="button" className="min-h-11 rounded-xl bg-[var(--color-ai-lavender)] px-3 font-semibold text-[var(--color-ai-indigo)]"
+      onClick={onRetry}>Retry microphone</button>
+    <button type="button" className="min-h-11 font-semibold underline" onClick={onType}>Type instead</button>
+  </div>
 }
 
 export default function VoiceSearch({ onSearch }) {
   const dialog = useRef(null)
+  const transcript = useRef(null)
   const [term, setTerm] = useState('')
   const speech = useSpeech(setTerm)
   function close() {
@@ -89,18 +111,21 @@ export default function VoiceSearch({ onSearch }) {
     <dialog ref={dialog} aria-label="Voice search" onCancel={speech.cancel} className="ai-sheet">
       <form className="grid gap-3 text-sm" onSubmit={event => {
         event.preventDefault()
-        if (!speech.listening && term.trim()) { close(); onSearch(term.trim()) }
+        if (!speech.busy && term.trim()) { close(); onSearch(term.trim()) }
       }}>
         <h2 className="text-lg font-bold">Voice search</h2>
-        <p role="status">{speech.status}</p>
+        {speech.denied
+          ? <MicrophoneRecovery message={speech.status} onRetry={speech.start}
+              onType={() => { speech.cancel(); transcript.current.focus() }} />
+          : <p role="status">{speech.status}</p>}
         <label>Search transcript
           <input className="mt-1 block min-h-12 w-full rounded-xl border border-[var(--color-text-secondary)] px-3"
-            type="text" maxLength={500} readOnly={speech.listening} value={term} onChange={e => setTerm(e.target.value)} />
+            ref={transcript} type="text" maxLength={500} readOnly={speech.busy} value={term} onChange={e => setTerm(e.target.value)} />
         </label>
         {speech.listening ? <button type="button" className="btn-emerald min-h-11" onClick={speech.stop}>Stop listening</button>
-          : <>
+          : !speech.busy && <>
             <button type="submit" disabled={!term.trim()} className="btn-emerald min-h-11">Search catalogue</button>
-            <button type="button" className="min-h-11" onClick={speech.start}>Retry voice</button>
+            {!speech.denied && <button type="button" className="min-h-11" onClick={speech.start}>Retry voice</button>}
           </>}
         <button type="button" className="min-h-11" onClick={close}>Cancel</button>
       </form>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Mic, Images } from 'lucide-react'
-import { useSpeech } from './VoiceSearch'
+import { MicrophoneRecovery, useSpeech } from './VoiceSearch'
 
 function stop(stream) {
   stream?.getTracks().forEach(track => track.stop())
@@ -112,8 +112,9 @@ export default function AssistantMedia({ mode, onTranscript, onImage, onClear, o
   return <div>
     <div className="ai-actions">
       {mode === 'sample' ? <button onClick={sample}>Preview bread sample</button> : <>
-        <button onClick={speech.listening ? speech.stop : listen}><Mic size={18} />{speech.listening ? 'Stop listening' : 'Speak'}</button>
-        {speech.listening && <button onClick={speech.cancel}>Cancel voice</button>}
+        {speech.listening && <button onClick={speech.stop}><Mic size={18} />Stop listening</button>}
+        {!speech.busy && !speech.denied && <button onClick={listen}><Mic size={18} />Speak</button>}
+        {speech.busy && <button onClick={speech.cancel}>Cancel voice</button>}
         <button aria-haspopup={camera ? undefined : 'dialog'} onClick={camera ? clear : () => sheet.current.showModal()}>
           <Camera size={18} />{camera ? 'Close camera' : 'Camera'}
         </button>
@@ -132,7 +133,10 @@ export default function AssistantMedia({ mode, onTranscript, onImage, onClear, o
           }} />
       </>}
     </div>
-    <p role="status">{speech.status || notice}</p>
+    {speech.denied
+      ? <MicrophoneRecovery message={speech.status} onRetry={listen}
+          onType={() => { speech.cancel(); onDescribe() }} />
+      : <p role="status">{speech.status || notice}</p>}
     {speech.issue && <button onClick={listen}>Retry voice</button>}
     {galleryFallback && <button onClick={() => upload.current.click()}>Choose from gallery</button>}
     <video ref={video} hidden={!camera} muted playsInline className="max-h-64 w-full" />

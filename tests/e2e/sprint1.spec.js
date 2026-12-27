@@ -62,6 +62,7 @@ test('voice search requests permission, stops, allows edits and cancels late res
   const dialog = page.getByRole('dialog', { name: 'Voice search' })
   await mic.click()
   await expect(dialog).toContainText('Waiting for microphone access')
+  await expect(dialog.getByText(/listening/i)).toHaveCount(0)
   await page.evaluate(() => window.capture.onstart())
   await expect(dialog).toContainText('Listening')
   await inspect(page, 'voice', dialog)
@@ -78,13 +79,57 @@ test('voice search requests permission, stops, allows edits and cancels late res
   await expect(page.getByRole('searchbox')).toHaveValue('Milk')
   await mic.click()
   await page.evaluate(() => window.capture.onerror({ error: 'not-allowed' }))
-  await expect(dialog).toContainText('Microphone denied')
+  const recovery = dialog.getByRole('group', { name: 'Microphone access' })
+  await expect(recovery).toContainText('Microphone denied')
+  await expect(recovery).toContainText('site settings')
+  await inspect(page, 'voice-denied', recovery)
+  await button(recovery, 'Retry microphone').click()
+  await expect(dialog.getByText(/listening/i)).toHaveCount(0)
+  await page.evaluate(() => window.capture.onerror({ error: 'service-not-allowed' }))
+  await button(recovery, 'Type instead').click()
+  await expect(field).toBeFocused()
+  await expect(field).toBeEditable()
   await page.evaluate(() => { window.SpeechRecognition = window.webkitSpeechRecognition = undefined })
   await button(dialog, 'Retry voice').click()
   await expect(dialog).toContainText('unsupported')
   await field.fill('Rice')
   await button(dialog, 'Search catalogue').click()
   await expect(page.getByRole('searchbox')).toHaveValue('Rice')
+})
+
+test('Catalogue Match microphone recovery keeps the draft and ignores late starts', async ({ page }) => {
+  await page.evaluate(() => {
+    window.SpeechRecognition = class {
+      start() { window.attempt = this }
+      abort() {}
+    }
+  })
+  await button(page.getByRole('navigation'), 'Ask QuickAI').click()
+  const ui = page.locator('.assistant')
+  const field = ui.getByLabel('Shopping request')
+  await field.fill('Milk')
+  await page.setViewportSize({ width: 320, height: 900 })
+  await button(ui, 'Speak').click()
+  await expect(ui.getByText(/listening/i)).toHaveCount(0)
+  await page.evaluate(() => {
+    window.attempt.onerror({ error: 'not-allowed' })
+    window.attempt.onstart()
+  })
+  const recovery = ui.getByRole('group', { name: 'Microphone access' })
+  await expect(recovery).toBeVisible()
+  await expect.poll(() => recovery.evaluate(el => {
+    const bounds = el.getBoundingClientRect()
+    return bounds.top >= 0 && bounds.bottom <= document.querySelector('nav[aria-label="Main navigation"]').getBoundingClientRect().top
+  })).toBe(true)
+  await inspect(page, 'mission-denied', recovery)
+  for (const name of ['Retry microphone', 'Type instead']) {
+    const action = button(recovery, name)
+    await expect(action).toBeVisible()
+    expect(await action.evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44)).toBe(true)
+  }
+  await button(recovery, 'Type instead').press('Enter')
+  await expect(field).toBeFocused()
+  await expect(field).toHaveValue('Milk')
 })
 
 test('typo suggestions require selection and unrelated queries stay empty', async ({ page }) => {

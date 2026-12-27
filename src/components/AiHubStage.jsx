@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, RotateCcw, Send, Sparkles, CookingPot, Wallet, Search, History } from 'lucide-react'
+import { ArrowLeft, RotateCcw, Send, History } from 'lucide-react'
 import { useQuickAiStore as store } from '../store/useQuickAiStore'
 import { prepareTurn, validateSuggestion } from '../lib/ai-session'
 import { ask, breakfast, refine } from '../lib/assistant'
-import { ITEMS_BY_ID, formatINR } from '../data/items'
-import { catalogueMatch, pantryRemoval, readBudget, removalTarget } from '../lib/catalogue-match'
+import { ITEMS, ITEMS_BY_ID, formatINR } from '../data/items'
+import { catalogueMatch, listWithoutBudget, pantryRemoval, readBudget, removalTarget } from '../lib/catalogue-match'
 import SmartReview from './SmartReview'
 import ImageCandidates from './ImageCandidates'
 import { proposedChanges } from '../lib/smart-cart'
@@ -19,6 +19,9 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
   const lastOrder = store(s => s.orders[0])
   const input = useRef(null)
   const [draft, setDraft] = useState('')
+  const [limit, setLimit] = useState('')
+  const [limitInvalid, setLimitInvalid] = useState(false)
+  const [statedPeople, setStatedPeople] = useState(null)
   const [source, setSource] = useState('text')
   const [generation, setGeneration] = useState(0)
   const [messages, setMessages] = useState([])
@@ -35,6 +38,14 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
   const retry = useRef(null)
   const heading = useRef(null)
   const latest = useRef(null)
+
+  function editLimit(field) {
+    setLimit(field.value)
+    setLimitInvalid(!field.validity.valid)
+    if (!field.validity.valid) return
+    const budget = field.value === '' ? null : Math.round(field.valueAsNumber * 100)
+    store.setState({ sessionContext: { ...session, budget } })
+  }
 
   function togglePantry(id) {
     const pantry = session.pantryItems
@@ -89,6 +100,9 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
   }, [messages, error])
 
   function reset(next) {
+    setLimit('')
+    setLimitInvalid(false)
+    setStatedPeople(null)
     setDetection(null)
     setMatching(false)
     setOfferMatch(null)
@@ -151,17 +165,23 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
       const result = local ? match.suggestion : await ask({ mode: sampleImage ? 'sample' : mode, source, text, image, context: turn.context, signal: controller.signal })
       if (controller.signal.aborted) return
       if (!turn.accept(result, target)) throw Error('Cart or conversation changed. Try again.')
+      if (preferences.peopleCount) setStatedPeople(preferences.peopleCount)
+      if (budget !== undefined) {
+        setLimit(String(budget / 100))
+        setLimitInvalid(false)
+      }
       setMessages(old => [...old.slice(-5), { text, source, result, local, aisle: match?.aisle, offline: mode === 'offline' }])
       if (image) {
         setDetection({ ...result, revision: turn.context.cartRevision })
       } else if (!result.clarification && result.intent !== 'clarify') {
-        setProposal({ key: ++sequence.current, revision: turn.context.cartRevision,
+        setProposal({ key: ++sequence.current, revision: turn.context.cartRevision, matchedNames: match?.matchedNames,
           operations: proposedChanges(result, turn.context.session) })
-      }
+      } else if (local) setProposal(null)
       retry.current = null
       if (image) setGeneration(n => n + 1)
       if (!image) {
-        setDraft('')
+        if (!local) setDraft('')
+        else if (budget !== undefined) setDraft(listWithoutBudget(draft))
         setSource('text')
       }
     } catch (err) {
@@ -184,6 +204,10 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
   }
 
   function compose(text, origin = 'text') {
+    if (catalogue) {
+      setProposal(null)
+      setConfirmed(false)
+    }
     retry.current = null
     setError('')
     setOfferMatch(null)
@@ -219,8 +243,8 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
   return <section className="assistant">
     <header>
       <button className="size-11 shrink-0" aria-label="Back" onClick={onBack}><ArrowLeft /></button>
-      <h1 tabIndex={-1} ref={heading}>Ask QuickAI</h1>
-      <button className="ai-new" aria-label="New conversation" onClick={() => reset('catalogue')}><RotateCcw size={16} />New Conversation</button>
+      <h1 tabIndex={-1} ref={heading}>Shopping Mission</h1>
+      <button className="ai-new" aria-label="New conversation" onClick={() => reset('catalogue')}><RotateCcw size={16} />Reset</button>
     </header>
     <div className="ai-chat">
       {mode === 'catalogue' && <p className="ai-plan text-sm font-semibold text-[var(--color-ai-indigo)]">
@@ -234,28 +258,82 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
           {mode === 'sample' && <button onClick={() => send(breakfast, 'voice')}>Sample breakfast</button>}
         </div>
       </details>}
-      {!messages.length && <div className="ai-welcome">
-        <Sparkles size={32} aria-hidden="true" />
-        <h2>What's on your list?</h2>
-        <p>{catalogue ? 'Type or say product names and quantities. Review your list before adding it to the bag.' : 'Shop with your voice, camera or a message.'}</p>
-        <div className="ai-suggestions">
-          <button disabled={!!busy} onClick={() => compose(catalogue ? 'Milk and bread' : breakfast)}><CookingPot />{catalogue ? 'Milk and bread' : 'Plan a meal'}</button>
-          <button disabled={!!busy} onClick={() => compose('Milk and bread under ₹200')}><Wallet />Shop on a budget</button>
-          <button disabled={!!busy} onClick={() => compose('Find ')}><Search />Find a product</button>
-          <button disabled={!!busy} onClick={repeatOrder}><History />Repeat my order</button>
-        </div>
-      </div>}
-        {session.history.length > 0 && <div className="ai-plan">
-          <strong>Shopping plan</strong>
-          <p>{session.peopleCount} {session.peopleCount === 1 ? 'person' : 'people'}
-            {session.budget && ' · ' + formatINR(session.budget) + ' including fees'}</p>
+      {!catalogue && !messages.length && mode !== 'sample' &&
+        <button disabled={!!busy} onClick={() => compose(breakfast)}>Plan a meal</button>}
+        {!catalogue && session.history.length > 0 && <div className="ai-plan">
+          <strong>Mission context</strong>
+          <p>{statedPeople && statedPeople + (statedPeople === 1 ? ' person' : ' people')}
+            {session.budget && (statedPeople ? ' · ' : '') + formatINR(session.budget) + ' including fees'}</p>
           <p>Pantry · {session.pantryItems.map(id => ITEMS_BY_ID[id].name).join(', ') || 'Nothing selected'}</p>
           {session.dietaryPrefs.length > 0 && <p>Preferences · {session.dietaryPrefs.join(', ')}. Check labels before buying.</p>}
           {!busy && mode === 'offline' && session.history.some(turn => turn.productIds.includes('bread')) && <button aria-pressed={session.pantryItems.includes('bread')}
             onClick={() => togglePantry('bread')}>I have bread</button>}
         </div>}
+        <div className="ai-composer">
+          {matching && <div className="ai-actions mb-2">
+            <strong>Catalogue Match · Local text only</strong>
+            <button disabled={!!busy} onClick={() => { setMatching(false); discardRequest() }}>Return to assistant</button>
+          </div>}
+          <fieldset disabled={!!busy}>
+            {catalogue && <form className="mission-form" onSubmit={event => {
+              event.preventDefault()
+              const list = draft.trim().split(/\n+/).map(line => line.trim()).filter(Boolean).join(', ')
+              if (list) send(list, source, undefined, true)
+            }}>
+              <label htmlFor="mission-list" className="font-bold text-lg">Shopping list</label>
+              <p id="mission-hint">Enter product names and pack counts. Separate items with commas or Shift + Enter.</p>
+              <textarea id="mission-list" ref={input} rows={3} maxLength={500} value={draft}
+                aria-label="Shopping request" aria-describedby="mission-hint" placeholder="2 milk, 1 bread"
+                onKeyDown={event => {
+                  if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault()
+                    event.currentTarget.form.requestSubmit()
+                  }
+                }} onChange={event => compose(event.target.value, source)} />
+              <div className="mission-fields">
+                <label>Budget in ₹ (optional)
+                  <input type="number" id="mission-budget" min="0.01" max="100000" step="0.01" inputMode="decimal"
+                    value={limit} placeholder="No limit" aria-invalid={limitInvalid} onChange={event => editLimit(event.target)} />
+                </label>
+                <label>Already at home
+                  <select value="" onChange={event => togglePantry(event.target.value)}>
+                    <option value="" disabled>Exclude an item</option>
+                    {ITEMS.filter(item => !session.pantryItems.includes(item.id)).map(item =>
+                      <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </label>
+              </div>
+              {limitInvalid && <p role="alert">Enter ₹0.01 to ₹1,00,000 with up to two decimal places.</p>}
+              {session.pantryItems.length > 0 && <div className="ai-actions">Excluded
+                {session.pantryItems.map(id => <button type="button" key={id} onClick={() => togglePantry(id)}
+                  aria-label={'Include ' + ITEMS_BY_ID[id].name}>{ITEMS_BY_ID[id].name} ×</button>)}
+              </div>}
+              <p>Budget includes your current bag and delivery.</p>
+              <button type="submit" className="btn-ai" aria-label="Send request" disabled={!draft.trim() || limitInvalid}>Review basket</button>
+            </form>}
+            {lastOrder && mode !== 'sample' && <button onClick={repeatOrder}><History size={18} />Repeat my order</button>}
+            {mode !== 'offline' && <AssistantMedia key={generation} mode={catalogue ? 'catalogue' : mode}
+              onDescribe={() => input.current?.focus()}
+              onTranscript={text => compose(text, 'voice')}
+              onClear={() => { retry.current = null; setOfferMatch(null); setError('') }}
+              onImage={(file, sampleImage) => send('Identify groceries in this photo', 'image', file, false, sampleImage)} />}
+            {!catalogue && mode !== 'sample' && <form onSubmit={e => { e.preventDefault(); send(draft.trim(), source, undefined, matching) }}>
+              <input ref={input} aria-label="Shopping request" maxLength={500} value={draft} placeholder="Message QuickAI"
+                onChange={e => compose(e.target.value, source)} />
+              <button className="btn-ai" aria-label="Send request" disabled={!draft.trim()}><Send size={20} /></button>
+            </form>}
+          </fieldset>
+          <div className="ai-choice">
+            {mode === 'offline' ? <>
+              <span>Offline · Local catalogue only. No AI or uploads.</span>
+              <button disabled={!!busy} onClick={() => choose('catalogue')}>Return to assistant</button>
+            </> : catalogue ? <span>Local matching only. Photos stay here. Speech may use browser services.</span> : <>
+              <span>Speech may use browser services. AI may retain inputs and shopping context. Avoid personal details.</span>
+            </>}
+          </div>
+        </div>
         <div role="log" aria-label="Conversation">
-          {messages.map(({ text, source, result, local, aisle, offline }, i) => <article key={i}>
+          {(catalogue ? messages.slice(-1) : messages).map(({ text, source, result, local, aisle, offline }, i) => <article key={i}>
             <strong>{local && 'Catalogue Match · '}{offline && 'Offline · '}{source} · {text}</strong>
             {source === 'image' ? <p>{result.status === 'unclear' ? 'The photo is unclear. Try another photo or select a product.'
               : result.status === 'no_match' ? 'No catalogue match. Choose a product manually.'
@@ -269,10 +347,10 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
         <div ref={latest}>
           {detection && <ImageCandidates detection={detection} proposal={proposal}
             onChoose={chooseCandidate} onDismiss={() => setDetection(null)} />}
-          {proposal && !busy && !error && <SmartReview key={proposal.key} onOpenProduct={onOpenProduct} proposal={proposal}
+          {proposal && !busy && !error && !limitInvalid && <SmartReview key={proposal.key} onOpenProduct={onOpenProduct} proposal={proposal}
             setOps={operations => setProposal({ ...proposal, operations })}
             onDismiss={() => setProposal(null)}
-            onDone={() => { setDetection(null); setProposal(null); setConfirmed(true) }} />}
+            onDone={() => { setDetection(null); setProposal(null); setDraft(''); setConfirmed(true) }} />}
           {confirmed && <div role="status">Bag updated. <button onClick={onBag}>View bag</button></div>}
           {error && <div role="alert">{error}
             {offerMatch && <p className="mt-2 text-[var(--color-text-secondary)]">Catalogue Match checks typed product names and pack counts locally. It cannot read photos.</p>}
@@ -288,32 +366,6 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
         </div>}
         {session.history.length > 0 && mode !== 'sample' && !catalogue && !busy &&
           <button disabled={!!busy} onClick={() => compose(refine)}>{refine}</button>}
-        <div className="ai-composer">
-          {matching && <div className="ai-actions mb-2">
-            <strong>Catalogue Match · Local text only</strong>
-            <button disabled={!!busy} onClick={() => { setMatching(false); discardRequest() }}>Return to assistant</button>
-          </div>}
-          <fieldset disabled={!!busy}>
-            {mode !== 'offline' && <AssistantMedia key={generation} mode={catalogue ? 'catalogue' : mode}
-              onDescribe={() => compose('')}
-              onTranscript={text => compose(text, 'voice')}
-              onClear={() => { retry.current = null; setOfferMatch(null); setError('') }}
-              onImage={(file, sampleImage) => send('Identify groceries in this photo', 'image', file, false, sampleImage)} />}
-            {mode !== 'sample' && <form onSubmit={e => { e.preventDefault(); send(draft.trim(), source, undefined, matching) }}>
-              <input ref={input} aria-label="Shopping request" maxLength={500} value={draft} placeholder={catalogue ? "2 milk and 1 bread" : "Message QuickAI"}
-                onChange={e => compose(e.target.value, source)} />
-              <button className="btn-ai" aria-label="Send request" disabled={!draft.trim()}><Send size={20} /></button>
-            </form>}
-          </fieldset>
-          <div className="ai-choice">
-            {mode === 'offline' ? <>
-              <span>Offline · Local catalogue only. No AI or uploads.</span>
-              <button disabled={!!busy} onClick={() => choose('catalogue')}>Return to assistant</button>
-            </> : catalogue ? <span>Local matching only. Photos stay here. Speech may use browser services.</span> : <>
-              <span>Speech may use browser services. AI may retain inputs and shopping context. Avoid personal details.</span>
-            </>}
-          </div>
-        </div>
     </div>
   </section>
 }

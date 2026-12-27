@@ -30,8 +30,9 @@ export default function SmartReview({ onOpenProduct, proposal, onDone, onDismiss
       setFailed(true)
     } else onDone()
   }
-  return <div className="ai-card">
-    <h3><ShoppingBag size={20} /> Review changes</h3>
+  return <div className="ai-card mission-review" role="region" aria-label="Proposed basket">
+    <h3><ShoppingBag size={20} /> Proposed basket</h3>
+    <p>{Object.keys(cart).length ? 'Totals include your current bag. ' : ''}Nothing changes in your bag until you confirm.</p>
     {ops.map((op, index) => {
       const key = op.op === 'replace' ? 'replaceWithProductId' : 'productId'
       const item = ITEMS_BY_ID[op[key]]
@@ -45,6 +46,9 @@ export default function SmartReview({ onOpenProduct, proposal, onDone, onDismiss
             <button onClick={() => onOpenProduct(item)}><strong>{op.op === 'replace' ? 'Replace ' + ITEMS_BY_ID[op.productId].name + ' with' :
               op.op === 'remove' ? 'Remove' : 'Add'} {item.name}</strong></button>
             <p>{item.unit} · {formatINR(item.price)} each · {item.stock} in stock</p>
+            {proposal.matchedNames?.[item.id] && <p className="text-xs text-[var(--color-text-secondary)]">
+              Matched “{proposal.matchedNames[item.id]}” by {item.name.toLowerCase() === proposal.matchedNames[item.id] ? 'product name' : 'catalogue keyword'}
+            </p>}
           </div>
         </div>
         <div className="ai-actions">
@@ -71,7 +75,10 @@ export default function SmartReview({ onOpenProduct, proposal, onDone, onDismiss
       {problem || <>
         <p>Bag subtotal {formatINR(review.bill.subtotal)} · Delivery {formatINR(review.bill.delivery)}</p>
         <h3>Bag total {formatINR(review.bill.total)}</h3>
-        {session.budget !== null && <p>{review.over ? 'Over budget. Adjust items.' : 'Within budget.'} Limit {formatINR(session.budget)} including fees.</p>}
+        {session.budget !== null && <p className={review.over ? 'font-semibold text-[var(--color-error)]' : 'font-semibold text-[var(--color-deep-forest)]'}>
+          {review.over ? 'Over budget by ' : 'Remaining budget '}{formatINR(Math.abs(session.budget - review.bill.total))}
+          {' · Limit '}{formatINR(session.budget)} including fees
+        </p>}
         {smaller.length > 0 && <button onClick={() => setOps(smaller)}>Review smaller basket within budget</button>}
       </>}
     </div>

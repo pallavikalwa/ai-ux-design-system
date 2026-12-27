@@ -279,6 +279,10 @@ export default function App() {
               onSearch={openSearch} onBack={back}
               query={screen === 'search' ? searchQuery : ''} setQuery={setSearchQuery}
               onOpenAi={openAi} onProfile={() => selectTab('profile')}
+              onBudgetMission={() => {
+                openAi()
+                requestAnimationFrame(() => document.getElementById('mission-budget')?.focus())
+              }}
               onOpenWishlist={openWishlist} wishlistCount={wishlistItems.length} />
           </div>
         ))}

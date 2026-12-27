@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <linearGradient id="tube">
+      <stop stop-color="#EDE5D6"/><stop offset=".35" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DDE3DE"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="120" cy="222" rx="56" ry="5" fill="#123D2D" opacity=".12"/>
+  <rect x="78" y="183" width="84" height="39" rx="7" fill="#066747"/>
+  <path d="M78 204h84" stroke="#05583D" stroke-width="3"/>
+  <path d="M57 16h126l-19 170q-1 7-8 7H84q-7 0-8-7Z" fill="url(#tube)" stroke="#DDE3DE"/>
+  <path d="M57 20h126" stroke="#F2B544" stroke-width="10"/>
+  <circle cx="120" cy="82" r="22" fill="#F2B544"/>
+  <circle cx="120" cy="82" r="30" fill="none" stroke="#F2B544" stroke-width="6" stroke-dasharray="3 7"/>
+  <g font-family="sans-serif" text-anchor="middle" fill="#123D2D">
+    <text x="120" y="142" font-weight="bold" font-size="22">SPF 50</text>
+    <text x="120" y="167" font-size="14">50 ml</text>
+  </g>
+</svg>

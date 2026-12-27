@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <ellipse cx="120" cy="193" rx="109" ry="8" fill="#123D2D" opacity=".12"/>
+  <path fill="#05583D" d="M196 54l26-14v138l-26 16Z"/>
+  <path fill="#E4F3EB" d="M16 54l26-14h180l-26 14Z"/>
+  <path fill="#087A53" d="M16 54h180v140H16Z"/>
+  <path fill="#F8F7F2" d="M16 105h180v89H16Z"/>
+  <text x="29" y="88" font-family="sans-serif" font-size="27" font-weight="bold" fill="#FFFFFF">Bandages</text>
+  <g transform="rotate(-16 102 147)">
+    <rect x="32" y="128" width="140" height="38" rx="17" fill="#F2B544"/>
+    <rect x="82" y="132" width="40" height="30" rx="4" fill="#EDE5D6"/>
+    <path stroke="#B45309" stroke-width="4" stroke-dasharray="2 6" d="M45 142h31m-31 10h31m54-10h30m-30 10h30"/>
+  </g>
+  <text x="132" y="184" font-size="16" fill="#123D2D" font-family="sans-serif">20 pcs</text>
+</svg>

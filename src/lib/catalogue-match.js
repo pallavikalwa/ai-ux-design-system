@@ -18,6 +18,10 @@ export function readBudget(text) {
   return found ? Math.round(Number(found[1].replaceAll(',', '')) * 100) : undefined
 }
 
+export function listWithoutBudget(text) {
+  return text.replace(budgetPattern, '').trim()
+}
+
 // Only a direct, single-product statement can mark an item as already owned.
 export function pantryRemoval(text) {
   const match = text.toLowerCase().trim().match(/^(?:please\s+)?(?:remove|skip|omit|exclude)\s+(.+?)[,.;! ]+(?:i|we) already have (?:it|them)[.!]?$/)
@@ -41,8 +45,9 @@ export function removalTarget(text, { pendingProposal, cart }) {
 
 // Only additive, named pack requests. Never infer ingredients, dietary suitability or photo contents.
 export function catalogueMatch(text, { session, cart }) {
+  const matchedNames = {}
   const result = (message, items = [], aisle) => ({
-    aisle,
+    aisle, matchedNames,
     suggestion: validateSuggestion({
       intent: items.length ? 'build_cart' : 'clarify', message, items, operations: [],
       clarification: items.length ? null : message,
@@ -66,6 +71,7 @@ export function catalogueMatch(text, { session, cart }) {
     const match = names.find(([name]) => request.startsWith(name) && !/\w/.test(request[name.length] || ''))
     if (!match) return clarify()
     const [name, productId] = match
+    matchedNames[productId] = name
     request = request.slice(name.length).trimStart()
     const suffix = request.match(/^x\s*(\d+)\b/)
     if (suffix) request = request.slice(suffix[0].length).trimStart()

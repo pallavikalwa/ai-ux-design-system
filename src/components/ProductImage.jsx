@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 /**
- * Shows /images/<name>.png and falls back to a clean emoji badge
+ * Shows the catalogue illustration and falls back to an emoji badge
  * when the image cannot be loaded.
  */
 export default function ProductImage({
@@ -37,12 +37,14 @@ export default function ProductImage({
   }
 
   return (
-    <img
-      src={src}
-      alt={alt}
-      draggable={false}
-      onError={() => setFailed(true)}
-      className={`${className} ${imgClassName} select-none object-contain`}
-    />
+    <span className={`block overflow-hidden ${className}`}>
+      <img
+        src={src}
+        alt={alt}
+        draggable={false}
+        onError={() => setFailed(true)}
+        className={`catalogue-photo size-full ${imgClassName} select-none object-contain`}
+      />
+    </span>
   )
 }

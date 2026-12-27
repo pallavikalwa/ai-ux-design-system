@@ -1,6 +1,6 @@
 import { estimate } from '../lib/delivery'
 import { useMemo, useState } from 'react'
-import { ArrowLeft, ChevronDown, Heart, MapPin, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { ArrowLeft, ChevronDown, Heart, MapPin, Search, SlidersHorizontal, ListChecks, Wallet } from 'lucide-react'
 import VoiceSearch from './VoiceSearch'
 import { AISLES, ITEMS, complements, findAlternatives } from '../data/items'
 import { AISLE_ICONS } from '../data/categoryMeta'
@@ -71,7 +71,7 @@ export default function HomeStage({
   onAdd,
   onToggleFav,
   query, setQuery,
-  onOpenAi,
+  onOpenAi, onBudgetMission,
   onProfile,
   onOpenWishlist,
   onOpenProduct,
@@ -117,10 +117,27 @@ export default function HomeStage({
   const correction = !filtered.length && search && !ITEMS.some(item => item.name.toLowerCase().includes(query.trim().toLowerCase()))
     ? typoSuggestion(query) : null
 
-  const forYou = useMemo(() => filtered.filter((item) => item.aisle === 'Fresh' && item.foryou), [filtered])
-  const bestSellers = useMemo(() => filtered.filter((item) => item.bestseller), [filtered])
-  const bought = new Set(orders.flatMap(order => order.items.map(line => line.productId)))
-  const buyAgain = filtered.filter(item => bought.has(item.id))
+  const discovery = useMemo(() => {
+    const seen = new Set()
+    function take(items, limit = 5) {
+      const chosen = []
+      for (const item of items) {
+        if (!item || seen.has(item.id)) continue
+        seen.add(item.id)
+        chosen.push(item)
+        if (chosen.length === limit) break
+      }
+      return chosen
+    }
+    const bought = orders.flatMap(order => order.items.map(line => ITEMS.find(p => p.id === line.productId)))
+    return [
+      ['From your orders', 'Buy again', take(bought.filter(item => item?.stock))],
+      ['This visit', 'Recently viewed', take(recent)],
+      ['Fresh Picks', 'Featured essentials', take(filtered.filter(item => item.aisle === 'Fresh' && item.foryou))],
+      ['Across the store', 'Popular picks (demo)', take(filtered.filter(item => item.bestseller))],
+      ['Below MRP', 'Offers', take(filtered.filter(item => item.stock && item.mrp > item.price))],
+    ].filter(([, , items]) => items.length)
+  }, [filtered, orders, recent])
   const first = search && query.trim() && filtered.length === 1 ? filtered[0] : null
   const together = first ? complements(first.id).filter(p => !bag[p.id]) : []
   const similar = first ? findAlternatives(first.id) : []
@@ -217,12 +234,19 @@ export default function HomeStage({
             aria-label="Ask QuickAI"
             className="btn-ai flex h-12 shrink-0 items-center justify-center gap-2 px-4 text-sm font-semibold active:scale-95"
           >
-            <Sparkles className="h-5 w-5" strokeWidth={2} />
+            <ListChecks className="h-5 w-5" strokeWidth={2} />
             <span className="hidden sm:inline">Ask QuickAI</span>
           </button>
         </div>
 
-        <p className="mt-2 text-xs text-[var(--color-text-secondary)]">Mic for voice search · Speech may use browser services. Ask QuickAI builds a shopping list.</p>
+        <p className="mt-2 text-xs text-[var(--color-text-secondary)]">Mic for voice search · Speech may use browser services.</p>
+        {!search && <button type="button" onClick={onBudgetMission}
+          className="mt-4 flex w-full items-center gap-3 rounded-xl bg-[var(--color-deep-forest)] px-4 py-3 text-left text-[var(--color-white)]">
+          <Wallet className="shrink-0" />
+          <span className="flex-1"><strong className="block">Shop on a budget</strong>
+            <span className="text-sm">Set a limit and check the total with delivery.</span></span>
+          <ArrowLeft className="shrink-0 rotate-180" />
+        </button>}
         {search && history.length > 0 && <section className="mt-4">
           <h2 className="font-bold">Recent searches</h2>
           {history.map(term => <button key={term} className="my-1 mr-2 min-h-11 max-w-full rounded-full border px-4 [overflow-wrap:anywhere]" onClick={() => setQuery(term)}>{term}</button>)}
@@ -318,53 +342,10 @@ export default function HomeStage({
           </section>
         ) : (
           <>
-            {forYou.length > 0 && (
-              <Rail
-                eyebrow="Fresh Picks"
-                title="For you"
-                items={forYou}
-                bag={bag}
-                favs={favs}
-                onToggleFav={onToggleFav}
-                onAdd={onAdd}
-                onInc={onInc}
-                onDec={onDec}
-                onOpenProduct={onOpenProduct}
-              />
-            )}
-            {bestSellers.length > 0 && (
-              <Rail
-                eyebrow="Popular"
-                title="Best Sellers (sample)"
-                items={bestSellers}
-                bag={bag}
-                favs={favs}
-                onToggleFav={onToggleFav}
-                onAdd={onAdd}
-                onInc={onInc}
-                onDec={onDec}
-                onOpenProduct={onOpenProduct}
-              />
-            )}
-            {buyAgain.length > 0 && (
-              <Rail
-                eyebrow="Restock"
-                title="Buy Again"
-                items={buyAgain}
-                bag={bag}
-                favs={favs}
-                onToggleFav={onToggleFav}
-                onAdd={onAdd}
-                onInc={onInc}
-                onDec={onDec}
-                onOpenProduct={onOpenProduct}
-              />
-            )}
+            {discovery.map(([eyebrow, title, items]) =>
+              <Rail key={title} {...railProps} eyebrow={eyebrow} title={title} items={items} />)}
           </>
         )}
-
-        {!filtersActive && recent.length > 0 && <Rail {...railProps} title="Recently Viewed" items={recent} />}
-        {!filtersActive && <Rail {...railProps} title="Offers" items={filtered.filter(p => p.mrp > p.price).slice(0, 5)} />}
         {first && !first.stock && !similar.length && <div className="bento-card mt-4 p-4">
           <p>{first.name} is unavailable. No equivalent is in stock.</p>
           <button className="min-h-11 font-semibold text-[var(--color-emerald)]" onClick={() => onBrowse(first.aisle)}>Browse {first.aisle}</button>

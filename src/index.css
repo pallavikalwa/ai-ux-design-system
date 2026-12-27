@@ -425,3 +425,9 @@ nav[aria-label="Main navigation"] button { overflow-wrap: normal; }
     scroll-behavior: auto !important;
   }
 }
+/* Centre the visible product within uneven transparent image margins. */
+.catalogue-photo[src$="/paneer.png"] { transform: translateX(7%) scale(1.08); }
+.catalogue-photo[src$="/multivitamin.png"] { transform: translateX(-8%) scale(1.08); }
+.catalogue-photo[src$="/charger.png"] { transform: translate(-4%, -2%) scale(1.3); }
+.catalogue-photo[src$="/proteinbar.png"] { transform: translateY(4%) scale(1.2); }
+.catalogue-photo[src$="/aloevera.png"] { transform: scale(1.1); }

@@ -11,7 +11,7 @@ test('catalogue product pages', async ({ page }) => {
     await page.goto('/?item=' + item.id)
     await expect(page.getByRole('heading', { name: item.name, exact: true })).toBeVisible()
     await expect(page.locator('article footer')).toContainText(formatINR(item.price))
-    await expect(page.getByText('Add to Cart', { exact: true })).toBeEnabled({ enabled: !!item.stock })
+    await expect(page.getByText(item.stock ? 'Add to Cart' : 'Save for later', { exact: true })).toBeEnabled()
   }
 })
 

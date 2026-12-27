@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <linearGradient id="tin">
+      <stop stop-color="#49389C"/><stop offset=".35" stop-color="#6350C4"/><stop offset="1" stop-color="#49389C"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="120" cy="182" rx="99" ry="20" fill="#123D2D" opacity=".12"/>
+  <path d="M22 103h196v49a98 44 0 0 1-196 0Z" fill="url(#tin)"/>
+  <path d="M19 88h202v32a101 47 0 0 1-202 0Z" fill="#6350C4"/>
+  <ellipse cx="120" cy="89" rx="101" ry="49" fill="#F0EBF9" stroke="#6350C4" stroke-width="3"/>
+  <ellipse cx="120" cy="89" rx="91" ry="40" fill="none" stroke="#6350C4"/>
+  <g font-family="sans-serif" text-anchor="middle" fill="#49389C">
+    <text x="120" y="91" font-weight="bold" font-size="26">Lip Balm</text>
+    <text x="120" y="113" font-size="16">5 g</text>
+  </g>
+</svg>

@@ -165,7 +165,7 @@ export default function BagStage({
                     const maxStock = typeof item.stock === 'number' ? item.stock : 99
                     return (
                       <div key={item.id} className="flex flex-wrap items-center gap-3 py-3">
-                        <button onClick={() => onOpenProduct(item)} className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-[var(--color-warm-ivory)] p-1">
+                        <label htmlFor={'cart-detail-' + item.id} className="cursor-pointer flex size-16 shrink-0 items-center justify-center rounded-xl bg-[var(--color-warm-ivory)] p-1">
                           <ProductImage
                             src={item.image}
                             alt={item.name}
@@ -174,16 +174,16 @@ export default function BagStage({
                             className="h-full w-full"
                             emojiClassName="text-2xl"
                           />
-                        </button>
+                        </label>
                         <div className="min-w-24 flex-1">
-                          <button onClick={() => onOpenProduct(item)} className="min-h-11 text-left text-sm font-semibold text-[var(--color-text-primary)]">
+                          <button id={'cart-detail-' + item.id} onClick={() => onOpenProduct(item)} className="min-h-11 text-left text-sm font-semibold text-[var(--color-text-primary)]">
                             {item.name}
                           </button>
                           <p className="text-xs tabular-nums text-[var(--color-text-secondary)]">
                             {formatINR(item.price)} · {item.unit}
                             {typeof item.stock === 'number' ? ` · ${item.stock} left` : ''}
                           </p>
-                          <button className="min-h-11 text-sm text-[var(--color-error)]" onClick={() => decrease(item, qty, true)}>Remove</button>
+                          <button className="min-h-11 text-sm text-[var(--color-error)]" aria-label={'Remove ' + item.name + ' from Cart'} onClick={() => decrease(item, qty, true)}>Remove</button>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           <div className="flex h-11 items-center rounded-xl border border-[var(--color-border)] bg-[var(--color-warm-ivory)]">
@@ -314,13 +314,14 @@ export default function BagStage({
                   <button className="size-11 rounded-xl bg-[var(--color-warm-ivory)]" aria-label={'Decrease ' + item.name} onClick={() => decrease(item, qty)}>−</button>
                   {qty}
                   <button className="size-11 rounded-xl bg-[var(--color-warm-ivory)]" aria-label={'Increase ' + item.name} disabled={qty >= item.stock} onClick={() => onInc(item.id)}>+</button>
-                  <button className="ml-auto min-h-11 text-[var(--color-error)]" onClick={() => decrease(item, qty, true)}>Remove</button>
+                  <button className="ml-auto min-h-11 text-[var(--color-error)]" aria-label={'Remove ' + item.name + ' from Cart'} onClick={() => decrease(item, qty, true)}>Remove</button>
                 </div>
               </li>
             ))}
           </ul>
           <button className="min-h-11 font-bold text-[var(--color-emerald)]" onClick={() => onStage('catalogue')}>Add more products</button>
-          <dialog onCancel={cancel} ref={catalogue} className="bento-card m-auto w-[min(420px,90vw)] p-4 backdrop:bg-black/30" aria-label="Add products">
+          <dialog onCancel={cancel} ref={catalogue} className="bento-card m-auto w-[min(420px,90vw)] p-4 backdrop:bg-black/30" aria-labelledby="catalogue-title">
+            <h3 id="catalogue-title" className="text-base font-bold">Add products</h3>
             <div className="sticky top-0 flex gap-2 bg-white py-1">
               <input type="search" className="min-w-0 flex-1 rounded-xl border px-2" aria-label="Search catalogue" placeholder="Search catalogue" value={query} onChange={e => setQuery(e.target.value)} />
               <button className="grid size-11 place-items-center" aria-label="Close catalogue" onClick={onBack}><X /></button>

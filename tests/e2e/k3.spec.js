@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-const widths = [320, 375, 393, 430, 768, 1440]
+const widths = [320, 360, 375, 393, 430, 768, 1440]
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 
 test.beforeEach(async ({ page }) => {
@@ -52,6 +52,18 @@ async function checkHint(input) {
 test('shopping cards, switches, saved addresses and dialogs', async ({ page }) => {
   const b = name => button(page, name)
   await inspect(page, 'home', 393)
+  const card = page.locator('.product-card:visible').first()
+  const open = card.getByRole('button', { name: /Open product details/ })
+  await open.focus()
+  await page.keyboard.press('Tab')
+  const save = card.getByRole('button', { name: /^Save/ })
+  await expect(save).toBeFocused()
+  await expect(save).toHaveCSS('outline-color', 'rgb(37, 99, 235)')
+  await expect(save).toHaveCSS('outline-style', 'solid')
+  await expect(save).toHaveCSS('outline-width', '2px')
+  await expect(save).toHaveCSS('outline-offset', '2px')
+  await page.keyboard.press('Tab')
+  await expect(card.getByRole('button', { name: /^Add/ })).toBeFocused()
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
   await inspect(page, 'scaled-home', 320)
   await page.evaluate(() => { document.documentElement.style.fontSize = '' })
@@ -88,6 +100,7 @@ test('review focus, nested catalogue, reduced motion and demo progress', async (
   await page.getByRole('searchbox').fill('milk')
   await inspect(page, 'search')
   await page.getByRole('button', { name: /^Filters/ }).click()
+  await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText('Filters')
   await inspect(page, 'filters')
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: /Fresh Milk.*Open product/ }).first().click()
@@ -100,6 +113,7 @@ test('review focus, nested catalogue, reduced motion and demo progress', async (
   await wrap(page, b('Close review'), b('Confirm order'))
   await b('Add more products').click()
   const search = page.getByLabel('Search catalogue')
+  await expect(page.getByRole('heading', { name: 'Add products', level: 3 })).toBeVisible()
   await search.fill('Milk')
   await wrap(page, search, button(page.getByRole('dialog', { name: 'Add products' }), 'Add'))
   await b('Close catalogue').click()

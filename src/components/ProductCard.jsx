@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { Heart, Minus, Plus, Star } from 'lucide-react'
 import ProductImage from './ProductImage'
 import { formatINR } from '../data/items'
@@ -19,6 +20,7 @@ export default function ProductCard({
   const maxStock = typeof item.stock === 'number' ? item.stock : item.inStock === false ? 0 : 99
   const outOfStock = maxStock <= 0 || item.inStock === false
   const atStockLimit = qty >= maxStock
+  const detailId = useId()
   const open = () => onOpen && onOpen(item)
 
   return (
@@ -31,6 +33,7 @@ export default function ProductCard({
       <div className={layout === "row" ? "relative w-2/5 max-w-44" : "relative"}>
         <button
           type="button"
+          id={detailId}
           onClick={open}
           aria-label={`${item.name}, ${formatINR(item.price)}. Open product details`}
           className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-[var(--color-warm-ivory)]"
@@ -76,13 +79,11 @@ export default function ProductCard({
         <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-text-secondary)]">
           {item.brand}
         </p>
-        <button
-          type="button"
-          onClick={open}
-          className="mt-0.5 min-h-11 text-left text-sm font-semibold text-[var(--color-text-primary)] hover:text-[var(--color-emerald)]"
+        <label htmlFor={detailId}
+          className="flex cursor-pointer items-center mt-0.5 min-h-11 text-left text-sm font-semibold text-[var(--color-text-primary)] hover:text-[var(--color-emerald)]"
         >
           {item.name}
-        </button>
+        </label>
 
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           <span className="flex items-center gap-0.5 text-xs font-semibold tabular-nums text-[var(--color-text-primary)]">

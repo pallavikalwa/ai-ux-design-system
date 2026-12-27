@@ -17,6 +17,7 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 60000,
   }, {
+    env: { QUICKAI_E2E: '1' },
     command: 'npm run dev -- --host 127.0.0.1 --port 4174 --strictPort',
     url: 'http://127.0.0.1:4174',
     reuseExistingServer: false,

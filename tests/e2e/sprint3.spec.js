@@ -5,7 +5,7 @@ test('Cart recovery, review snapshots and delivered actions reflow', async ({ pa
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const button = name => page.getByRole('button', { name, exact: true })
   async function layouts(screen) {
-    for (const width of [320, 375, 430, 1440]) {
+    for (const width of [320, 360, 375, 393, 430, 768, 1440]) {
       await page.setViewportSize({ width, height: 850 })
       const overflow = await page.evaluate(() =>
         [...document.querySelectorAll('html, dialog[open], dialog[open] .review-body, dialog[open] footer')]
@@ -32,14 +32,14 @@ test('Cart recovery, review snapshots and delivered actions reflow', async ({ pa
   await page.getByRole('button', { name: /View cart/i }).first().click()
   await page.getByRole('combobox', { name: 'Change address' }).selectOption('addr_work')
   await layouts('cart')
-  await button('Remove').click()
+  await button('Remove Fresh Milk from Cart').click()
   await button('Undo').click()
   await page.getByRole('button', { name: /Review order/ }).click()
   const review = page.getByRole('dialog', { name: 'Final review' })
   await expect(review.getByLabel('Change address')).toHaveValue('addr_work')
   await review.getByLabel('Change address').selectOption('addr_home')
   await review.getByLabel('Demo payment').selectOption('UPI (prototype)')
-  await review.getByText('Remove', { exact: true }).click()
+  await review.getByRole('button', { name: 'Remove Fresh Milk from Cart' }).click()
   await button('Undo').click()
   await layouts('review')
   await button('Confirm order').click()

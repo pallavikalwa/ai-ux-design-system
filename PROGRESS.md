@@ -529,3 +529,47 @@ Started from clean f0fd507 in QuickAI-App.
 - `.\node_modules\.bin\playwright.cmd test --config tests/preview/playwright.config.js --output .wrangler/s3-preview --reporter=list` passed 1/1 after updating Cart copy and opening Search before typing. Local Worker returned HTTP 503 AI_DISABLED.
 - Chromium bounds and captures covered Profile, Categories, Search, results, filters, Cart, review, confirmation, tracking and receipt at 320/375/430/1440px. Manually inspected selected captures including 320px checkout and delivered actions, 375px scheduling and confirmation, 430px filters and 1440px results. Automated keyboard, focus, touch target, reduced motion and 200% text checks. Physical devices and screen readers unverified.
 - `npm.cmd run test:e2e -- --workers=3 --timeout=60000 --output=test-results/s3-verified --reporter=list` passed 37/38. Mocked invalid removal timed out in development controls setup. `npm.cmd run test:e2e -- tests/e2e/assistant.spec.js:156 --workers=1 --output=test-results/s3-serial --reporter=list` passed 3/3. All 38 distinct tests passed across runs. Intermittent setup timeout remains a limitation.
+
+## Sprint 4 — Final verification (2026-12-27)
+
+Checked `git rev-parse --show-toplevel HEAD` and `git status --short`. Clean QuickAI-App at ef1e715. This is a local verification record. No deployment, push, new dependencies, changes to billing, credentials or quotas, or genuine provider requests.
+
+### Reconciliation of 57 sprint findings
+
+The available J1 report has 11 findings and is a different register. This table uses the grouped scopes recorded in Sprints 1–3 and the Sprint 4 brief. Status is against those scopes, not a verbatim comparison with an unavailable original register. Test names below refer to `tests/e2e/*.spec.js` unless otherwise noted.
+
+| IDs | Status | Evidence and scope |
+| --- | --- | --- |
+| #01, #02 | Resolved | sprint1 exercises voice permission, stop, transcript edits, cancel and late results. Browser recognition is simulated. |
+| #03, #04, #05 | Resolved | HomeStage deduplicates discovery rows and prioritizes prior purchases and recent views. sprint2 checks unique products, empty history and budget entry focus. |
+| #06 | Resolved | ProfileStage groups the summary into one surface. BagStage removes the nested destination card. Profile and Cart captures in sprint3. |
+| #07, #08 | Resolved | HomeStage separates empty search and results. baseline.smoke checks secondary pairings. k2 covers return to results. |
+| #09 | Resolved | sprint1 checks opt-in typo correction and unrelated queries. HomeStage ranks exact names and words. |
+| #10, #11, #12, #13, #14, #15 | Resolved | CategoryStage and HomeStage scope counts and reset actions. FilterDrawer limits brand, size and discount choices and pairs the sliders. data/filters.js separates the 100 and 500 boundaries. h2 verifies the milk filter combination and count. |
+| #16 | Resolved | k3 checks Filters h2 and nested Add products h3. FilterDrawer uses h3 sections. Review, reset, voice and photo dialogs have headings. |
+| #17, #18, #19, #22 | Resolved | ProductDetail shows catalogue facts and stock. sprint2 verifies details, unavailable-item saving and same-category navigation. No verified equivalent groups are asserted. |
+| #20 | Resolved | Sprint 2 replaced conflicting sunscreen, lip balm and bandage artwork. sprint2 checks the detail views. |
+| #21, #34, #50, #51, #57 | Resolved | h2 verifies absent root Back, navigation history, arrow sizing and restoration. ProductDetail uses Back, sheets use dismiss controls. Cart terminology and simplified headers are visible in sprint3 captures. |
+| #23, #24, #25, #26 | Resolved | sprint1 checks default local matching and retained photo previews. k1 and preview verify confirmation and no automatic AI submission. assistant covers mocked multimodal context and permission/error recovery. |
+| #27 | Unverified | No description or mapping in the supplied brief or prior sprint notes. No acceptance criterion inferred. |
+| #28, #29, #30 | Resolved | sprint2 checks editable list, explicit budget, match explanations, delivery, overage, remaining balance and confirmation. |
+| #31, #32, #33, #35, #36, #37 | Resolved | delivery checks scheduling and expiry. sprint3 changes both addresses and restores removed lines. baseline.smoke exercises Undo at the stock cap. k3 checks review focus and scaled checkout. |
+| #38, #39, #40, #41, #42, #43 | Resolved | Packing places tracking above artwork. sprint3 checks the selected payment and address on the receipt, collapsed controls and delivered actions. TrackerStage and ReceiptStage itemize fees. No real dispatch, payment or issue submission. |
+| #44, #45 | Resolved | sprint1 selects historical orders after address edits and reload. k2 covers validation, cancellation and persisted delivery drafts. |
+| #46, #48 | Resolved | ProfileStage summary controls open Wishlist or focus the address/history section. The masking switch describes its history-only scope. |
+| #47 | Resolved | ProfileStage already links field errors. h2 now checks inline manual onboarding validation, accessible PIN guidance and first-invalid focus. |
+| #49, #52, #53 | Resolved | index.css bounds sparse grids and adjusts hierarchy. Compare results320.png and results1440.png from sprint3. |
+| #54, #55 | Resolved | ProductCard, BagStage and SmartReview associate image and title with one activation button. k3 checks tab order and outline. sprint2 checks proposal buttons. sprint3 uses item-specific Cart and review Remove names. |
+| #56 | Deferred | Sprint 2 documented remaining illustration style, transparency and scale differences. No artwork changes in verification. |
+
+Totals by ID are 55 resolved, 1 deferred, 0 rejected and 1 unverified. The split between #20 and #56 is based on the specific artwork corrections versus remaining consistency work in the grouped Sprint 2 note.
+
+### Checks and limitations
+
+- With `$env:LIVE_AI_ENABLED='false'`, `npm.cmd run build` passed and `npm.cmd test` passed 131/131 in six files.
+- Initial `npm.cmd run test:e2e -- --workers=3 --output=test-results/s4 --reporter=list` passed 37/38. The new focus assertion assumed a CSS shorthand serialization order. Changed it to check each property and finished the proposal tab-stop fix. Final `npm.cmd run test:e2e -- --workers=3 --output=test-results/s4-final --reporter=list` passed 38/38 with zero automatic retries. PowerShell treated redirected native stderr warnings as errors in the wrapper. The Playwright report shows 38 passed.
+- The prior Sprint 3 trace showed Development tools resolving, a second Vite connection and a Home snapshot. This supports a reload during setup, without identifying the triggering file. Disabled HMR and file watching only for the Playwright dev server. No setup timeouts in either full run. Separate repeat check `npm.cmd run test:e2e -- tests/e2e/assistant.spec.js:156 tests/e2e/assistant.spec.js:282 --workers=3 --repeat-each=2 --output=test-results/s4-repeat --reporter=list` passed 8/8. These are repeated cases, not additional suite coverage.
+- With `$env:WRANGLER_SEND_METRICS='false'`, `.\node_modules\.bin\wrangler.cmd deploy --dry-run --outdir .wrangler/j0-dry-run` passed with LIVE_AI_ENABLED false. `.\node_modules\.bin\playwright.cmd test --config tests/preview/playwright.config.js --output .wrangler/s4-preview --reporter=list` passed 1/1 on local Wrangler including 503 AI_DISABLED. Repeated both with explicit native exit checks after redirected warnings. No deployment.
+- `git check-ignore .dev.vars dist .wrangler` matched all three. `git ls-files -- .dev.vars` and `git log --all --format=%h -- .dev.vars` returned nothing. `node tests/preview/check-artifacts.js` found no exact local credential matches in Git history, index, candidates, 33 dist files or 4 dry-run files. Transformed or unrelated secrets are outside this scan. `git diff --check` and `git diff --cached --check` used before commit.
+- Chromium at 320, 360, 375, 393, 430, 768 and 1440 CSS px. The sprint3 spec saved 70 captures under `test-results/s4-final/sprint3-Cart-recovery-revi-4b2b8-nd-delivered-actions-reflow-chromium/`. Reviewed selected captures including results360.png, the 320px proposal under `test-results/s4-final/sprint2-home-discovery-and-editable-budget-mission-chromium/` and `test-results/k3/scaled-review-320.png` and `scaled-tracking-430.png`. k3 checks 44px control bounds, keyboard focus/return, nested dialogs, reduced motion and 200% root text. Checks sample screens, not every state.
+- Calculated WCAG sRGB relative luminance contrast from index.css tokens. Primary on oat 13.29:1, secondary on ivory 5.14:1, secondary on white 5.51:1, white on emerald 5.36:1, white on AI indigo 6.04:1, error on white 5.62:1 and focus blue on ivory 4.82:1. All sampled pairs passed. No physical devices, assistive technology, real media recognition, participant study or full WCAG certification. Browser media and provider interactions used mocks.

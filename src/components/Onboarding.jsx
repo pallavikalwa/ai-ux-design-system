@@ -1,4 +1,4 @@
-import { pinPattern } from '../lib/delivery'
+import { validPin } from '../lib/delivery'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Bell, Check, MapPin, ShieldCheck } from 'lucide-react'
 import { useQuickAiStore } from '../store/useQuickAiStore'
@@ -202,6 +202,7 @@ function OtpScreen({ phone, onNext, onBack, onSkip }) {
 
 function PermissionStep({ location, onBack, onNext }) {
   const [message, setMessage] = useState('')
+  const [errors, setErrors] = useState({})
   const [manual, setManual] = useState(false)
   const request = async () => {
     try {
@@ -221,8 +222,17 @@ function PermissionStep({ location, onBack, onNext }) {
   }
   const save = event => {
     event.preventDefault()
+    const form = event.currentTarget
+    const fields = Object.fromEntries(new FormData(form))
+    const missing = {}
+    if (!fields.line1.trim()) missing.line1 = 'Enter a street address.'
+    if (!fields.city.trim()) missing.city = 'Enter a city.'
+    if (!validPin(fields.pincode)) missing.pincode = 'Enter a six-digit PIN.'
+    setErrors(missing)
+    const first = Object.keys(missing)[0]
+    if (first) return form.elements.namedItem(first).focus()
     const store = useQuickAiStore.getState()
-    const address = store.addAddress({ label: 'HOME', ...Object.fromEntries(new FormData(event.currentTarget)) })
+    const address = store.addAddress({ label: 'HOME', ...fields })
     store.setDefaultAddress(address.id)
     onNext()
   }
@@ -236,12 +246,17 @@ function PermissionStep({ location, onBack, onNext }) {
       <p role="status">{message}</p>
       {location ? <button className="min-h-11" onClick={() => setManual(true)}>Enter address manually</button>
         : <SecondaryButton onClick={onNext}>Maybe Later</SecondaryButton>}
-      {manual && <form className="space-y-3" onSubmit={save}>
-        {['Street address', 'City', 'PIN code'].map((label, i) =>
-          <label className="block" key={label}>{label} *
-            <input className="block min-h-12 w-full rounded-xl border bg-white px-3" required name={['line1','city','pincode'][i]} pattern={i === 2 ? pinPattern : '.*[^ ].*'} />
-          </label>)}
-        <button type="button" className="min-h-11" onClick={() => setManual(false)}>Cancel</button>
+      {manual && <form noValidate className="space-y-3" onSubmit={save}>
+        {Object.entries({ line1: 'Street address', city: 'City', pincode: 'PIN code' }).map(([name, label]) =>
+          <div key={name}>
+            <label htmlFor={'setup-' + name}>{label} *</label>
+            <input id={'setup-' + name} className="block min-h-12 w-full rounded-xl border bg-white px-3"
+              required name={name} aria-invalid={!!errors[name]}
+              aria-describedby={errors[name] ? 'setup-error-' + name : undefined}
+              onChange={() => { if (errors[name]) setErrors({ ...errors, [name]: undefined }) }} />
+            {errors[name] && <p id={'setup-error-' + name} role="alert" className="text-[var(--color-error)]">{errors[name]}</p>}
+          </div>)}
+        <button type="button" className="min-h-11" onClick={() => { setErrors({}); setManual(false) }}>Cancel</button>
         <PrimaryButton type="submit">Save address</PrimaryButton>
       </form>}
     </section>

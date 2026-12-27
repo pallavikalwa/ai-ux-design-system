@@ -1,12 +1,13 @@
 import ProductImage from './ProductImage'
 import CartPairs from './CartPairs'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Minus, Plus, ShoppingBag } from 'lucide-react'
 import { ITEMS_BY_ID, findAlternatives, formatINR } from '../data/items'
 import { budgetOption, projectCart } from '../lib/smart-cart'
 import { useQuickAiStore as store } from '../store/useQuickAiStore'
 
 export default function SmartReview({ onOpenProduct, proposal, onDone, onDismiss, setOps }) {
+  const detailId = useId()
   const { operations: ops, revision } = proposal
   const session = store(s => s.sessionContext)
   const cart = store(s => s.cart)
@@ -41,10 +42,10 @@ export default function SmartReview({ onOpenProduct, proposal, onDone, onDismiss
       const max = op.op === 'remove' ? cart[item.id] || 0 : item.stock - (cart[item.id] || 0)
       return <div className="ai-line" key={index}>
         <div className="ai-product">
-          <button aria-label={'View ' + item.name} onClick={() => onOpenProduct(item)}><ProductImage alt="" src={item.image} emoji={item.emoji} className="size-16" /></button>
+          <button id={detailId + index} aria-label={'View ' + item.name} onClick={() => onOpenProduct(item)}><ProductImage alt="" src={item.image} emoji={item.emoji} className="size-16" /></button>
           <div>
-            <button onClick={() => onOpenProduct(item)}><strong>{op.op === 'replace' ? 'Replace ' + ITEMS_BY_ID[op.productId].name + ' with' :
-              op.op === 'remove' ? 'Remove' : 'Add'} {item.name}</strong></button>
+            <label className="flex min-h-11 cursor-pointer items-center" htmlFor={detailId + index}><strong>{op.op === 'replace' ? 'Replace ' + ITEMS_BY_ID[op.productId].name + ' with' :
+              op.op === 'remove' ? 'Remove' : 'Add'} {item.name}</strong></label>
             <p>{item.unit} · {formatINR(item.price)} each · {item.stock} in stock</p>
             {proposal.matchedNames?.[item.id] && <p className="text-xs text-[var(--color-text-secondary)]">
               Matched “{proposal.matchedNames[item.id]}” by {item.name.toLowerCase() === proposal.matchedNames[item.id] ? 'product name' : 'catalogue keyword'}
@@ -58,7 +59,7 @@ export default function SmartReview({ onOpenProduct, proposal, onDone, onDismiss
           <button aria-label={'Increase ' + item.name} disabled={op.quantity >= max}
             onClick={() => update({ quantity: op.quantity + 1 })}><Plus size={16} /></button>
           <strong>{formatINR(item.price * op.quantity)}</strong>
-          <button onClick={() => setOps(ops.filter(o => o !== op))}>Skip</button>
+          <button aria-label={'Skip ' + item.name} onClick={() => setOps(ops.filter(o => o !== op))}>Skip</button>
         </div>
         {op.op !== 'remove' && alternatives.length > 0 && <select aria-label={'Alternatives for ' + item.name}
           value="" onChange={e => update({ [key]: e.target.value })}>

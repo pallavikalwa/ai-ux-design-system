@@ -4,15 +4,17 @@
 
 QuickAI is a grocery shopping prototype. You can browse as a guest, compare products, save favourites, review delivery fees and check out with demo payment. Orders, receipts and tracking are simulated. Use sample details only.
 
-**Live AI is disabled on the public Worker.** Manual shopping works independently. Catalogue Match checks product names and pack counts locally. It cannot identify photos or plan a meal.
+**Live AI is disabled in this local build.** The hosted links point to an earlier release. Manual shopping works independently. Catalogue Match checks product names and pack counts locally. It cannot identify photos or plan a meal.
 
 ## Try the demo
 
 1. Choose **Browse as guest**. Search for milk, open Fresh Milk and add a pack to the cart.
 2. Review the order. A single ₹34 pack costs ₹59 with ₹25 delivery. Confirm the demo order, open the receipt and reload to find the order in Profile.
-3. Open **Ask QuickAI** and enter `2 milk and bread under ₹120`. This checkout defaults to Catalogue Match. On the earlier hosted release, choose **Use Catalogue Match** when offered. The ₹138 proposal exceeds the limit. Decrease milk to one pack to reach ₹104, then explicitly confirm to change the bag.
+3. Open **Ask QuickAI** and enter `2 milk and bread under ₹120`. This version defaults to Catalogue Match. On the earlier hosted release, choose **Use Catalogue Match** when offered. The ₹138 proposal exceeds the limit. Decrease milk to one pack to reach ₹104, then explicitly confirm to change the Cart.
 
-The Sprint 1 demo processes shopping lists in the browser without submitting them to the disabled endpoint. Photos stay in preview while you describe an item. The home mic opens editable voice search. Browser speech recognition may use an external service. Use sample data only.
+The local demo processes shopping lists in the browser without submitting them to the disabled endpoint. Photos stay in preview while you describe an item. The home mic opens editable voice search. Browser speech recognition may use an external service. Use sample data only.
+
+In Cart or final review, select a saved address, choose a simulated delivery window and review the total before confirming. Undo restores the last removed line up to available stock. Profile lets you edit saved addresses and reopen previous receipts. New orders keep their original address and demo payment choice. Older orders can lack those details. Masking hides totals only in Profile history. Tracking stages and issue guidance are local simulations.
 
 ## How it works
 
@@ -49,8 +51,8 @@ Keep credentials out of frontend variables, source control and release assets. M
 
 ## Verification and limits
 
-The K4-C production build passed 130 Vitest tests, 31 Chromium tests and a separate local Wrangler preview test with AI disabled. Checks covered widths from 320 to 1440 px, keyboard focus, reduced motion, checkout, persistence, malformed replies and cancellation. Browser emulation does not establish physical-device compatibility or full WCAG conformance.
+Sprint 4 passed the local production build, 131 Vitest tests, 38 Chromium tests and one local Worker preview test. The final suite used zero retries. Eight additional runs of previously intermittent mocked scenarios passed. Wrangler dry-run and exact local credential exclusion checks passed. No genuine provider requests or deployment occurred.
 
-K4-B.8 separately exercised three genuine Gemini requests through a local Worker. The initial proposal cost ₹209. The bread photo matched bread and left that proposal unchanged. An editable voice transcript excluded bread. Milk and two packs of eggs cost ₹164 plus ₹25 delivery, and the user confirmation step succeeded at ₹189 under the ₹300 limit. Microphone recognition was not tested. This single local run does not establish production AI availability or recognition accuracy across other inputs.
+Checks covered manual checkout, Catalogue Match, mocked multimodal continuity, permission recovery, saved orders and reloads. Chromium checks sampled seven widths from 320 to 1440 px, keyboard navigation, 44px targets, reduced motion, 200% text and AA contrast. These results do not establish full WCAG conformance, physical-device behavior, screen-reader compatibility or live recognition quality.
 
 See [PROGRESS.md](PROGRESS.md) for the decision log, release checks and outstanding limitations.

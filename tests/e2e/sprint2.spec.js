@@ -43,6 +43,10 @@ test('home discovery and editable budget mission', async ({ page }) => {
   const submit = page.getByRole('button', { name: 'Send request' })
   await submit.click()
   const review = page.getByRole('region', { name: 'Proposed basket' })
+  await expect(review.locator('.ai-product')).toHaveCount(2)
+  for (const product of await review.locator('.ai-product').all()) {
+    await expect(product.getByRole('button')).toHaveCount(1)
+  }
   await expect(review).toContainText('Cart total ₹138')
   await expect(review).toContainText('Delivery ₹25')
   await expect(review).toContainText('Over budget by ₹18')

@@ -198,8 +198,8 @@ export default function App() {
     setView('ai')
   }
 
-  const handleFinalize = async delivery => {
-    const snapshot = await finalizeOrder(delivery)
+  const handleFinalize = async (delivery, payment) => {
+    const snapshot = await finalizeOrder(delivery, payment)
     if (!snapshot) return
     setView('confirmed')
   }
@@ -352,6 +352,7 @@ export default function App() {
             onBack={back}
             onFinalize={handleFinalize}
             isPlacingOrder={isPlacingOrder}
+            addresses={addresses} address={defaultAddr} onAddress={setDefaultAddress}
             addressLabel={addressLabel} addressValid={validPin(defaultAddr?.pincode)}
           />
         </div>
@@ -370,7 +371,7 @@ export default function App() {
         )}
 
         {orderScreen === 'track' && !product && currentOrder && (
-          <TrackerStage onOpenProduct={openProduct}
+          <TrackerStage onReceipt={() => setView('receipt:' + currentOrder.id)} onOpenProduct={openProduct}
             order={currentOrder}
             onHome={resetToHome}
             onBack={back}

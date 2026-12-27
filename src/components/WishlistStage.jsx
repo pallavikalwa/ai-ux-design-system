@@ -26,9 +26,6 @@ export default function WishlistStage({
               <ArrowLeft />
             </button>
             <div>
-              <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-[var(--color-error)]">
-                Saved for later
-              </p>
               <h1 className="font-[var(--font-manrope)] text-[1.375rem] font-bold leading-tight text-[var(--color-text-primary)]">
                 Your Wishlist
               </h1>
@@ -63,7 +60,7 @@ export default function WishlistStage({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="catalogue-grid grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {items.map(item => (
               <ProductCard key={item.id} item={item} layout="grid" favorite
                 qty={bag[item.id] || 0} onToggleFav={onToggleFav}

@@ -117,14 +117,14 @@ export default function ProductCard({
             </button>
           ) : !qty && onMoveToBag ? (
             <button type="button" onClick={() => onMoveToBag(item.id)}
-              aria-label={`Move ${item.name} to bag`} className="btn-emerald min-h-11 w-full text-sm font-semibold">
-              Move to Bag
+              aria-label={`Move ${item.name} to cart`} className="btn-emerald min-h-11 w-full text-sm font-semibold">
+              Move to Cart
             </button>
           ) : qty === 0 ? (
             <button
               type="button"
               onClick={() => onAdd(item.id)}
-              aria-label={`Add ${item.name} to bag`}
+              aria-label={`Add ${item.name} to cart`}
               className="btn-emerald flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1 px-3 text-sm font-semibold active:scale-95"
             >
               <Plus className="h-4 w-4" strokeWidth={2.5} />

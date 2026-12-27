@@ -21,7 +21,7 @@ export const DISCOUNT_OPTIONS = [
 
 export const SIZE_BUCKETS = [
   { id: 'small', label: 'Up to 100 g/ml' },
-  { id: 'medium', label: '100–500 g/ml' },
+  { id: 'medium', label: 'Over 100 to 500 g/ml' },
   { id: 'large', label: 'Above 500 g/ml' },
   { id: 'pack', label: 'Pack / Device' },
 ]

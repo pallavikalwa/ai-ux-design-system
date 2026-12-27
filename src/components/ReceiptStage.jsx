@@ -33,9 +33,6 @@ export default function ReceiptStage({ onOpenProduct, order, onConfirm, onHome, 
             <ArrowLeft />
           </button>
           <div className="text-center">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
-              Receipt
-            </p>
             <h1 className="font-[var(--font-manrope)] text-[20px] font-bold text-[var(--color-text-primary)]">
               Order details
             </h1>
@@ -53,6 +50,8 @@ export default function ReceiptStage({ onOpenProduct, order, onConfirm, onHome, 
             <p className="font-semibold">Order {order.id}</p>
             <p>{dateStr} · {timeStr}</p>
             <DeliveryNote order={order} showAddress />
+            <p>Payment · {order.paymentMethod || 'Method unavailable'}</p>
+            <p>Simulated order · Confirmed · No charge</p>
           </header>
 
           <table className="mt-4 w-full">
@@ -80,7 +79,6 @@ export default function ReceiptStage({ onOpenProduct, order, onConfirm, onHome, 
               <tr className="text-lg font-bold"><th scope="row">TOTAL</th><td>{formatINR(total)}</td></tr>
             </tfoot>
           </table>
-          <p className="mt-4 text-center text-xs">Simulated order · No payment charged</p>
         </article>
         </div>
 

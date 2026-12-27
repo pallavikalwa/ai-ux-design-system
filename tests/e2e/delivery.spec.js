@@ -9,7 +9,7 @@ test('local windows, changing a slot during review and persisted delivery', asyn
   await button('Browse as Guest').click()
   await page.getByRole('searchbox').click()
   await page.getByRole('searchbox').fill('milk')
-  await button('Add Fresh Milk to bag').first().click()
+  await button('Add Fresh Milk to cart').first().click()
   await page.getByRole('button', { name: /View cart/i }).click()
   const review = page.getByRole('dialog', { name: 'Final review' })
   const open = () => page.getByRole('button', { name: /Review order/i }).click()

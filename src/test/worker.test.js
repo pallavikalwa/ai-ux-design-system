@@ -309,8 +309,8 @@ it('drops stale proposals and rejects wrong-target operations without writing to
   const pending = { revision: 7, operations: [{ op: 'add', ...item, quantity: 2 }] }
   const turn = prepareTurn(isolated, 'voice', {}, pending)
   const removal = { ...result, intent: 'build_cart', items: [], operations: [{ op: 'remove', ...item }] }
-  expect(() => turn.accept(removal, 'proposal')).toThrow(/edits your bag/)
-  expect(() => turn.accept(removal)).toThrow(/proposed basket or your actual bag/)
+  expect(() => turn.accept(removal, 'proposal')).toThrow(/edits your cart/)
+  expect(() => turn.accept(removal)).toThrow(/proposed basket or your actual cart/)
   expect(() => turn.accept({ ...removal, operations: [{ op: 'remove', ...item, quantity: 2 }] }, 'cart'))
     .toThrow(/exceeds/)
   expect(isolated.setState).not.toHaveBeenCalled()

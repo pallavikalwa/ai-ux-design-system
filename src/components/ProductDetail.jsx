@@ -1,5 +1,5 @@
 import { estimate } from '../lib/delivery'
-import { ChevronDown, Heart, Search, Share2 } from 'lucide-react'
+import { ArrowLeft, Heart, Search, Share2 } from 'lucide-react'
 import ProductImage from './ProductImage'
 import { complements, findAlternatives, unitPrice, formatINR } from '../data/items'
 
@@ -39,7 +39,7 @@ export default function ProductDetail({
   return <article className="mx-auto max-w-3xl pb-48">
     <div className="relative grid place-items-center bg-white px-4 pb-4 pt-16">
       <div className="absolute inset-x-4 top-4 flex gap-2">
-        <button className={icon + ' mr-auto'} aria-label="Close product" onClick={onBack}><ChevronDown /></button>
+        <button className={icon + ' mr-auto'} aria-label="Back" onClick={onBack}><ArrowLeft /></button>
         <button className={icon} aria-label="Wishlist" aria-pressed={favorite} onClick={() => onToggleFav(item.id)}>
           <Heart fill={favorite ? 'currentColor' : 'none'} />
         </button>

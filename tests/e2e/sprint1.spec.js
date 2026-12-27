@@ -42,7 +42,7 @@ test('demo matches locally and retains a simulated preview while describing it',
   await input.fill('Bread')
   await input.press('Enter')
   await expect(ui.getByAltText('Local photo preview')).toBeVisible()
-  await expect(ui.getByText('Bag total ₹70')).toBeVisible()
+  await expect(ui.getByText('Cart total ₹70')).toBeVisible()
   await expect(ui.getByText('Send photo')).toHaveCount(0)
   await button(ui, 'New conversation').click()
   await expect(banner).toBeVisible()

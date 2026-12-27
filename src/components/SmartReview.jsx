@@ -13,7 +13,7 @@ export default function SmartReview({ onOpenProduct, proposal, onDone, onDismiss
   const current = store(s => s.cartRevision)
   const [failed, setFailed] = useState(false)
 
-  if (current !== revision || failed) return <p role="alert">Bag or prices changed. Request a new suggestion.</p>
+  if (current !== revision || failed) return <p role="alert">Cart or prices changed. Request a new suggestion.</p>
   if (!ops.length) return <p>No new items to add. Check your pantry or try another request.</p>
 
   let review, problem
@@ -32,7 +32,7 @@ export default function SmartReview({ onOpenProduct, proposal, onDone, onDismiss
   }
   return <div className="ai-card mission-review" role="region" aria-label="Proposed basket">
     <h3><ShoppingBag size={20} /> Proposed basket</h3>
-    <p>{Object.keys(cart).length ? 'Totals include your current bag. ' : ''}Nothing changes in your bag until you confirm.</p>
+    <p>{Object.keys(cart).length ? 'Totals include your current cart. ' : ''}Nothing changes in your cart until you confirm.</p>
     {ops.map((op, index) => {
       const key = op.op === 'replace' ? 'replaceWithProductId' : 'productId'
       const item = ITEMS_BY_ID[op[key]]
@@ -73,8 +73,8 @@ export default function SmartReview({ onOpenProduct, proposal, onDone, onDismiss
       onSelect={item => setOps([...ops, { op: 'add', productId: item.id, quantity: 1 }])} />}
     <div aria-live="polite">
       {problem || <>
-        <p>Bag subtotal {formatINR(review.bill.subtotal)} · Delivery {formatINR(review.bill.delivery)}</p>
-        <h3>Bag total {formatINR(review.bill.total)}</h3>
+        <p>Cart subtotal {formatINR(review.bill.subtotal)} · Delivery {formatINR(review.bill.delivery)}</p>
+        <h3>Cart total {formatINR(review.bill.total)}</h3>
         {session.budget !== null && <p className={review.over ? 'font-semibold text-[var(--color-error)]' : 'font-semibold text-[var(--color-deep-forest)]'}>
           {review.over ? 'Over budget by ' : 'Remaining budget '}{formatINR(Math.abs(session.budget - review.bill.total))}
           {' · Limit '}{formatINR(session.budget)} including fees
@@ -83,7 +83,7 @@ export default function SmartReview({ onOpenProduct, proposal, onDone, onDismiss
       </>}
     </div>
     <div className="ai-actions">
-      <button className="ai-confirm" disabled={!review || review.over} onClick={confirm}>Confirm bag changes</button>
+      <button className="ai-confirm" disabled={!review || review.over} onClick={confirm}>Confirm cart changes</button>
       <button onClick={onDismiss}>Dismiss</button>
     </div>
   </div>

@@ -1,7 +1,7 @@
 import { Check, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import Sheet from './Sheet'
 import {
-  BRANDS,
+  sizeBucket, discountPercent,
   BUDGET_MAX_RUPEES,
   BUDGET_MIN_RUPEES,
   DEFAULT_FILTERS,
@@ -15,7 +15,7 @@ function Section({ title, hint, children }) {
   return (
     <section className="mt-4 first:mt-0">
       <div className="flex items-baseline justify-between">
-        <h4 className="text-sm font-bold tracking-tight text-[var(--color-text-primary)]">{title}</h4>
+        <h3 className="text-sm font-bold tracking-tight text-[var(--color-text-primary)]">{title}</h3>
         {hint && (
           <span className="text-xs font-medium tabular-nums text-[var(--color-text-secondary)]">
             {hint}
@@ -45,7 +45,10 @@ function Chip({ active, label, onClick }) {
   )
 }
 
-export default function FilterDrawer({ filters, onChange, onReset, resultCount, onClose }) {
+export default function FilterDrawer({ scope, filters, onChange, onReset, resultCount, onClose }) {
+  const brands = [...new Set(scope.map(item => item.brand))].sort()
+  const sizes = new Set(scope.map(sizeBucket))
+  const bestDiscount = Math.max(0, ...scope.map(discountPercent))
   const toggleIn = (list, value) =>
     list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
 
@@ -61,7 +64,7 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
   return (
     <Sheet
       title="Filters"
-      subtitle={`${resultCount} ${resultCount === 1 ? 'product' : 'products'} match`}
+      subtitle={`${resultCount} ${resultCount === 1 ? 'product matches' : 'products match'}`}
       onClose={onClose}
       heightClass="h-[82dvh]"
       headerIcon={
@@ -73,7 +76,7 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
       <div className="no-scrollbar flex-1 overflow-y-auto px-5 pb-4 pt-1">
         <Section title="Brand" hint={`${filters.brands.length} selected`}>
           <div className="flex flex-wrap gap-2">
-            {BRANDS.map((brand) => (
+            {brands.map((brand) => (
               <Chip
                 key={brand}
                 label={brand}
@@ -85,17 +88,10 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
         </Section>
 
         <Section title="Price Range" hint={`₹${filters.minPrice} – ₹${filters.maxPrice}`}>
-          <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-warm-ivory)] px-4 py-3">
-            <div className="flex items-center justify-between text-xs font-semibold tabular-nums text-[var(--color-text-secondary)]">
-              <span>₹{BUDGET_MIN_RUPEES}</span>
-              <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-white)] px-3 py-0.5 text-[var(--color-emerald)]">
-                ₹{filters.minPrice} – ₹{filters.maxPrice}
-              </span>
-              <span>₹{BUDGET_MAX_RUPEES}</span>
-            </div>
-            <div className="mt-3 space-y-3">
+          <div>
+            <div className="grid grid-cols-2 gap-4">
               <label className="block">
-                <span className="flex items-center justify-between text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+                <span className="flex flex-wrap items-center justify-between text-xs font-semibold text-[var(--color-text-secondary)]">
                   Minimum
                   <span className="tabular-nums text-[var(--color-emerald)]">₹{filters.minPrice}</span>
                 </span>
@@ -111,7 +107,7 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
                 />
               </label>
               <label className="block">
-                <span className="flex items-center justify-between text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+                <span className="flex flex-wrap items-center justify-between text-xs font-semibold text-[var(--color-text-secondary)]">
                   Maximum
                   <span className="tabular-nums text-[var(--color-emerald)]">₹{filters.maxPrice}</span>
                 </span>
@@ -132,7 +128,7 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
 
         <Section title="Weight / Size" hint={`${filters.sizes.length} selected`}>
           <div className="flex flex-wrap gap-2">
-            {SIZE_BUCKETS.map((bucket) => (
+            {SIZE_BUCKETS.filter(bucket => sizes.has(bucket.id)).map((bucket) => (
               <Chip
                 key={bucket.id}
                 label={bucket.label}
@@ -143,18 +139,18 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
           </div>
         </Section>
 
-        <Section title="Discounts" hint={`${filters.discounts.length} selected`}>
+        {bestDiscount >= 10 && <Section title="Discounts" hint={`${filters.discounts.length} selected`}>
           <div className="flex flex-wrap gap-2">
-            {DISCOUNT_OPTIONS.map((option) => (
+            {DISCOUNT_OPTIONS.filter(option => option.id <= bestDiscount).map((option) => (
               <Chip
                 key={option.id}
                 label={option.label}
                 active={filters.discounts.includes(option.id)}
-                onClick={() => onChange({ discounts: toggleIn(filters.discounts, option.id) })}
+                onClick={() => onChange({ discounts: filters.discounts.includes(option.id) ? [] : [option.id] })}
               />
             ))}
           </div>
-        </Section>
+        </Section>}
       </div>
 
       <div className="flex items-center gap-2.5 border-t border-[var(--color-border)] bg-[var(--color-white)] px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3">
@@ -169,7 +165,7 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
         <button
           type="button"
           onClick={onClose}
-          className="btn-emerald flex h-12 min-w-0 flex-1 items-center justify-center gap-2 px-5 text-base font-semibold active:scale-[0.98]"
+          className="btn-emerald flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 px-2 text-sm font-semibold active:scale-[0.98]"
         >
           Show {resultCount} {resultCount === 1 ? 'product' : 'products'}
         </button>

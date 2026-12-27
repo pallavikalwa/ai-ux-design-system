@@ -1,7 +1,7 @@
 import { DeliveryNote } from './DeliveryPicker'
 import { ArrowLeft } from 'lucide-react'
 import BrandedBag from './BrandedBag'
-import { ITEMS_BY_ID } from '../data/items'
+import { ITEMS_BY_ID, formatINR } from '../data/items'
 
 export function Packing({ items }) {
   const products = items.map(line => ITEMS_BY_ID[line.productId]).filter(Boolean)
@@ -32,14 +32,17 @@ export function Intro() {
 export function Confirmation({ onOpenProduct, onBack, order, onReceipt, onTrack }) {
   return <>
     <button aria-label="Back" className="ml-4 mt-3 grid size-11 place-items-center" onClick={onBack}><ArrowLeft /></button>
-    <section className="mx-auto flex min-h-[85dvh] max-w-sm flex-col items-center justify-center px-4 pb-24 pt-12 text-center">
-    <Packing items={order.items} />
+    <section className="mx-auto flex min-h-[85dvh] max-w-sm flex-col items-center px-4 pb-24 pt-2 text-center">
+
     <h1 className="mt-4 text-2xl font-bold">Order Confirmed</h1>
     <DeliveryNote order={order} />
     <p className="my-2 text-sm">Prototype order {order.id} · No charge or dispatch</p>
+    <p className="text-xl font-bold tabular-nums">Total {formatINR(order.total)}</p>
+    <button className="btn-emerald mt-3 min-h-12 w-full" onClick={onTrack}>Track Order</button>
+    <button className="min-h-12 w-full font-semibold" onClick={onReceipt}>View Receipt</button>
+    <Packing items={order.items} />
     <ul className="mb-5 text-sm">{order.items.map(line =>
       <li key={line.productId}><button className="min-h-11 text-left" disabled={!ITEMS_BY_ID[line.productId]} onClick={() => onOpenProduct(ITEMS_BY_ID[line.productId])}>{line.nameSnapshot} × {line.quantity}</button></li>)}</ul>
-    <button className="btn-emerald min-h-12 w-full" onClick={onReceipt}>View Receipt</button>
-    <button className="mt-2 min-h-12 w-full font-semibold" onClick={onTrack}>Track Order</button>
+
   </section></>
 }

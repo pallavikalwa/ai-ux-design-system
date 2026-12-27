@@ -10,7 +10,7 @@ export default function ImageCandidates({ detection, proposal, onChoose, onDismi
   const ids = manual ? [manual] : detection.candidates
   return <section className="ai-card" aria-label="Photo matches">
     <h3>{detection.candidates.length ? 'Possible matches' : 'Choose a product'}</h3>
-    {stale ? <p role="alert">Bag changed. Please send a new photo.</p> : <>
+    {stale ? <p role="alert">Cart changed. Please send a new photo.</p> : <>
       <p>Your proposal stays unchanged until you choose an action.</p>
       <label>Choose from the catalogue
         <select value={manual} onChange={event => setManual(event.target.value)}>

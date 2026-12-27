@@ -6,7 +6,7 @@ export function projectCart(cart, operations, session) {
   const next = { ...cart }
   for (const { op, productId, replaceWithProductId, quantity } of operations) {
     if (op !== 'add') {
-      if (!(next[productId] >= quantity)) throw Error('Not enough in the bag to remove.')
+      if (!(next[productId] >= quantity)) throw Error('Not enough in the cart to remove.')
       next[productId] -= quantity
       if (!next[productId]) delete next[productId]
     }

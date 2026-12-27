@@ -160,7 +160,7 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
       if (people) preferences.peopleCount = Number(people[1])
       const turn = prepareTurn(store, source, preferences, proposal)
       const target = !image && !local && mode === 'live' && removalTarget(text, turn.context)
-      if (target === 'ambiguous') throw Error('Remove from the proposed basket or your actual bag? Please specify which.')
+      if (target === 'ambiguous') throw Error('Remove from the proposed basket or your actual cart? Please specify which.')
       const match = local ? catalogueMatch(text, turn.context) : null
       const result = local ? match.suggestion : await ask({ mode: sampleImage ? 'sample' : mode, source, text, image, context: turn.context, signal: controller.signal })
       if (controller.signal.aborted) return
@@ -308,7 +308,7 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
                 {session.pantryItems.map(id => <button type="button" key={id} onClick={() => togglePantry(id)}
                   aria-label={'Include ' + ITEMS_BY_ID[id].name}>{ITEMS_BY_ID[id].name} ×</button>)}
               </div>}
-              <p>Budget includes your current bag and delivery.</p>
+              <p>Budget includes your current cart and delivery.</p>
               <button type="submit" className="btn-ai" aria-label="Send request" disabled={!draft.trim() || limitInvalid}>Review basket</button>
             </form>}
             {lastOrder && mode !== 'sample' && <button onClick={repeatOrder}><History size={18} />Repeat my order</button>}
@@ -351,7 +351,7 @@ export default function AiHubStage({ active, onBrowse, onShop, onBack, onBag, on
             setOps={operations => setProposal({ ...proposal, operations })}
             onDismiss={() => setProposal(null)}
             onDone={() => { setDetection(null); setProposal(null); setDraft(''); setConfirmed(true) }} />}
-          {confirmed && <div role="status">Bag updated. <button onClick={onBag}>View bag</button></div>}
+          {confirmed && <div role="status">Cart updated. <button onClick={onBag}>View cart</button></div>}
           {error && <div role="alert">{error}
             {offerMatch && <p className="mt-2 text-[var(--color-text-secondary)]">Catalogue Match checks typed product names and pack counts locally. It cannot read photos.</p>}
             <div className="ai-actions mt-2">

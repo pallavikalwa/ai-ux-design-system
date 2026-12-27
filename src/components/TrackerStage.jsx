@@ -10,7 +10,7 @@ const SIM_STEPS = [
   { id: 3, label: 'Delivered', desc: 'End of simulated tracking preview', icon: BadgeCheck },
 ]
 
-export default function TrackerStage({ onOpenProduct, order, onHome, onBack }) {
+export default function TrackerStage({ onReceipt, onOpenProduct, order, onHome, onBack }) {
   const [step, setStep] = useState(0)
   const items = order.items || []
   const total = order.total ?? order.bill?.total ?? 0
@@ -28,9 +28,6 @@ export default function TrackerStage({ onOpenProduct, order, onHome, onBack }) {
             <ArrowLeft />
           </button>
           <div className="min-w-0 text-center">
-            <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-[var(--color-deep-forest)]">
-              Simulated Tracking
-            </p>
             <h1 className="font-[var(--font-manrope)] text-xl font-bold text-[var(--color-text-primary)]">
               Order {order.id}
             </h1>
@@ -51,6 +48,7 @@ export default function TrackerStage({ onOpenProduct, order, onHome, onBack }) {
           </p>
         </div>
 
+        <p className="font-bold tabular-nums">Total {formatINR(total)}</p>
         <DeliveryNote order={order} showAddress />
         <section className="bento-card p-4">
           <h2 className="text-xl font-bold">Delivery Progress</h2>
@@ -60,6 +58,7 @@ export default function TrackerStage({ onOpenProduct, order, onHome, onBack }) {
           <div aria-hidden="true" className="my-4 flex gap-1">
             {SIM_STEPS.map(s => <span key={s.id} className={`h-2 flex-1 rounded-full ${step >= s.id ? 'bg-[var(--color-emerald)]' : 'bg-[var(--color-border)]'}`} />)}
           </div>
+          <details><summary className="min-h-11 cursor-pointer font-semibold">Preview demo stages</summary>
           <fieldset className="min-w-0">
             <legend className="mb-2 font-semibold">Demo Controls</legend>
             <div className="demo-controls grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -80,6 +79,13 @@ export default function TrackerStage({ onOpenProduct, order, onHome, onBack }) {
               ))}
             </div>
           </fieldset>
+          </details>
+          {step === 3 && <div className="border-t py-2">
+            <button className="min-h-11 font-bold" onClick={onReceipt}>View receipt</button>
+            <details><summary className="min-h-11 cursor-pointer">Report an issue</summary>
+              <p>Demo only. No report will be sent. Check the receipt for item quantities and charges.</p>
+            </details>
+          </div>}
           <ol aria-label="Status timeline" className="mt-4 space-y-3 border-t border-[var(--color-border)] pt-4">
             {SIM_STEPS.map((s) => {
               const Icon = s.icon
@@ -133,6 +139,11 @@ export default function TrackerStage({ onOpenProduct, order, onHome, onBack }) {
               ))}
             </ul>
           )}
+          <dl className="grid grid-cols-[1fr_auto] text-sm tabular-nums">
+            <dt>Subtotal</dt><dd>{formatINR(order.subtotal)}</dd>
+            <dt>Delivery fee</dt><dd>{formatINR(order.deliveryFee)}</dd>
+            <dt>Discount</dt><dd>−{formatINR(order.discount || 0)}</dd>
+          </dl>
         </section>
 
         <button

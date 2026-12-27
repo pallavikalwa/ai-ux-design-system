@@ -28,10 +28,8 @@ export default function CategoryStage({
   const patchFilters = (patch) => setFilters((prev) => ({ ...prev, ...patch }))
   const resetFilters = () => setFilters(DEFAULT_FILTERS)
 
-  const items = useMemo(() => {
-    const base = selected === 'All' ? ITEMS : ITEMS.filter((item) => item.aisle === selected)
-    return applyFilters(base, filters)
-  }, [selected, filters])
+  const scope = selected === 'All' ? ITEMS : ITEMS.filter(item => item.aisle === selected)
+  const items = applyFilters(scope, filters)
 
   const counts = useMemo(() => {
     const map = { All: ITEMS.length }
@@ -62,9 +60,6 @@ export default function CategoryStage({
               <ArrowLeft />
             </button>
             <div>
-              <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
-                Explore aisles
-              </p>
               <h1 className="font-[var(--font-manrope)] text-[1.375rem] font-bold leading-tight text-[var(--color-text-primary)]">
                 Categories
               </h1>
@@ -106,7 +101,7 @@ export default function CategoryStage({
               <button
                 key={aisle}
                 type="button"
-                onClick={() => setSelected(aisle)}
+                onClick={() => { setSelected(aisle); resetFilters() }}
                 aria-pressed={active}
                 className={`flex min-h-[60px] items-center gap-1 rounded-2xl border px-2 py-3 text-left min-[360px]:gap-2.5 min-[360px]:px-3 transition active:scale-[0.98] ${
                   active
@@ -149,9 +144,7 @@ export default function CategoryStage({
         <section className="mt-5">
           <div className="flex items-end justify-between">
             <div>
-              <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
-                Filtered picks
-              </p>
+
               <h2 className="font-[var(--font-manrope)] text-xl font-bold text-[var(--color-text-primary)]">
                 {selected === 'All' ? 'All products' : selected}
               </h2>
@@ -182,7 +175,7 @@ export default function CategoryStage({
               </button>
             </div>
           ) : (
-            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            <div className="catalogue-grid mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {items.map((item, i) => (
                 <ProductCard
                   key={`${selected}-${filters.sort}-${item.id}`}
@@ -218,7 +211,7 @@ export default function CategoryStage({
       </div>
 
       {drawerOpen && (
-        <FilterDrawer
+        <FilterDrawer scope={scope}
           filters={filters}
           onChange={patchFilters}
           onReset={resetFilters}

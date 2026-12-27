@@ -114,14 +114,14 @@ export function prepareTurn(store, source, preferences = {}, pending) {
       }
       const { intent, items, operations } = validateSuggestion(result)
       if (operations.some(o => o.op !== 'add' && !(cart[o.productId] >= o.quantity))) {
-        throw Error('Requested removal exceeds the quantity in your bag.')
+        throw Error('Requested removal exceeds the quantity in your cart.')
       }
       if (operations.length && target === 'proposal') {
-        throw Error('This reply edits your bag. Please request a revised suggestion instead.')
+        throw Error('This reply edits your cart. Please request a revised suggestion instead.')
       }
       if (target !== 'cart' && operations.some(op => op.op !== 'add' &&
         context.pendingProposal.some(change => change.productId === op.productId))) {
-        throw Error('Remove from the proposed basket or your actual bag? Please specify which.')
+        throw Error('Remove from the proposed basket or your actual cart? Please specify which.')
       }
       const turn = { source, intent, productIds: [...items, ...operations].map(item => item.productId) }
       store.setState({ sessionContext: { ...session, history: [...session.history.slice(-2), turn] } })

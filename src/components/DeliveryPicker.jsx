@@ -58,7 +58,7 @@ export default function DeliveryPicker({ value, now, onChange }) {
         {windowLabel(hour, hour + 2)}
       </Choice>)}
     </div>}
-    <p role="status" tabIndex={-1} className={`text-sm font-medium tabular-nums ${valid ? "" : "text-[var(--color-error)]"}`}>{valid ? deliveryLabel(valid) :
+    <p role="status" tabIndex={-1} className={`text-sm font-medium tabular-nums ${valid || (value.start == null && !expired) ? "" : "text-[var(--color-error)]"}`}>{valid ? deliveryLabel(valid) :
       !scheduled && expired ? 'No windows left today. Choose Standard or Scheduled.' :
       value.start != null ? 'Window expired. Choose another.' : 'Choose a delivery window.'}</p>
     <p className="text-xs">Simulated scheduling in local time. No delivery is guaranteed.</p>

@@ -20,9 +20,30 @@ export default function BagStage({
   onBack,
   onFinalize,
   isPlacingOrder = false,
-  addressValid,
+  addresses, address, onAddress, addressValid,
   addressLabel = 'HOME · Demo address',
 }) {
+  const [removed, setRemoved] = useState(null)
+  const [notice, setNotice] = useState('')
+  const restore = useQuickAiStore(s => s.addQuantity)
+  function decrease(item, qty, all = false) {
+    setNotice('')
+    if (all || qty === 1) setRemoved({ item, qty })
+    onDec(item.id, all)
+  }
+  const undo = removed && <div role="status" className="flex flex-wrap items-center justify-between gap-1 text-sm">
+    Removed {removed.qty} × {removed.item.name}
+    <button className="min-h-11 px-2 font-bold" disabled={isPlacingOrder}
+      onClick={() => {
+        const result = restore(removed.item.id, removed.qty)
+        setRemoved(null)
+        if (!result.ok || result.capped) setNotice('Restored up to the available stock limit.')
+      }}>Undo</button>
+  </div>
+  const destination = <CheckoutSelect label="Change address" value={address?.id || ''}
+    display={addressLabel + (address?.pincode ? ', ' + address.pincode : '')} onChange={onAddress}>
+    {addresses.map(a => <option key={a.id} value={a.id}>{[a.label, a.line1, a.line2, a.city, a.pincode].filter(Boolean).join(', ')}</option>)}
+  </CheckoutSelect>
   const [payment, setPayment] = useState('Cash on delivery')
   const [query, setQuery] = useState('')
   const matches = ITEMS.filter(item => item.name.toLowerCase().includes(query.trim().toLowerCase()))
@@ -80,7 +101,7 @@ export default function BagStage({
   function confirm() {
     const current = new Date()
     setNow(current)
-    if (deliverySnapshot(delivery, current)) onFinalize(delivery)
+    if (deliverySnapshot(delivery, current)) onFinalize(delivery, payment)
   }
 
   return (
@@ -97,11 +118,8 @@ export default function BagStage({
               <ArrowLeft />
             </button>
             <div>
-              <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
-                Checkout
-              </p>
               <h1 className="font-[var(--font-manrope)] text-[1.375rem] font-bold leading-tight text-[var(--color-text-primary)]">
-                Smart Cart
+                Cart
               </h1>
             </div>
           </div>
@@ -112,6 +130,7 @@ export default function BagStage({
       </header>
 
       <div className="mx-auto max-w-[1040px] px-4 pb-[160px] pt-5 lg:px-8 lg:pb-12">
+        {stage === 'bag' && (undo || <p role="status">{notice}</p>)}
         {lines.length === 0 ? (
           <div className="bento-card paper-grain mx-auto max-w-[420px] p-8 text-center">
             <div className="relative z-[2] mx-auto h-36 w-36">
@@ -135,14 +154,7 @@ export default function BagStage({
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.35fr_0.9fr] lg:items-start">
             {/* Cart items */}
             <section className="space-y-4">
-              <div className="bento-card p-4">
-                <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
-                  Delivering to
-                </p>
-                <p className="mt-1 text-sm font-semibold text-[var(--color-text-primary)]">
-                  {addressLabel}
-                </p>
-              </div>
+              {destination}
 
               <div className="bento-card p-4">
                 <h2 className="font-[var(--font-manrope)] text-base font-bold text-[var(--color-text-primary)]">
@@ -171,12 +183,13 @@ export default function BagStage({
                             {formatINR(item.price)} · {item.unit}
                             {typeof item.stock === 'number' ? ` · ${item.stock} left` : ''}
                           </p>
+                          <button className="min-h-11 text-sm text-[var(--color-error)]" onClick={() => decrease(item, qty, true)}>Remove</button>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           <div className="flex h-11 items-center rounded-xl border border-[var(--color-border)] bg-[var(--color-warm-ivory)]">
                             <button
                               type="button"
-                              onClick={() => onDec(item.id)}
+                              onClick={() => decrease(item, qty)}
                               aria-label={`Remove one ${item.name}`}
                               className="flex h-11 w-11 items-center justify-center rounded-l-xl text-[var(--color-text-primary)] hover:bg-[var(--color-warm-oat)]"
                             >
@@ -280,60 +293,64 @@ export default function BagStage({
       <dialog onCancel={cancel} ref={review} aria-labelledby="review-title" className="order-review bento-card m-auto w-[min(480px,94vw)] p-4 text-sm sm:p-6 tabular-nums backdrop:bg-black/30">
         <button aria-label="Close review" className="float-right grid size-11 place-items-center" onClick={onBack}><X /></button>
         <h2 id="review-title" className="text-2xl font-bold text-[var(--color-deep-forest)]">Final review</h2>
-        <h3 className="mt-4 font-semibold">Deliver to</h3>
-        <p className="mb-2 text-[var(--color-text-secondary)]">{addressLabel}</p>
-        <details className="group mb-3 border-y py-2">
-          <summary className="min-h-11 cursor-pointer py-2 font-semibold">
-            Edit delivery <span className="group-open:hidden">· {valid ? deliveryLabel(valid) : 'Choose a valid window'}<small className="block font-normal">Simulated scheduling · Local time</small></span>
-          </summary>
-          {picker}
-        </details>
-        <CheckoutSelect label="Demo payment" value={payment} onChange={setPayment}>
-          <option>Cash on delivery</option><option>UPI (prototype)</option>
-        </CheckoutSelect>
-        <h3 className="mt-4 text-base font-bold">Your items ({count})</h3>
-        {!count && <p role="status">Add products to confirm your order.</p>}
-        <ul>
-          {lines.map(({ item, qty }) => (
-            <li key={item.id} className="border-b py-2">
-              <div className="flex items-center justify-between gap-2 font-semibold"><button className="min-h-11 text-left" onClick={() => onOpenProduct(item)}>{item.name}</button>{formatINR(item.price * qty)}</div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button className="size-11 rounded-xl bg-[var(--color-warm-ivory)]" aria-label={'Decrease ' + item.name} onClick={() => onDec(item.id)}>−</button>
-                {qty}
-                <button className="size-11 rounded-xl bg-[var(--color-warm-ivory)]" aria-label={'Increase ' + item.name} disabled={qty >= item.stock} onClick={() => onInc(item.id)}>+</button>
-                <button className="ml-auto min-h-11 text-[var(--color-error)]" onClick={() => onDec(item.id, true)}>Remove</button>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <button className="min-h-11 font-bold text-[var(--color-emerald)]" onClick={() => onStage('catalogue')}>Add more products</button>
-        <dialog onCancel={cancel} ref={catalogue} className="bento-card m-auto w-[min(420px,90vw)] p-4 backdrop:bg-black/30" aria-label="Add products">
-          <div className="sticky top-0 flex gap-2 bg-white py-1">
-            <input type="search" className="min-w-0 flex-1 rounded-xl border px-2" aria-label="Search catalogue" placeholder="Search catalogue" value={query} onChange={e => setQuery(e.target.value)} />
-            <button className="grid size-11 place-items-center" aria-label="Close catalogue" onClick={onBack}><X /></button>
-          </div>
-          {!matches.length && <p role="status" className="py-4">No products found. Try another name.</p>}
-          {matches.map(item => {
-            const qty = lines.find(line => line.item.id === item.id)?.qty || 0
-            return <div className="flex items-center justify-between gap-2 border-b py-2" key={item.id}>
-              <button className="min-h-11 text-left" onClick={() => onOpenProduct(item)}>{item.name} · {item.unit}<br />{formatINR(item.price)} · {qty} in cart</button>
-              <button className="min-h-11 min-w-11 font-bold" disabled={qty >= item.stock} onClick={() => onInc(item.id)}>{qty >= item.stock ? 'Unavailable' : 'Add'}</button>
+        <div className="review-body">
+          {destination}
+          <details className="group mb-3 border-y py-2">
+            <summary className="min-h-11 cursor-pointer py-2 font-semibold">
+              Edit delivery <span className="group-open:hidden">· {valid ? deliveryLabel(valid) : 'Choose a valid window'}<small className="block font-normal">Simulated scheduling · Local time</small></span>
+            </summary>
+            {picker}
+          </details>
+          <CheckoutSelect label="Demo payment" value={payment} onChange={setPayment}>
+            <option>Cash on delivery</option><option>UPI (prototype)</option>
+          </CheckoutSelect>
+          <h3 className="mt-4 text-base font-bold">Your items ({count})</h3>
+          {!count && <p role="status">Add products to confirm your order.</p>}
+          <ul>
+            {lines.map(({ item, qty }) => (
+              <li key={item.id} className="border-b py-2">
+                <div className="flex items-center justify-between gap-2 font-semibold"><button className="min-h-11 text-left" onClick={() => onOpenProduct(item)}>{item.name}</button>{formatINR(item.price * qty)}</div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button className="size-11 rounded-xl bg-[var(--color-warm-ivory)]" aria-label={'Decrease ' + item.name} onClick={() => decrease(item, qty)}>−</button>
+                  {qty}
+                  <button className="size-11 rounded-xl bg-[var(--color-warm-ivory)]" aria-label={'Increase ' + item.name} disabled={qty >= item.stock} onClick={() => onInc(item.id)}>+</button>
+                  <button className="ml-auto min-h-11 text-[var(--color-error)]" onClick={() => decrease(item, qty, true)}>Remove</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <button className="min-h-11 font-bold text-[var(--color-emerald)]" onClick={() => onStage('catalogue')}>Add more products</button>
+          <dialog onCancel={cancel} ref={catalogue} className="bento-card m-auto w-[min(420px,90vw)] p-4 backdrop:bg-black/30" aria-label="Add products">
+            <div className="sticky top-0 flex gap-2 bg-white py-1">
+              <input type="search" className="min-w-0 flex-1 rounded-xl border px-2" aria-label="Search catalogue" placeholder="Search catalogue" value={query} onChange={e => setQuery(e.target.value)} />
+              <button className="grid size-11 place-items-center" aria-label="Close catalogue" onClick={onBack}><X /></button>
             </div>
-          })}
-        </dialog>
-        <dl className="grid grid-cols-[1fr_auto] gap-2 border-t pt-3">
-          <dt>Subtotal</dt><dd>{formatINR(bill.subtotal)}</dd>
-          <dt>Delivery</dt><dd>{formatINR(bill.delivery)}</dd>
-          {bill.savings > 0 && <><dt>Discount</dt><dd>−{formatINR(bill.savings)}</dd></>}
-        </dl>
-        <p aria-live="polite" className="my-3 border-t pt-3 text-xl font-bold text-[var(--color-deep-forest)]">Total {formatINR(bill.total)}</p>
-        <p className="text-[var(--color-text-secondary)]">Demo payment only. No money will be charged.</p>
-        <button type="button" className="min-h-12 w-full" disabled={isPlacingOrder} onClick={onBack}>
-          Edit cart
-        </button>
-        <button type="button" className="btn-emerald min-h-12 w-full" disabled={!count || !addressValid || !valid || isPlacingOrder} onClick={confirm}>
-          {isPlacingOrder ? 'Saving order…' : 'Confirm order'}
-        </button>
+            {!matches.length && <p role="status" className="py-4">No products found. Try another name.</p>}
+            {matches.map(item => {
+              const qty = lines.find(line => line.item.id === item.id)?.qty || 0
+              return <div className="flex items-center justify-between gap-2 border-b py-2" key={item.id}>
+                <button className="min-h-11 text-left" onClick={() => onOpenProduct(item)}>{item.name} · {item.unit}<br />{formatINR(item.price)} · {qty} in cart</button>
+                <button className="min-h-11 min-w-11 font-bold" disabled={qty >= item.stock} onClick={() => onInc(item.id)}>{qty >= item.stock ? 'Unavailable' : 'Add'}</button>
+              </div>
+            })}
+          </dialog>
+          <dl className="grid grid-cols-[1fr_auto] gap-2 border-t pt-3">
+            <dt>Subtotal</dt><dd>{formatINR(bill.subtotal)}</dd>
+            <dt>Delivery</dt><dd>{formatINR(bill.delivery)}</dd>
+            {bill.savings > 0 && <><dt>Discount</dt><dd>−{formatINR(bill.savings)}</dd></>}
+          </dl>
+          <p className="text-[var(--color-text-secondary)]">Demo payment only. No money will be charged.</p>
+          <button type="button" className="min-h-12 w-full" disabled={isPlacingOrder} onClick={onBack}>
+            Edit cart
+          </button>
+        </div>
+        <footer className="pt-2">
+          {undo || <span role="status">{notice}</span>}
+          <p aria-live="polite" className="mb-2 border-t pt-2 text-xl font-bold text-[var(--color-deep-forest)]">Total {formatINR(bill.total)}</p>
+          <button type="button" className="btn-emerald min-h-12 w-full" disabled={!count || !addressValid || !valid || isPlacingOrder} onClick={confirm}>
+            {isPlacingOrder ? 'Saving order…' : 'Confirm order'}
+          </button>
+        </footer>
       </dialog>
 
       {/* Mobile / tablet checkout bar */}

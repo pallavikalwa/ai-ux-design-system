@@ -39,9 +39,9 @@ export default function Sheet({
           <div className="flex min-w-0 items-center gap-3">
             {headerIcon}
             <div className="min-w-0">
-              <h3 className="font-[var(--font-manrope)] text-[18px] font-semibold leading-6 tracking-tight">
+              <h2 className="font-[var(--font-manrope)] text-[18px] font-semibold leading-6 tracking-tight">
                 {title}
-              </h3>
+              </h2>
               {subtitle && (
                 <p
                   className={`text-[12px] font-medium ${
@@ -63,7 +63,7 @@ export default function Sheet({
                 : 'bg-[var(--color-warm-ivory)] text-[var(--color-text-primary)] hover:bg-[var(--color-warm-oat)]'
             }`}
           >
-            <X className="h-5 w-5" strokeWidth={2} />
+            <X className="size-6" strokeWidth={2} />
           </button>
         </div>
         {children}

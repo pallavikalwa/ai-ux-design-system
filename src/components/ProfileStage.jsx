@@ -128,9 +128,6 @@ export default function ProfileStage({
         <div className="flex items-center gap-3">
           <button className="grid size-11 shrink-0 place-items-center" aria-label="Back" onClick={onBack}><ArrowLeft /></button>
           <div className="min-w-0 flex-1">
-            <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
-              Profile
-            </p>
             <h1 className="font-[var(--font-manrope)] text-[1.375rem] font-bold leading-tight text-[var(--color-text-primary)]">
               QuickAI Shopper
             </h1>
@@ -149,17 +146,17 @@ export default function ProfileStage({
         )}
 
         {/* Quick stats */}
-        <div className="profile-summary grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div className="bento-card p-4">
+        <div className="profile-summary bento-card grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <button className="p-4 text-left" onClick={() => document.getElementById("order-history").focus()}>
             <p className="text-xs font-medium text-[var(--color-text-secondary)]">Orders</p>
             <p className="mt-1 text-[1.375rem] font-bold tabular-nums text-[var(--color-text-primary)]">
               {displayOrders.length}
             </p>
-          </div>
+          </button>
           <button
             type="button"
             onClick={onOpenWishlist}
-            className="bento-card flex items-center justify-between p-4 text-left hover:border-[var(--color-emerald)]/40"
+            className="flex items-center justify-between p-4 text-left hover:border-[var(--color-emerald)]/40"
           >
             <div>
               <p className="text-xs font-medium text-[var(--color-text-secondary)]">Wishlist</p>
@@ -169,16 +166,16 @@ export default function ProfileStage({
             </div>
             <Heart className="h-5 w-5 text-[var(--color-error)]" />
           </button>
-          <div className="bento-card col-span-2 p-4 sm:col-span-1">
+          <button className="col-span-2 p-4 text-left sm:col-span-1" onClick={() => document.getElementById("address-book").focus()}>
             <p className="text-xs font-medium text-[var(--color-text-secondary)]">Saved Addresses</p>
             <p className="mt-1 text-[1.375rem] font-bold tabular-nums text-[var(--color-text-primary)]">
               {addresses.length}
             </p>
-          </div>
+          </button>
         </div>
 
         {/* Addresses (persisted in IndexedDB) */}
-        <section className="bento-card p-5">
+        <section id="address-book" tabIndex={-1} className="bento-card scroll-mt-24 p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <MapPin className="h-5 w-5 text-[var(--color-emerald)]" />
@@ -285,7 +282,7 @@ export default function ProfileStage({
         </section>
 
         {/* Order History (immutable price snapshots) */}
-        <section className="bento-card p-5">
+        <section id="order-history" tabIndex={-1} className="bento-card scroll-mt-24 p-5">
           <div className="flex items-center gap-2">
             <ReceiptText className="h-5 w-5 text-[var(--color-emerald)]" />
             <h2 className="font-[var(--font-manrope)] text-lg font-bold text-[var(--color-text-primary)]">
@@ -362,7 +359,7 @@ export default function ProfileStage({
           <div className="mt-2 divide-y divide-[var(--color-border)]">
             <ToggleRow
               label="Hide sensitive amounts"
-              desc="Mask order totals in history"
+              desc="Masks totals only in order history. Receipts, tracking and Cart still show amounts."
               icon={EyeOff}
               checked={hideSensitive}
               onChange={() => onToggleSetting('hideSensitive')}

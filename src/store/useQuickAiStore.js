@@ -287,12 +287,13 @@ export const useQuickAiStore = create((set, get) => ({
     })
   },
 
-  finalizeOrder: async (delivery = get().deliveryDraft) => {
+  finalizeOrder: async (delivery = get().deliveryDraft, payment) => {
     const addresses = get().addresses
     const address = addresses.find(a => a.isDefault) || addresses[0]
     if (get().isPlacingOrder || !validPin(address?.pincode)) return null
     const snapshot = createOrderSnapshot(get().cart, ITEMS_BY_ID, delivery)
     if (!snapshot) return null
+    snapshot.paymentMethod = payment === "UPI (prototype)" ? payment : "Cash on delivery"
     snapshot.addressSnapshot = { ...address }
 
     set({ isPlacingOrder: true })

@@ -9,7 +9,7 @@ function MobileNavButton({ active, label, icon: Icon, badge, onClick, isAi = fal
     <button
       type="button"
       onClick={onClick}
-      aria-label={badge ? `${label}, ${badge} ${badge === 1 ? 'item' : 'items'} in bag` : label}
+      aria-label={badge ? `${label}, ${badge} ${badge === 1 ? 'item' : 'items'} in cart` : label}
       aria-current={active ? 'page' : undefined}
       className="relative flex min-h-[56px] min-w-[44px] pb-1 grow shrink-0 flex-col items-center justify-center gap-0.5 px-1 transition"
     >
@@ -58,7 +58,7 @@ function DesktopNavButton({ active, label, icon: Icon, badge, onClick, isAi = fa
     <button
       type="button"
       onClick={onClick}
-      aria-label={badge ? `${label}, ${badge} ${badge === 1 ? 'item' : 'items'} in bag` : label}
+      aria-label={badge ? `${label}, ${badge} ${badge === 1 ? 'item' : 'items'} in cart` : label}
       aria-current={active ? 'page' : undefined}
       className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl border px-3.5 text-left text-sm font-semibold transition ${
         active ? activeClasses : idleClasses
@@ -186,7 +186,7 @@ export default function BottomNav({ tab, count, onTab, onAi, aiActive = false })
           />
           <DesktopNavButton
             active={!aiActive && tab === 'cart'}
-            label="Smart Cart"
+            label="Cart"
             icon={ShoppingBag}
             badge={count}
             onClick={() => onTab('cart')}

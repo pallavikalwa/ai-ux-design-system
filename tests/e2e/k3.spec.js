@@ -58,7 +58,7 @@ test('shopping cards, switches, saved addresses and dialogs', async ({ page }) =
   await page.getByRole('button', { name: /Save Malai Paneer/ }).first().click()
   await page.getByRole('button', { name: /^Wishlist,/ }).click()
   await inspect(page, 'wishlist')
-  await b('Move Malai Paneer to bag').click()
+  await b('Move Malai Paneer to cart').click()
   await b('Categories').click()
   await inspect(page, 'categories')
   await b('Profile').click()
@@ -116,6 +116,7 @@ test('review focus, nested catalogue, reduced motion and demo progress', async (
   await b('Track Order').click()
   await page.evaluate(() => { document.documentElement.style.fontSize = '' })
   await expect(page.getByRole('heading', { name: 'Delivery Progress' })).toBeVisible()
+  await page.getByText('Preview demo stages').click()
   const group = page.getByRole('group', { name: 'Demo Controls' })
   for (const label of ['Confirmed', 'Packing', 'Dispatched', 'Delivered']) {
     await button(group, label).press('Enter')

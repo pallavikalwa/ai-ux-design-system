@@ -506,3 +506,26 @@ Baseline 4679581. Local changes only. Checked repository path, clean main and bo
 - `npm.cmd run test:e2e -- tests/e2e/sprint2.spec.js --output=test-results/s2-focus --reporter=list` passed 2/2.
 - `npm.cmd run test:e2e -- --workers=3 --output=test-results/s2 --reporter=list` passed 36/37 initially. K3 detected a transparent textarea background. Applied the white surface token and kept the shared placeholder style. `npm.cmd run test:e2e -- tests/e2e/k3.spec.js:52 tests/e2e/sprint2.spec.js:25 --output=test-results/s2-recheck --reporter=list` passed 2/2. All 37 distinct tests passed across runs.
 - `.\node_modules\.bin\playwright.cmd test --config tests/preview/playwright.config.js --output .wrangler/s2-preview --reporter=list` passed 1/1 locally, including HTTP 503 AI_DISABLED.
+
+## Sprint 3 — Visual craft and checkout (2026-12-27)
+
+Started from clean f0fd507 in QuickAI-App.
+
+### Decisions and findings
+
+- #21, #34, #50, #51, #57. Standardized Cart labels, Back arrows and sheet dismiss icons. Hid unavailable root Back and removed repeated header labels.
+- #06, #49, #52, #53. Simplified summary and checkout surfaces, bounded sparse grids and adjusted typography. Kept imagery, bag animation and receipt styling.
+- #07–08, #10–16. Dedicated Search suggestions and results with secondary cross-sells. Scope options and counts to the query or category. Reset filters on scope changes. Compact price sliders, distinct size ranges and separate recovery actions.
+- #31–33, #35–37. Cart and review change the saved default address. Neutral scheduling guidance, consistent removal, latest-removal Undo through the stock-capped store action and persistent review total and confirmation.
+- #38–43. Prioritized order information and tracking before artwork. Receipt shows snapshot address, simulated status and allowlisted demo payment method. Legacy orders without payment show “Method unavailable”. Collapsed demo controls, itemized fees and added delivered receipt and issue actions. Issue guidance is local and sends nothing.
+- #46, #48. Summary buttons open or focus their sections. Masking covers order history totals only.
+
+### Verification
+
+- Set `$env:LIVE_AI_ENABLED='false'`. Zero genuine requests, dependency changes, billing, push or deployment.
+- `npm.cmd run build` passed. `npm.cmd test` passed 131/131 after updating a stale copy assertion.
+- Discarded an early stale preview run. Rebuilt suite passed 35/38. Corrected the Cart heading and visible address selectors and repeated a timed-out mocked assistant setup.
+- `npm.cmd run test:e2e -- tests/e2e/sprint3.spec.js tests/e2e/baseline.smoke.spec.js tests/e2e/assistant.spec.js:282 tests/e2e/h2.spec.js:18 --workers=2 --output=test-results/s3-focus --reporter=list` passed 4/4 including stock-limit Undo.
+- `.\node_modules\.bin\playwright.cmd test --config tests/preview/playwright.config.js --output .wrangler/s3-preview --reporter=list` passed 1/1 after updating Cart copy and opening Search before typing. Local Worker returned HTTP 503 AI_DISABLED.
+- Chromium bounds and captures covered Profile, Categories, Search, results, filters, Cart, review, confirmation, tracking and receipt at 320/375/430/1440px. Manually inspected selected captures including 320px checkout and delivered actions, 375px scheduling and confirmation, 430px filters and 1440px results. Automated keyboard, focus, touch target, reduced motion and 200% text checks. Physical devices and screen readers unverified.
+- `npm.cmd run test:e2e -- --workers=3 --timeout=60000 --output=test-results/s3-verified --reporter=list` passed 37/38. Mocked invalid removal timed out in development controls setup. `npm.cmd run test:e2e -- tests/e2e/assistant.spec.js:156 --workers=1 --output=test-results/s3-serial --reporter=list` passed 3/3. All 38 distinct tests passed across runs. Intermittent setup timeout remains a limitation.

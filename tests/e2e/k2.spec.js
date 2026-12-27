@@ -58,7 +58,7 @@ test('delivery draft survives reload and expires before review', async ({ page }
   await page.clock.setFixedTime(new Date(2026, 11, 31, 10))
   await page.getByRole('searchbox').click()
   await page.getByRole('searchbox').fill('milk')
-  await button('Add Fresh Milk to bag').first().click()
+  await button('Add Fresh Milk to cart').first().click()
   const cart = page.getByRole('navigation').getByRole('button', { name: /Cart/ })
   await cart.click()
   await button('Scheduled').click()

@@ -76,10 +76,9 @@ describe('commerce store, stock caps, paise filters, and immutable snapshots', (
     expect(bounded.every((item) => item.price >= 10000 && item.price <= 20000)).toBe(true)
   })
 
-  it('returns in-stock same-aisle alternatives for out-of-stock products', () => {
-    const alts = findAlternatives('lipbalm', 3)
-    expect(alts.length).toBeGreaterThan(0)
-    expect(alts.every((item) => item.aisle === 'Beauty' && item.stock > 0 && item.id !== 'lipbalm')).toBe(true)
+  it('does not substitute unrelated products for unavailable lines', () => {
+    expect(findAlternatives('lipbalm')).toEqual([])
+    expect(findAlternatives('batteries')).toEqual([])
   })
 
   it('persists address book CRUD and default reassignment in store state', () => {

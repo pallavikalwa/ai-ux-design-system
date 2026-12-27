@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 
-const root = { tab: 'home', view: null, productId: null, depth: 0, epoch: 0 }
+const root = { tab: 'home', view: null, productId: null, sheet: null, depth: 0, epoch: 0 }
 
 // Only navigation identifiers enter browser history. Cart and AI state stay in memory.
 export function useNavigation(tab, view, productId, setTab, setView, setProductId) {
   const current = useRef(root)
   const positions = useRef(new Map())
+  const [sheet, setSheet] = useState(null)
   const [depth, setDepth] = useState(0)
 
   useLayoutEffect(() => {
@@ -25,6 +26,7 @@ export function useNavigation(tab, view, productId, setTab, setView, setProductI
         history.replaceState(next, '', location.pathname)
       }
       current.current = next
+      setSheet(next.sheet)
       setTab(next.tab)
       setView(next.view)
       setProductId(next.productId)
@@ -41,20 +43,21 @@ export function useNavigation(tab, view, productId, setTab, setView, setProductI
 
   useLayoutEffect(() => {
     const old = current.current
-    if (old.tab === tab && old.view === view && old.productId === productId) return
+    if (old.tab === tab && old.view === view && old.productId === productId && old.sheet === sheet) return
     if (!positions.current.has(old.depth)) positions.current.set(old.depth, window.scrollY)
     const submitted = view === 'confirmed' && old.view === 'review'
-    const next = { tab, view, productId, depth: submitted ? 1 : old.depth + 1, epoch: old.epoch + Number(submitted) }
+    const next = { tab, view, productId, sheet, depth: submitted ? 1 : old.depth + 1, epoch: old.epoch + Number(submitted) }
     if (submitted) {
       positions.current.clear()
       history.replaceState({ ...root, epoch: next.epoch }, '', location.pathname)
     }
     history.pushState(next, '', productId ? '?item=' + encodeURIComponent(productId) : location.pathname)
-    positions.current.set(next.depth, 0)
+    const offset = sheet ? window.scrollY : 0
+    positions.current.set(next.depth, offset)
     current.current = next
     setDepth(next.depth)
-    window.scrollTo(0, 0)
-  }, [tab, view, productId])
+    window.scrollTo(0, offset)
+  }, [tab, view, productId, sheet])
 
-  return depth ? () => history.back() : undefined
+  return { back: depth ? () => history.back() : undefined, sheet, setSheet }
 }

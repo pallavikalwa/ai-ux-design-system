@@ -1,3 +1,4 @@
+import { validPin } from './lib/delivery'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, ChevronRight, ShoppingBag } from 'lucide-react'
 import { Intro, Confirmation } from './components/Packing'
@@ -16,6 +17,22 @@ import ProductDetail from './components/ProductDetail'
 import { ITEMS, ITEMS_BY_ID, computeBill, formatINR } from './data/items'
 import { useQuickAiStore } from './store/useQuickAiStore'
 
+// Keep keyboard traversal in the topmost dialog, including nested checkout.
+function wrapDialogFocus(event) {
+  if (event.key !== 'Tab') return
+  const dialog = event.target.closest('dialog[open]')
+  if (!dialog) return
+  const controls = [...dialog.querySelectorAll('button:enabled, input:enabled, select:enabled, summary, a[href]')]
+    .filter(el => el.tabIndex >= 0 && el.closest('dialog') === dialog && el.getClientRects().length)
+  const first = controls[0]
+  const last = controls.at(-1)
+  if (first && event.target === (event.shiftKey ? first : last)) {
+    event.preventDefault()
+    const target = event.shiftKey ? last : first
+    target.focus()
+  }
+}
+
 export default function App() {
   const hydrated = useQuickAiStore(s => s.hydrated)
   const [intro, setIntro] = useState(true)
@@ -23,6 +40,7 @@ export default function App() {
     const timer = setTimeout(() => setIntro(false), matchMedia('(prefers-reduced-motion: reduce)').matches ? 450 : 2050)
     return () => clearTimeout(timer)
   }, [])
+  const session = useQuickAiStore(s => s.sessionContext)
   const cart = useQuickAiStore((s) => s.cart)
   const wishlist = useQuickAiStore((s) => s.wishlist)
   const addresses = useQuickAiStore((s) => s.addresses)
@@ -52,7 +70,7 @@ export default function App() {
     const id = new URLSearchParams(location.search).get('item')
     return ITEMS.some(item => item.id === id) ? id : null
   })
-  const back = useNavigation(tab, view, productId, setTab, setView, setProductId)
+  const { back, sheet, setSheet } = useNavigation(tab, view, productId, setTab, setView, setProductId)
   const [activeOrder, setActiveOrder] = useState(null)
   const [toast, setToast] = useState(null)
   const [recent, setRecent] = useState([])
@@ -147,6 +165,12 @@ export default function App() {
 
   const wishlistItems = useMemo(() => ITEMS.filter((item) => favs[item.id]), [favs])
 
+  const [category, setCategory] = useState({ aisle: 'All', key: 0 })
+  function browseCategory(aisle) {
+    setCategory(previous => ({ aisle, key: previous.key + 1 }))
+    selectTab('category')
+  }
+
   const selectTab = (nextTab) => {
     setProductId(null)
     if (nextTab === 'cart') {
@@ -237,7 +261,7 @@ export default function App() {
   }
 
   return (
-    <div className="paper-bg flex min-h-dvh w-full overflow-x-hidden">
+    <div onKeyDown={wrapDialogFocus} className="paper-bg flex min-h-dvh w-full overflow-x-hidden">
       <BottomNav
         tab={navActiveTab}
         aiActive={view === 'ai'}
@@ -249,7 +273,7 @@ export default function App() {
       <main className="relative min-w-0 flex-1 overflow-x-hidden">
         {['home', 'search'].map(screen => (
           <div key={screen + homeKey} data-search={screen === 'search' ? true : undefined} hidden={!!product || (screen === 'home' ? view !== null || tab !== 'home' : view !== 'search')}>
-            <HomeStage {...productProps} search={screen === 'search'} recent={recent} orders={orders}
+            <HomeStage drawerOpen={sheet === screen} openDrawer={() => setSheet(screen)} {...productProps} onBrowse={browseCategory} search={screen === 'search'} recent={recent} orders={orders}
               addresses={addresses} onAddress={setDefaultAddress} count={count}
               onSearch={openSearch} onBack={back}
               onMic={openAi} onOpenAi={openAi} onProfile={() => selectTab('profile')}
@@ -258,7 +282,7 @@ export default function App() {
         ))}
 
         <div hidden={view !== null || !!product || tab !== 'category'}>
-          <CategoryStage
+          <CategoryStage drawerOpen={sheet === 'category'} openDrawer={() => setSheet('category')} key={category.key} initialAisle={category.aisle}
             {...productProps}
             count={count}
             onOpenWishlist={openWishlist}
@@ -291,7 +315,7 @@ export default function App() {
           />
         )}
 
-        <AiHubStage onShop={openSearch} onOpenProduct={openProduct} active={view === 'ai' && !product} onBack={back} onBag={() => selectTab('cart')} />
+        <AiHubStage onBrowse={browseCategory} onShop={openSearch} onOpenProduct={openProduct} active={view === 'ai' && !product} onBack={back} onBag={() => selectTab('cart')} />
 
         {view === 'wishlist' && !product && (
           <WishlistStage
@@ -312,7 +336,7 @@ export default function App() {
 
         <div hidden={!checkout || !!product}>
           <BagStage onOpenProduct={openProduct} stage={product ? null : view} onStage={setView}
-            lines={lines}
+            lines={lines} session={session}
             bill={bill}
             count={count}
             onInc={inc}
@@ -320,7 +344,7 @@ export default function App() {
             onBack={back}
             onFinalize={handleFinalize}
             isPlacingOrder={isPlacingOrder}
-            addressLabel={addressLabel}
+            addressLabel={addressLabel} addressValid={validPin(defaultAddr?.pincode)}
           />
         </div>
 
@@ -346,7 +370,7 @@ export default function App() {
         )}
 
         {product && (
-          <ProductDetail
+          <ProductDetail onBrowse={browseCategory}
             key={product.id}
             item={product}
             qty={cart[product.id] || 0}
@@ -371,7 +395,7 @@ export default function App() {
             type="button"
             onClick={() => selectTab('cart')}
             aria-label={`View cart, ${count} ${count === 1 ? 'item' : 'items'}, ${formatINR(bill.total)}`}
-            className="btn-emerald fixed bottom-[calc(76px+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-12 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full px-5 shadow-lg lg:bottom-6 lg:left-auto lg:right-6 lg:translate-x-0"
+            className="btn-emerald fixed bottom-[calc(var(--nav-height)+12px+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-12 -translate-x-1/2 max-w-[95vw] items-center gap-2 rounded-xl px-5 shadow-lg lg:bottom-6 lg:left-auto lg:right-6 lg:translate-x-0"
           >
             <ShoppingBag className="h-4 w-4" />
             <span className="text-[13px] font-bold tabular-nums">

@@ -13,7 +13,7 @@ export default function FilterSortBar({ filters, onChange, onOpenFilters }) {
 
   return (
     <div className="mt-3 flex items-center gap-2">
-      <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5">
+      <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto p-1 -ml-1">
         <select aria-label="Sort by" value={filters.sort} onChange={event => onChange({ sort: event.target.value })}
           className="min-h-11 shrink-0 rounded-full border bg-white px-3 text-sm">
           {SORT_OPTIONS.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
@@ -26,7 +26,7 @@ export default function FilterSortBar({ filters, onChange, onOpenFilters }) {
               type="button"
               onClick={() => onChange({ [key]: !active })}
               aria-pressed={active}
-              className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-semibold transition active:scale-95 ${
+              className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-95 ${
                 active
                   ? 'border-[var(--color-emerald)] bg-[var(--color-emerald)] text-[var(--color-white)]'
                   : 'border-[var(--color-border)] bg-[var(--color-white)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
@@ -43,7 +43,7 @@ export default function FilterSortBar({ filters, onChange, onOpenFilters }) {
         type="button"
         onClick={onOpenFilters}
         aria-label={`Filters${activeCount ? `, ${activeCount} active` : ''}`}
-        className={`relative flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-semibold transition active:scale-95 ${
+        className={`relative flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-95 ${
           activeCount
             ? 'border-[var(--color-emerald)] bg-[var(--color-emerald)] text-[var(--color-white)]'
             : 'border-[var(--color-border)] bg-[var(--color-white)] text-[var(--color-text-primary)] hover:border-[var(--color-text-secondary)]'

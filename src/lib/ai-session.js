@@ -25,6 +25,17 @@ function unique(list, max, valid) {
 
 const known = id => ITEMS.some(p => p.id === id)
 
+export const detectionStatuses = ['matched', 'unclear', 'no_match']
+
+export function validateDetection(data) {
+  if (!exact(data, ['status', 'candidates']) || !detectionStatuses.includes(data.status) ||
+      !unique(data.candidates, ITEMS.length, known) ||
+      (data.status === 'matched') !== (data.candidates.length > 0)) {
+    throw Error('Invalid image detection')
+  }
+  return data
+}
+
 export function validSession(value) {
   return exact(value, ['budget', 'peopleCount', 'dietaryPrefs', 'pantryItems', 'history']) &&
     (value.budget === null || (Number.isSafeInteger(value.budget) && value.budget > 0 && value.budget <= 10000000)) &&
@@ -37,7 +48,12 @@ export function validSession(value) {
 }
 
 export function validContext(context) {
-  return exact(context, ['session', 'cart', 'cartRevision']) && validSession(context.session) &&
+  const fields = ['session', 'cart', 'cartRevision']
+  if (context?.pendingProposal !== undefined) {
+    fields.push('pendingProposal')
+    if (!validOperations(context.pendingProposal)) return false
+  }
+  return exact(context, fields) && validSession(context.session) &&
     validItems(context.cart) && Number.isSafeInteger(context.cartRevision) && context.cartRevision >= 0
 }
 
@@ -73,12 +89,13 @@ export function validateSuggestion(data) {
 }
 
 // Capture identity and revision before awaiting a Worker response. No cart writes.
-export function prepareTurn(store, source, preferences = {}) {
+export function prepareTurn(store, source, preferences = {}, pending) {
   const { sessionContext, cartRevision, cart } = store.getState()
   const session = structuredClone({ ...sessionContext, ...preferences })
   const context = {
     session, cartRevision,
     cart: Object.entries(cart).map(([productId, quantity]) => ({ productId, quantity })),
+    pendingProposal: pending?.revision === cartRevision ? structuredClone(pending.operations) : [],
   }
   if (!sources.includes(source) || !Object.keys(preferences).every(key =>
     ['budget', 'peopleCount', 'dietaryPrefs', 'pantryItems'].includes(key)) || !validContext(context)) {
@@ -86,12 +103,25 @@ export function prepareTurn(store, source, preferences = {}) {
   }
   return {
     context: structuredClone(context),
-    accept(result) {
+    accept(result, target) {
       const current = store.getState()
       if (current.sessionContext !== sessionContext || current.cartRevision !== cartRevision) return false
+      if (source === 'image') {
+        const { candidates } = validateDetection(result)
+        const turn = { source, intent: candidates.length ? 'answer_question' : 'clarify', productIds: [...candidates] }
+        store.setState({ sessionContext: { ...session, history: [...session.history.slice(-2), turn] } })
+        return true
+      }
       const { intent, items, operations } = validateSuggestion(result)
       if (operations.some(o => o.op !== 'add' && !(cart[o.productId] >= o.quantity))) {
         throw Error('Requested removal exceeds the quantity in your bag.')
+      }
+      if (operations.length && target === 'proposal') {
+        throw Error('This reply edits your bag. Please request a revised suggestion instead.')
+      }
+      if (target !== 'cart' && operations.some(op => op.op !== 'add' &&
+        context.pendingProposal.some(change => change.productId === op.productId))) {
+        throw Error('Remove from the proposed basket or your actual bag? Please specify which.')
       }
       const turn = { source, intent, productIds: [...items, ...operations].map(item => item.productId) }
       store.setState({ sessionContext: { ...session, history: [...session.history.slice(-2), turn] } })

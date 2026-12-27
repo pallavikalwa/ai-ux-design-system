@@ -11,7 +11,7 @@ function MobileNavButton({ active, label, icon: Icon, badge, onClick, isAi = fal
       onClick={onClick}
       aria-label={badge ? `${label}, ${badge} ${badge === 1 ? 'item' : 'items'} in bag` : label}
       aria-current={active ? 'page' : undefined}
-      className="relative flex min-h-[56px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 px-1 transition"
+      className="relative flex min-h-[56px] min-w-[44px] pb-1 grow shrink-0 flex-col items-center justify-center gap-0.5 px-1 transition"
     >
       <span className="relative flex h-7 w-7 items-center justify-center">
         <Icon
@@ -30,7 +30,7 @@ function MobileNavButton({ active, label, icon: Icon, badge, onClick, isAi = fal
         )}
       </span>
       <span
-        className={`text-[11px] font-semibold tracking-tight ${
+        className={`text-[0.6875rem] font-semibold leading-tight tracking-tight ${
           active ? activeColor : 'text-[var(--color-text-secondary)]'
         }`}
       >
@@ -38,7 +38,7 @@ function MobileNavButton({ active, label, icon: Icon, badge, onClick, isAi = fal
       </span>
       {active && (
         <span
-          className={`absolute bottom-1 h-1 w-5 rounded-full ${
+          className={`absolute bottom-0 h-1 w-5 rounded-full ${
             isAi ? 'bg-[var(--color-ai-indigo)]' : 'bg-[var(--color-emerald)]'
           }`}
         />
@@ -60,7 +60,7 @@ function DesktopNavButton({ active, label, icon: Icon, badge, onClick, isAi = fa
       onClick={onClick}
       aria-label={badge ? `${label}, ${badge} ${badge === 1 ? 'item' : 'items'} in bag` : label}
       aria-current={active ? 'page' : undefined}
-      className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl border px-3.5 text-left text-[14px] font-semibold transition ${
+      className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl border px-3.5 text-left text-sm font-semibold transition ${
         active ? activeClasses : idleClasses
       }`}
     >
@@ -74,9 +74,9 @@ function DesktopNavButton({ active, label, icon: Icon, badge, onClick, isAi = fa
         }`}
         strokeWidth={2}
       />
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{label}</span>
       {badge > 0 && (
-        <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--color-emerald)] px-2 text-[12px] font-bold tabular-nums text-[var(--color-white)]">
+        <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--color-emerald)] px-2 text-xs font-bold tabular-nums text-[var(--color-white)]">
           {badge}
         </span>
       )}
@@ -93,7 +93,7 @@ export default function BottomNav({ tab, count, onTab, onAi, aiActive = false })
         className="fixed bottom-0 left-0 right-0 z-50 border-t border-[var(--color-border)] bg-[var(--color-white)]/95 backdrop-blur-md lg:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        <div className="mx-auto flex h-[64px] w-full max-w-[640px] items-center justify-between px-1">
+        <div className="mx-auto flex w-full flex-wrap max-w-[640px] items-center justify-between px-1">
           <MobileNavButton
             active={!aiActive && tab === 'home'}
             label="Home"
@@ -119,7 +119,7 @@ export default function BottomNav({ tab, count, onTab, onAi, aiActive = false })
               <Sparkles className="h-5 w-5" strokeWidth={2} />
             </button>
             <span
-              className={`text-[10px] font-semibold leading-none ${
+              className={`text-[0.625rem] font-semibold leading-none ${
                 aiActive
                   ? 'text-[var(--color-ai-indigo)]'
                   : 'text-[var(--color-text-secondary)]'
@@ -155,10 +155,10 @@ export default function BottomNav({ tab, count, onTab, onAi, aiActive = false })
             <BrandedBag alt="QuickAI" className="h-full w-full" />
           </div>
           <div className="min-w-0">
-            <p className="font-[var(--font-manrope)] text-[18px] font-extrabold leading-tight tracking-tight text-[var(--color-deep-forest)]">
+            <p className="font-[var(--font-manrope)] text-lg font-extrabold leading-tight tracking-tight text-[var(--color-deep-forest)]">
               QuickAI
             </p>
-            <p className="text-[11px] font-medium text-[var(--color-text-secondary)]">
+            <p className="text-[0.6875rem] font-medium text-[var(--color-text-secondary)]">
               Demo commerce
             </p>
           </div>

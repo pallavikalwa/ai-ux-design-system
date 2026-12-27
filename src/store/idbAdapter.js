@@ -93,6 +93,7 @@ export async function commitOrderAndClearCart(ordersList) {
       const tx = db.transaction(['orders', 'cart'], 'readwrite')
       tx.objectStore('orders').put(ordersList, 'current')
       tx.objectStore('cart').put({}, 'current')
+      tx.objectStore('cart').delete('delivery')
       tx.oncomplete = () => resolve({ ok: true, error: null })
       tx.onerror = () => resolve({ ok: false, error: String(tx.error?.message || tx.error) })
       tx.onabort = () => resolve({ ok: false, error: String(tx.error?.message || 'Order transaction aborted') })

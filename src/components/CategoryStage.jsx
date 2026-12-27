@@ -8,6 +8,8 @@ import FilterSortBar from './FilterSortBar'
 import FilterDrawer from './FilterDrawer'
 
 export default function CategoryStage({
+  drawerOpen, openDrawer,
+  initialAisle = 'All',
   bag,
   favs,
   count = 0,
@@ -20,9 +22,8 @@ export default function CategoryStage({
   onBack,
   wishlistCount = 0,
 }) {
-  const [selected, setSelected] = useState('All')
+  const [selected, setSelected] = useState(initialAisle)
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
-  const [drawerOpen, setDrawerOpen] = useState(false)
 
   const patchFilters = (patch) => setFilters((prev) => ({ ...prev, ...patch }))
   const resetFilters = () => setFilters(DEFAULT_FILTERS)
@@ -61,10 +62,10 @@ export default function CategoryStage({
               <ArrowLeft />
             </button>
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
+              <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
                 Explore aisles
               </p>
-              <h1 className="font-[var(--font-manrope)] text-[22px] font-bold leading-tight text-[var(--color-text-primary)]">
+              <h1 className="font-[var(--font-manrope)] text-[1.375rem] font-bold leading-tight text-[var(--color-text-primary)]">
                 Categories
               </h1>
             </div>
@@ -107,7 +108,7 @@ export default function CategoryStage({
                 type="button"
                 onClick={() => setSelected(aisle)}
                 aria-pressed={active}
-                className={`flex min-h-[60px] items-center gap-2.5 rounded-2xl border p-3 text-left transition active:scale-[0.98] ${
+                className={`flex min-h-[60px] items-center gap-1 rounded-2xl border px-2 py-3 text-left min-[360px]:gap-2.5 min-[360px]:px-3 transition active:scale-[0.98] ${
                   active
                     ? 'border-[var(--color-emerald)] bg-[var(--color-emerald)] text-[var(--color-white)]'
                     : 'border-[var(--color-border)] bg-[var(--color-white)] text-[var(--color-text-primary)] hover:border-[var(--color-emerald)]/40'
@@ -123,12 +124,12 @@ export default function CategoryStage({
                   <Icon className="h-5 w-5" strokeWidth={2} />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[13px] font-bold leading-tight">
+                  <span className="block [overflow-wrap:anywhere] text-sm font-bold leading-tight">
                     {aisle === 'All' ? 'All items' : aisle}
                   </span>
                   <span
-                    className={`mt-0.5 block text-[11px] font-medium tabular-nums ${
-                      active ? 'text-white/85' : 'text-[var(--color-text-secondary)]'
+                    className={`mt-0.5 block text-[0.6875rem] font-medium tabular-nums ${
+                      active ? 'text-white' : 'text-[var(--color-text-secondary)]'
                     }`}
                   >
                     {countInAisle} {countInAisle === 1 ? 'item' : 'items'}
@@ -142,20 +143,20 @@ export default function CategoryStage({
         <FilterSortBar
           filters={filters}
           onChange={patchFilters}
-          onOpenFilters={() => setDrawerOpen(true)}
+          onOpenFilters={openDrawer}
         />
 
         <section className="mt-5">
           <div className="flex items-end justify-between">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
+              <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-[var(--color-emerald)]">
                 Filtered picks
               </p>
-              <h2 className="font-[var(--font-manrope)] text-[20px] font-bold text-[var(--color-text-primary)]">
+              <h2 className="font-[var(--font-manrope)] text-xl font-bold text-[var(--color-text-primary)]">
                 {selected === 'All' ? 'All products' : selected}
               </h2>
             </div>
-            <span className="text-[12px] font-semibold tabular-nums text-[var(--color-text-secondary)]">
+            <span className="text-xs font-semibold tabular-nums text-[var(--color-text-secondary)]">
               {items.length} {items.length === 1 ? 'item' : 'items'}
             </span>
           </div>
@@ -165,16 +166,16 @@ export default function CategoryStage({
               <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-fresh-mint)] text-[var(--color-emerald)]">
                 <SlidersHorizontal className="h-6 w-6" />
               </span>
-              <h3 className="mt-3 font-[var(--font-manrope)] text-[18px] font-bold text-[var(--color-text-primary)]">
+              <h3 className="mt-3 font-[var(--font-manrope)] text-lg font-bold text-[var(--color-text-primary)]">
                 No items match these filters
               </h3>
-              <p className="mt-1 text-[14px] text-[var(--color-text-secondary)]">
+              <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
                 Clear the filters to browse products in {selected === 'All' ? 'every aisle' : selected}.
               </p>
               <button
                 type="button"
                 onClick={clearAll}
-                className="btn-emerald mt-4 inline-flex h-12 items-center gap-2 px-5 text-[14px] font-semibold"
+                className="btn-emerald mt-4 inline-flex h-12 items-center gap-2 px-5 text-sm font-semibold"
               >
                 <Sparkles className="h-4 w-4" />
                 Show all items
@@ -205,13 +206,13 @@ export default function CategoryStage({
           <button
             type="button"
             onClick={resetFilters}
-            className="bento-card mt-5 flex h-11 w-full items-center justify-center text-[13px] font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-emerald)] sm:w-auto sm:px-5"
+            className="bento-card mt-5 flex h-11 w-full items-center justify-center text-sm font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-emerald)] sm:w-auto sm:px-5"
           >
             Reset sort and filters
           </button>
         )}
 
-        <p className="mt-8 text-center text-[12px] text-[var(--color-text-secondary)]">
+        <p className="mt-8 text-center text-xs text-[var(--color-text-secondary)]">
           QuickAI · Demo catalog with simulated fulfillment
         </p>
       </div>
@@ -222,7 +223,7 @@ export default function CategoryStage({
           onChange={patchFilters}
           onReset={resetFilters}
           resultCount={items.length}
-          onClose={() => setDrawerOpen(false)}
+          onClose={onBack}
         />
       )}
     </div>

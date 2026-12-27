@@ -1,4 +1,4 @@
-import { deliverySnapshot, standard } from '../lib/delivery'
+import { deliverySnapshot, standard, validPin } from '../lib/delivery'
 import { create } from 'zustand'
 import { projectCart } from '../lib/smart-cart'
 import { ITEMS_BY_ID, computeBill, makeOrderId } from '../data/items'
@@ -78,6 +78,7 @@ export function createOrderSnapshot(cart, catalogById = ITEMS_BY_ID, preference 
 
 export const useQuickAiStore = create((set, get) => ({
   // Durable state (persisted to IndexedDB)
+  deliveryDraft: standard,
   cart: {}, // { [productId]: quantity }
   wishlist: [], // string[] of productIds
   addresses: DEFAULT_ADDRESSES,
@@ -95,19 +96,24 @@ export const useQuickAiStore = create((set, get) => ({
   storageError: null,
 
   hydrate: async () => {
-    const [cartRes, wishRes, addrRes, prefRes, onbRes, ordRes] = await Promise.all([
+    const [cartRes, wishRes, addrRes, prefRes, onbRes, ordRes, draftRes] = await Promise.all([
       idbGet('cart'),
       idbGet('wishlist'),
       idbGet('addresses'),
       idbGet('preferences'),
       idbGet('onboarding'),
       idbGet('orders'),
+      idbGet('cart', 'delivery'),
     ])
 
     const err =
-      cartRes.error || wishRes.error || addrRes.error || prefRes.error || onbRes.error || ordRes.error
+      cartRes.error || wishRes.error || addrRes.error || prefRes.error || onbRes.error || ordRes.error || draftRes.error
 
+    const draft = draftRes.value
     set({
+      deliveryDraft: ['Scheduled', 'Later today'].includes(draft?.type)
+        ? { type: draft.type, date: typeof draft.date === 'string' ? draft.date : '', start: Number.isInteger(draft.start) ? draft.start : null }
+        : standard,
       cart: cartRes.ok && cartRes.value && typeof cartRes.value === 'object' ? cartRes.value : {},
       wishlist: wishRes.ok && Array.isArray(wishRes.value) ? wishRes.value : [],
       addresses:
@@ -203,7 +209,15 @@ export const useQuickAiStore = create((set, get) => ({
     return res
   },
 
+  setDeliveryDraft: deliveryDraft => {
+    set({ deliveryDraft })
+    idbPut('cart', deliveryDraft, 'delivery').then(res => {
+      if (!res.ok) set({ storageError: res.error })
+    })
+  },
+
   addAddress: (payload) => {
+    if (!validPin(payload.pincode)) return null
     const newAddr = {
       id: `addr_${Date.now()}`,
       label: payload.label,
@@ -226,7 +240,8 @@ export const useQuickAiStore = create((set, get) => ({
     if (prev.length <= 1) return
     let next = prev.filter((a) => a.id !== addressId)
     if (!next.some((a) => a.isDefault) && next.length > 0) {
-      next = next.map((a, i) => ({ ...a, isDefault: i === 0 }))
+      const replacement = next.find(a => validPin(a.pincode))
+      next = next.map(a => ({ ...a, isDefault: a === replacement }))
     }
     set({ addresses: next })
     idbPut('addresses', next).then((res) => {
@@ -235,6 +250,7 @@ export const useQuickAiStore = create((set, get) => ({
   },
 
   setDefaultAddress: (addressId) => {
+    if (!get().addresses.some(a => a.id === addressId && validPin(a.pincode))) return
     const next = get().addresses.map((a) => ({ ...a, isDefault: a.id === addressId }))
     set({ addresses: next })
     idbPut('addresses', next).then((res) => {
@@ -257,8 +273,9 @@ export const useQuickAiStore = create((set, get) => ({
     })
   },
 
-  finalizeOrder: async (delivery = standard) => {
-    if (get().isPlacingOrder) return null
+  finalizeOrder: async (delivery = get().deliveryDraft) => {
+    const addresses = get().addresses
+    if (get().isPlacingOrder || !validPin((addresses.find(a => a.isDefault) || addresses[0])?.pincode)) return null
     const snapshot = createOrderSnapshot(get().cart, ITEMS_BY_ID, delivery)
     if (!snapshot) return null
 
@@ -269,6 +286,7 @@ export const useQuickAiStore = create((set, get) => ({
     set((state) => ({
       orders: nextOrders,
       cart: {},
+      deliveryDraft: standard,
       cartRevision: state.cartRevision + 1,
       isPlacingOrder: false,
       storageError: txRes.ok ? null : txRes.error,
@@ -300,6 +318,7 @@ export const useQuickAiStore = create((set, get) => ({
     const res = await clearAllStores()
     set({
       cart: {},
+      deliveryDraft: standard,
       wishlist: [],
       addresses: DEFAULT_ADDRESSES,
       preferences: DEFAULT_PREFERENCES,

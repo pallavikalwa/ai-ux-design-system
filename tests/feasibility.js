@@ -1,5 +1,5 @@
 import { computeBill, ITEMS_BY_ID } from '../src/data/items.js'
-import { prepareTurn, validateSuggestion } from '../src/lib/ai-session.js'
+import { prepareTurn, validateDetection, validateSuggestion } from '../src/lib/ai-session.js'
 
 // No default transport. Supply an isolated, empty session and the bundled bread PNG.
 // The caller owns authorization and routing. Never return prompt, photo or response data.
@@ -31,12 +31,12 @@ export async function rehearseBreakfast(store, png, send) {
       const start = performance.now()
       const response = await send({ method: 'POST', headers, body: image ? png : metadata })
       if (!response.ok) throw new Error('Worker unavailable')
-      const result = validateSuggestion(await response.json())
+      const result = image ? validateDetection(await response.json()) : validateSuggestion(await response.json())
       const elapsedMs = Math.round(performance.now() - start)
-      const ids = result.items.map(i => i.productId)
+      const ids = image ? result.candidates : result.items.map(i => i.productId)
       if ((!image && result.intent !== 'build_cart') || ids.length !== expected.length ||
           !expected.every(id => ids.includes(id))) throw new Error('Unexpected suggestion')
-      const lines = result.items.map(i => ({ item: ITEMS_BY_ID[i.productId], qty: i.quantity }))
+      const lines = image ? [] : result.items.map(i => ({ item: ITEMS_BY_ID[i.productId], qty: i.quantity }))
       if (!image && computeBill(lines).total > turn.context.session.budget) throw new Error('Budget exceeded')
       if (!turn.accept(result) || store.getState().cart !== original.cart) throw new Error('Stale turn')
       metrics.push({ source, elapsedMs, withinTarget: elapsedMs < (image ? 10000 : 5000) })

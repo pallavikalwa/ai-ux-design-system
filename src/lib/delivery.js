@@ -1,3 +1,8 @@
+export const estimate = 'Simulated delivery estimate · 20–30 min'
+export const pinPattern = '[0-9]{6}'
+const pin = new RegExp('^' + pinPattern + '$')
+export const validPin = value => typeof value === 'string' && pin.test(value)
+
 export const standard = Object.freeze({ type: 'Standard', date: null, start: null, end: null })
 export const hours = [8, 10, 12, 14, 16, 18, 20]
 

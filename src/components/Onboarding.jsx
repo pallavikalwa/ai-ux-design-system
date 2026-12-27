@@ -1,3 +1,4 @@
+import { pinPattern } from '../lib/delivery'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Bell, Check, MapPin, ShieldCheck } from 'lucide-react'
 import { useQuickAiStore } from '../store/useQuickAiStore'
@@ -237,9 +238,10 @@ function PermissionStep({ location, onBack, onNext }) {
         : <SecondaryButton onClick={onNext}>Maybe Later</SecondaryButton>}
       {manual && <form className="space-y-3" onSubmit={save}>
         {['Street address', 'City', 'PIN code'].map((label, i) =>
-          <label className="block" key={label}>{label}
-            <input className="block min-h-12 w-full rounded-xl border bg-white px-3" required name={['line1','city','pincode'][i]} pattern={i === 2 ? '[0-9]{6}' : '.*[^ ].*'} />
+          <label className="block" key={label}>{label} *
+            <input className="block min-h-12 w-full rounded-xl border bg-white px-3" required name={['line1','city','pincode'][i]} pattern={i === 2 ? pinPattern : '.*[^ ].*'} />
           </label>)}
+        <button type="button" className="min-h-11" onClick={() => setManual(false)}>Cancel</button>
         <PrimaryButton type="submit">Save address</PrimaryButton>
       </form>}
     </section>

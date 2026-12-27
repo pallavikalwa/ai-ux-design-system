@@ -101,6 +101,65 @@
   }
 }
 
+:root {
+  /* Text can grow independently of icon and spacing dimensions. */
+  --spacing: 4px;
+  --nav-height: max(64px, 4.25rem - 4px);
+}
+
+/* Keep compact controls operable without scaling the icon artwork. */
+:is(button, input:not([hidden]), select, summary, a[href]) {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  scroll-margin-block: 112px 160px;
+}
+:is(button, summary, h1, h2, h3, dialog, .product-card) { overflow-wrap: anywhere; }
+button:is(.h-11, .h-12):not(.w-11, .w-12) { height: auto; }
+button.h-12, button.min-h-12, input.min-h-12, select.min-h-12 { min-height: 48px; }
+input::placeholder, textarea::placeholder { color: var(--color-text-secondary); opacity: 1; }
+input.border, select.border, label.border:has(input) { border-color: var(--color-text-secondary); }
+:is(label, span):has(> select.opacity-0:focus-visible), :focus-visible {
+  outline: 2px solid var(--color-info);
+  outline-offset: 2px;
+}
+.order-review :is(.border-t, .border-b, .border-y) { border-color: var(--color-border); }
+.order-review :is(button, input, select, summary) { scroll-margin-block: 64px; }
+.product-card button svg:not(.lucide-star) { width: 20px; height: 20px; stroke-width: 2; }
+.product-card .lucide-star { width: 16px; height: 16px; }
+.product-card .quantity-controls { max-width: 100%; }
+.product-card > div:first-child { flex-shrink: 0; }
+.product-card .quantity-controls > span { flex: 1; }
+.product-card .quantity-controls > button { flex-shrink: 0; }
+.product-card button:focus-visible, nav button:focus-visible { z-index: 3; }
+nav[aria-label="Main navigation"] > div { min-height: var(--nav-height); padding-inline: 4px; }
+nav[aria-label="Main navigation"] button { overflow-wrap: normal; }
+@media (max-width: 1023px) {
+  main {
+    padding-bottom: calc(var(--nav-height) - 64px + env(safe-area-inset-bottom));
+    overflow-wrap: anywhere;
+  }
+  main > div:not([hidden]), nav[aria-label="Main navigation"] { container-type: inline-size; }
+  @container (max-width: 14rem) {
+    nav[aria-label="Main navigation"] > div > button { flex-basis: 25%; }
+    nav[aria-label="Main navigation"] > div > button:nth-child(2) { flex-basis: 44%; }
+  }
+  @container (max-width: 32rem) { .demo-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @container (max-width: 17rem) {
+    .grid:has(> .product-card), .demo-controls, .delivery-options { grid-template-columns: minmax(0, 1fr); }
+    .product-row { flex-direction: column; align-items: stretch; }
+    .product-row > div:first-child { width: 100%; max-width: none; }
+    .glass-header > div { flex-wrap: wrap; }
+    .glass-header .glass-pill { max-width: 100%; }
+    .address-row > div { flex-wrap: wrap; }
+    .product-card .quantity-controls > span { min-width: 1.5em; }
+    .product-card .quantity-controls { justify-content: space-between; flex-wrap: wrap; }
+    .assistant .ai-suggestions { grid-template-columns: 1fr; }
+    .order-review > h2 { padding-right: 48px; }
+    .profile-summary { grid-template-columns: minmax(0, 1fr); }
+    .profile-summary > div { grid-column: auto; }
+  }
+}
+
 /* Selective warm-oat paper background & grain (cards, receipts, bag stage only) */
 .paper-bg {
   background-color: var(--color-warm-ivory);
@@ -189,10 +248,9 @@
 .range-emerald {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
+  height: 44px;
   width: 100%;
-  border-radius: 9999px;
-  background: var(--color-border);
+  background: linear-gradient(var(--color-text-secondary), var(--color-text-secondary)) center / 100% 4px no-repeat;
   accent-color: var(--color-emerald);
   cursor: pointer;
 }
@@ -360,6 +418,7 @@
   *,
   *::before,
   *::after {
+    animation-name: none !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

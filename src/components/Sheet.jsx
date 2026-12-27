@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 
 export default function Sheet({
@@ -11,36 +11,19 @@ export default function Sheet({
   heightClass = '',
 }) {
   const dark = tone === 'dark'
-  const closeRef = useRef(null)
-  const returnFocusRef = useRef(null)
-
-  useEffect(() => {
-    returnFocusRef.current = document.activeElement
-    closeRef.current?.focus({ preventScroll: true })
-    const onKey = (event) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      if (returnFocusRef.current && typeof returnFocusRef.current.focus === 'function') {
-        returnFocusRef.current.focus({ preventScroll: true })
-      }
-    }
-  }, [onClose])
+  const dialog = useRef(null)
+  useLayoutEffect(() => {
+    const element = dialog.current
+    element.showModal()
+    return () => element.close()
+  }, [])
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col justify-end lg:items-center lg:justify-center lg:p-6">
-      <button
-        type="button"
-        aria-label="Close overlay"
-        onClick={onClose}
-        className="animate-fade-in fixed inset-0 cursor-default bg-black/45 backdrop-blur-[2px]"
-      />
+    <dialog ref={dialog} aria-label={title}
+      onCancel={event => { event.preventDefault(); onClose() }}
+      onClick={event => { if (event.target === event.currentTarget) onClose() }}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col justify-end bg-transparent open:flex backdrop:bg-black/45 backdrop:backdrop-blur-[2px] lg:items-center lg:justify-center lg:p-6">
       <section
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
         className={`animate-sheet-up relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[24px] lg:max-h-[85dvh] lg:max-w-[520px] lg:rounded-[24px] ${
           dark
             ? 'bg-[var(--color-text-primary)] text-[var(--color-white)] ring-1 ring-white/10'
@@ -56,12 +39,12 @@ export default function Sheet({
           <div className="flex min-w-0 items-center gap-3">
             {headerIcon}
             <div className="min-w-0">
-              <h3 className="truncate font-[var(--font-manrope)] text-[18px] font-semibold leading-6 tracking-tight">
+              <h3 className="font-[var(--font-manrope)] text-[18px] font-semibold leading-6 tracking-tight">
                 {title}
               </h3>
               {subtitle && (
                 <p
-                  className={`truncate text-[12px] font-medium ${
+                  className={`text-[12px] font-medium ${
                     dark ? 'text-white/75' : 'text-[var(--color-text-secondary)]'
                   }`}
                 >
@@ -71,7 +54,6 @@ export default function Sheet({
             </div>
           </div>
           <button
-            ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Close"
@@ -86,6 +68,6 @@ export default function Sheet({
         </div>
         {children}
       </section>
-    </div>
+    </dialog>
   )
 }

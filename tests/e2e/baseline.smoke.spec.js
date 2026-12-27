@@ -99,7 +99,7 @@ test.describe('QuickAI Phase 2 (B, C, D) verification & responsive capture', () 
     await search.fill('Milk')
     await page.getByRole('button', { name: /fresh milk/i }).first().click()
     await expect(page.getByRole('heading', { name: /fresh milk/i })).toBeVisible()
-    await expect(page.getByText(/alternatives in fresh/i)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Pairs well with', exact: true })).toBeVisible()
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'product-detail-1440x900.png'), fullPage: false })
 
     await page.getByRole('button', { name: /add to cart/i }).first().click()

@@ -196,6 +196,7 @@ it('locks both modes in workerd and serializes reservations in local SQLite', as
 }, 20000)
 
 const png = readFileSync('public/images/bread.png')
+const detected = { status: 'matched', candidates: ['bread'] }
 const webp = Buffer.from('UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA=', 'base64')
 
 function photo(bytes, mime, metadata = { ...input, source: 'image' }) {
@@ -208,11 +209,59 @@ function photo(bytes, mime, metadata = { ...input, source: 'image' }) {
   })
 }
 
+it('isolates bread pixels from planning context and uses a detection-only schema', async () => {
+  const { context } = prepareTurn(store, 'image', { budget: 30000, peopleCount: 2 })
+  const metadata = { mode: 'live', text: 'Identify groceries', source: 'image', context }
+  provider.mockResolvedValueOnce(output(detected))
+  const response = await handleAi(photo(png, 'image/png', metadata), env, true)
+  expect(await response.json()).toEqual(detected)
+  const payload = JSON.parse(provider.mock.lastCall[1].body)
+  const [text, image] = payload.input
+  expect(text.text).toBe('Identify the visible groceries.')
+  expect(payload.system_instruction).not.toContain('pendingProposal')
+  const schema = payload.response_format.schema
+  expect(Object.keys(schema.properties)).toEqual(['status', 'candidates'])
+  expect(schema.additionalProperties).toBe(false)
+  expect(schema.properties.candidates.items.enum).toContain('bread')
+  expect(image).toMatchObject({ type: 'image', mime_type: 'image/jpeg' })
+  const decoded = PhotonImage.new_from_byteslice(Buffer.from(image.data, 'base64'))
+  try {
+    expect([decoded.get_width(), decoded.get_height()]).toEqual([829, 829])
+  } finally {
+    decoded.free()
+  }
+})
+
+it.each([
+  result, { ...detected, operations: [{ op: 'remove', productId: 'bread', quantity: 1 }] },
+  { ...detected, confidence: 98 }, { ...detected, candidates: ['invented'] },
+  { ...detected, candidates: ['bread', 'bread'] }, { ...detected, candidates: [] },
+  { ...detected, status: 'no_match' },
+])('rejects unexpected image data at the Worker and browser boundaries %#', async invalid => {
+  provider.mockResolvedValueOnce(output(invalid))
+  expect((await handleAi(photo(png, 'image/png'), env, true)).status).toBe(502)
+  vi.stubGlobal('navigator', { onLine: true })
+  provider.mockResolvedValueOnce(Response.json(invalid))
+  await expect(ask({ ...input, source: 'image', image: new Blob([png], { type: 'image/png' }) }))
+    .rejects.toThrow(/Invalid photo result/)
+})
+
+it('rejects stale detections, including replies arriving after a cart change', () => {
+  const state = { ...store.getState() }
+  const isolated = { getState: () => state, setState: vi.fn() }
+  const photoTurn = prepareTurn(isolated, 'image')
+  expect(() => photoTurn.accept(result)).toThrow(/Invalid image detection/)
+  state.cartRevision++
+  expect(photoTurn.accept(detected)).toBe(false)
+  expect(isolated.setState).not.toHaveBeenCalled()
+})
+
 it('decodes JPEG and WebP, sending only re-encoded pixels', async () => {
   const image = PhotonImage.new_from_byteslice(webp)
   const jpeg = image.get_bytes_jpeg(70)
   image.free()
   for (const [bytes, mime] of [[jpeg, 'image/jpeg'], [webp, 'image/webp']]) {
+    provider.mockResolvedValueOnce(output(detected))
     expect((await handleAi(photo(bytes, mime), env, true)).status).toBe(200)
     const part = JSON.parse(provider.mock.lastCall[1].body).input[1]
     expect(part.mime_type).toBe('image/jpeg')
@@ -239,6 +288,39 @@ it('rejects oversized streams, mismatched formats, bad dimensions, animation and
   expect(provider).not.toHaveBeenCalled()
 })
 
+it('passes pending quantities separately from the actual bag and pantry to the provider', async () => {
+  const operations = [{ op: 'add', ...item, quantity: 2 }, { op: 'add', productId: 'bread', quantity: 1 }]
+  const { context } = prepareTurn(store, 'voice', { budget: 30000, pantryItems: ['bread'] },
+    { revision: store.getState().cartRevision, operations })
+  const res = await handleAi(request({ ...input, text: 'Remove bread', source: 'voice', context }), env, true)
+  expect(res.status).toBe(200)
+  const payload = JSON.parse(provider.mock.lastCall[1].body)
+  expect(JSON.parse(payload.input).context).toMatchObject({
+    pendingProposal: operations, cart: [], session: { budget: 30000, pantryItems: ['bread'] },
+  })
+  expect(payload.system_instruction).toContain('context.pendingProposal')
+  expect(payload.system_instruction).toContain('empty operations')
+  expect(payload.system_instruction).toContain('ambiguous')
+})
+
+it('drops stale proposals and rejects wrong-target operations without writing to the cart', () => {
+  const state = { ...store.getState(), cart: { milk: 1 }, cartRevision: 7 }
+  const isolated = { getState: () => state, setState: vi.fn() }
+  const pending = { revision: 7, operations: [{ op: 'add', ...item, quantity: 2 }] }
+  const turn = prepareTurn(isolated, 'voice', {}, pending)
+  const removal = { ...result, intent: 'build_cart', items: [], operations: [{ op: 'remove', ...item }] }
+  expect(() => turn.accept(removal, 'proposal')).toThrow(/edits your bag/)
+  expect(() => turn.accept(removal)).toThrow(/proposed basket or your actual bag/)
+  expect(() => turn.accept({ ...removal, operations: [{ op: 'remove', ...item, quantity: 2 }] }, 'cart'))
+    .toThrow(/exceeds/)
+  expect(isolated.setState).not.toHaveBeenCalled()
+  expect(turn.accept(removal, 'cart')).toBe(true)
+  expect(state.cart).toEqual({ milk: 1 })
+  state.cartRevision++
+  expect(turn.accept(result)).toBe(false)
+  expect(prepareTurn(isolated, 'text', {}, pending).context.pendingProposal).toEqual([])
+})
+
 it('rejects untrusted session and cart fields before quota', async () => {
   const { context } = prepareTurn(store, 'text')
   const changes = [
@@ -249,6 +331,8 @@ it('rejects untrusted session and cart fields before quota', async () => {
   for (const invalid of [
     ...changes.map(change => ({ ...context, session: { ...context.session, ...change } })),
     { ...context, cart: [item, item] }, { ...context, cartRevision: -1 }, { ...context, price: 0 },
+    { ...context, pendingProposal: [{ op: 'add', ...item, quantity: -1 }] },
+    { ...context, pendingProposal: [{ op: 'add', ...item, price: 0 }] },
   ]) {
     expect((await handleAi(request({ ...input, context: invalid }), env, true)).status).toBe(400)
   }
@@ -280,7 +364,7 @@ it('rehearses three bounded turns using synthetic responses and no cart mutation
   const bread = { productId: 'bread', quantity: 1 }
   const initialCart = store.getState().cart
   provider.mockResolvedValueOnce(output({ ...result, intent: 'build_cart', items: [item, bread] }))
-    .mockResolvedValueOnce(output({ ...result, items: [bread] }))
+    .mockResolvedValueOnce(output(detected))
     .mockResolvedValueOnce(output({ ...result, intent: 'build_cart' }))
   const metrics = await rehearseBreakfast(store, png, localSend)
   expect(metrics.map(m => m.source)).toEqual(['voice', 'image', 'text'])
@@ -289,7 +373,7 @@ it('rehearses three bounded turns using synthetic responses and no cart mutation
   expect(provider).toHaveBeenCalledTimes(3)
   const inputs = provider.mock.calls.map(([, options]) => JSON.parse(options.body).input)
   expect(inputs[1][1].type).toBe('image')
-  expect(JSON.parse(inputs[1][0].text).context.session.history[0].source).toBe('voice')
+  expect(inputs[1][0].text).toBe('Identify the visible groceries.')
   expect(JSON.parse(inputs[2]).context.session).toMatchObject({
     budget: 30000, peopleCount: 2, pantryItems: ['bread'],
     history: [{ source: 'voice', productIds: ['milk', 'bread'] }, { source: 'image', productIds: ['bread'] }],
@@ -329,12 +413,22 @@ it('round trips assistant requests through the enabled local Worker and mocked p
     for (const source of ['voice', 'image', 'text']) {
       const turn = prepareTurn(store, source)
       const image = source === 'image' ? new Blob([png], { type: 'image/png' }) : undefined
+      if (image) provider.mockResolvedValueOnce(output(detected))
       const reply = await ask({ mode: 'live', source, text: 'Milk', context: turn.context, image })
       const options = provider.mock.lastCall[1]
       expect(options.headers['Api-Revision']).toBe('2026-05-20')
       const payload = JSON.parse(options.body)
       expect(payload.generation_config).toEqual({ max_output_tokens: 1024 })
       expect(payload.model).toBe('gemini-3.5-flash-lite')
+      if (image) {
+        expect(payload.input).toEqual([
+          { type: 'text', text: 'Identify the visible groceries.' },
+          { type: 'image', mime_type: 'image/jpeg', data: expect.stringMatching(/^\/9j/) },
+        ])
+        expect(reply).toEqual(detected)
+        expect(turn.accept(reply)).toBe(true)
+        continue
+      }
       const operations = payload.response_format.schema.properties.operations
       expect(operations).not.toHaveProperty('maxItems')
       const fields = operations.items.properties
@@ -342,13 +436,7 @@ it('round trips assistant requests through the enabled local Worker and mocked p
       for (const field of [fields.productId, fields.replaceWithProductId]) {
         expect(field.enum).toEqual(ITEMS.map(p => p.id))
       }
-      if (image) {
-        expect(payload.input).toEqual([
-          { type: 'text', text: expect.any(String) },
-          { type: 'image', mime_type: 'image/jpeg', data: expect.stringMatching(/^\/9j/) },
-        ])
-      }
-      expect(JSON.parse(image ? payload.input[0].text : payload.input)).toEqual({
+      expect(JSON.parse(payload.input)).toEqual({
         source, text: 'Milk', context: turn.context,
       })
       expect(reply).toEqual(result)
@@ -428,6 +516,16 @@ it.each([
   )]])
   expect(provider).toHaveBeenCalledTimes(1)
   expect(reserve).toHaveBeenCalledTimes(1)
+})
+
+it('reads the image timeout response before cleanup without retrying', async () => {
+  vi.stubGlobal('navigator', { onLine: true })
+  const response = Response.json({ error: 'AI unavailable' }, { status: 504 })
+  provider.mockResolvedValueOnce(response)
+  const image = new Blob([png], { type: 'image/png' })
+  await expect(ask({ ...input, source: 'image', image })).rejects.toThrow(/timed out/)
+  expect(provider).toHaveBeenCalledTimes(1)
+  expect(response.bodyUsed).toBe(true)
 })
 
 it('finishes reading a failed Worker response before assistant cleanup', async () => {

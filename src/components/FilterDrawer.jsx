@@ -15,9 +15,9 @@ function Section({ title, hint, children }) {
   return (
     <section className="mt-4 first:mt-0">
       <div className="flex items-baseline justify-between">
-        <h4 className="text-[13px] font-bold tracking-tight text-[var(--color-text-primary)]">{title}</h4>
+        <h4 className="text-sm font-bold tracking-tight text-[var(--color-text-primary)]">{title}</h4>
         {hint && (
-          <span className="text-[12px] font-medium tabular-nums text-[var(--color-text-secondary)]">
+          <span className="text-xs font-medium tabular-nums text-[var(--color-text-secondary)]">
             {hint}
           </span>
         )}
@@ -33,7 +33,7 @@ function Chip({ active, label, onClick }) {
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-semibold transition active:scale-95 ${
+      className={`flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-95 ${
         active
           ? 'border-[var(--color-emerald)] bg-[var(--color-emerald)] text-[var(--color-white)]'
           : 'border-[var(--color-border)] bg-[var(--color-white)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
@@ -86,7 +86,7 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
 
         <Section title="Price Range" hint={`₹${filters.minPrice} – ₹${filters.maxPrice}`}>
           <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-warm-ivory)] px-4 py-3">
-            <div className="flex items-center justify-between text-[12px] font-semibold tabular-nums text-[var(--color-text-secondary)]">
+            <div className="flex items-center justify-between text-xs font-semibold tabular-nums text-[var(--color-text-secondary)]">
               <span>₹{BUDGET_MIN_RUPEES}</span>
               <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-white)] px-3 py-0.5 text-[var(--color-emerald)]">
                 ₹{filters.minPrice} – ₹{filters.maxPrice}
@@ -95,7 +95,7 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
             </div>
             <div className="mt-3 space-y-3">
               <label className="block">
-                <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+                <span className="flex items-center justify-between text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
                   Minimum
                   <span className="tabular-nums text-[var(--color-emerald)]">₹{filters.minPrice}</span>
                 </span>
@@ -111,7 +111,7 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
                 />
               </label>
               <label className="block">
-                <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+                <span className="flex items-center justify-between text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
                   Maximum
                   <span className="tabular-nums text-[var(--color-emerald)]">₹{filters.maxPrice}</span>
                 </span>
@@ -161,7 +161,7 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
         <button
           type="button"
           onClick={onReset}
-          className="flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-warm-ivory)] px-4 text-[14px] font-semibold text-[var(--color-text-primary)] transition hover:bg-[var(--color-warm-oat)] active:scale-95"
+          className="flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-warm-ivory)] px-4 text-sm font-semibold text-[var(--color-text-primary)] transition hover:bg-[var(--color-warm-oat)] active:scale-95"
         >
           <RotateCcw className="h-4 w-4" />
           Reset
@@ -169,7 +169,7 @@ export default function FilterDrawer({ filters, onChange, onReset, resultCount, 
         <button
           type="button"
           onClick={onClose}
-          className="btn-emerald flex h-12 min-w-0 flex-1 items-center justify-center gap-2 px-5 text-[15px] font-semibold active:scale-[0.98]"
+          className="btn-emerald flex h-12 min-w-0 flex-1 items-center justify-center gap-2 px-5 text-base font-semibold active:scale-[0.98]"
         >
           Show {resultCount} {resultCount === 1 ? 'product' : 'products'}
         </button>

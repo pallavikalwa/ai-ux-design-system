@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { waitForAssistantTurn } from './assistant-turn.js'
 
 const suggestion = {
   intent: 'build_cart', message: 'Breakfast ideas', clarification: null, operations: [],
@@ -28,6 +29,7 @@ test('production isolation, quota, invalid response and reset during a request',
   await ui.getByRole('textbox').fill('Milk')
   await ui.getByLabel('Send request').click()
   await expect(ui.getByRole('alert')).toContainText('limit reached')
+  await expect(ui.getByText('Use Catalogue Match')).toBeVisible()
   await expect(ui.getByText('Retry')).toHaveCount(0)
   await ui.getByLabel('Send request').click()
   await expect(ui.getByRole('alert')).toContainText('Invalid')
@@ -51,6 +53,9 @@ test('media denial, invalid uploads and unsupported speech preserve manual entry
   })
   await ui.getByText('Speak', { exact: true }).click()
   await expect(ui).toContainText('Microphone denied')
+  await expect(ui).toContainText('site settings')
+  await ui.getByText('Retry voice').click()
+  await expect(ui.getByText('Retry voice')).toBeVisible()
   await page.evaluate(() => { window.SpeechRecognition = window.webkitSpeechRecognition = undefined })
   await ui.getByText('Speak', { exact: true }).click()
   await expect(ui).toContainText('Speech is unsupported')
@@ -70,6 +75,251 @@ test('media denial, invalid uploads and unsupported speech preserve manual entry
   await expect(ui.getByLabel('Send request')).toBeEnabled()
 })
 
+const detectedBread = { status: 'matched', candidates: ['bread'] }
+
+test('photo choices preserve edited packs and allow manual selection without cart writes', async ({ page }) => {
+  const ui = page.locator('.assistant')
+  const photos = [detectedBread, { status: 'unclear', candidates: [] },
+    { status: 'no_match', candidates: [] }, { status: 'matched', candidates: ['milk', 'bread'] }]
+  const turns = []
+  await page.route('**/api/ai', route => {
+    const header = route.request().headers()['x-ai-input']
+    turns.push(header ? JSON.parse(Buffer.from(header, 'base64').toString()) : route.request().postDataJSON())
+    return route.fulfill({ json: header ? photos.shift() : { ...suggestion, items: [suggestion.items[0]] } })
+  })
+  const photo = async () => {
+    await ui.locator('input[type=file]').setInputFiles('public/images/bread.png')
+    await ui.getByText('Send photo').click()
+    await expect(ui.getByRole('region', { name: 'Photo matches' })).toBeVisible()
+  }
+  await ui.getByRole('textbox').fill('Milk under ₹300.')
+  await ui.getByLabel('Send request').click()
+  await ui.getByLabel('Increase Fresh Milk').click()
+  await photo()
+  await expect(ui.getByText('Bag total ₹93')).toBeVisible()
+  await page.setViewportSize({ width: 320, height: 850 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  const add = ui.getByRole('button', { name: 'Add to proposal' })
+  await ui.getByLabel('Choose from the catalogue').focus()
+  await page.keyboard.press('Tab')
+  await expect(add).toBeFocused()
+  await expect(add).toHaveCSS('outline-style', 'solid')
+  await ui.getByRole('region', { name: 'Photo matches' }).screenshot({ path: test.info().outputPath('matches-320.png') })
+  await ui.getByText('Dismiss photo matches').click()
+  await expect(ui.getByText('Bag total ₹93')).toBeVisible()
+  await photo()
+  await expect(ui.getByRole('log')).toContainText('photo is unclear')
+  await ui.getByLabel('Choose from the catalogue').selectOption('bread')
+  await add.click()
+  await expect(ui.getByText('Bag total ₹138')).toBeVisible()
+  await photo()
+  await expect(ui.getByRole('log')).toContainText('No catalogue match')
+  await ui.getByLabel('Choose from the catalogue').selectOption('bread')
+  await ui.getByText('Already have it').click()
+  await expect(ui.getByText('Pantry · Brown Bread')).toBeVisible()
+  await expect(ui.getByText('Bag total ₹93')).toBeVisible()
+  await photo()
+  expect(turns.at(-1).context.pendingProposal).toEqual([{ op: 'add', productId: 'milk', quantity: 2 }])
+  expect(turns.every(t => t.context.cart.length === 0)).toBe(true)
+  await expect(ui.getByRole('region', { name: 'Photo matches' }).getByRole('group')).toHaveCount(2)
+  await expect(ui.getByText('View bag')).toHaveCount(0)
+})
+
+test('a basket returned for a photo is rejected without losing the pending review', async ({ page }) => {
+  const ui = page.locator('.assistant')
+  await page.route('**/api/ai', route => route.fulfill({ json: route.request().headers()['x-ai-input']
+    ? { ...suggestion, items: [], operations: [{ op: 'remove', productId: 'milk', quantity: 1 }] }
+    : { ...suggestion, items: [suggestion.items[0]] } }))
+  await ui.getByRole('textbox').fill('Milk under ₹300')
+  await ui.getByLabel('Send request').click()
+  await ui.getByLabel('Increase Fresh Milk').click()
+  await ui.locator('input[type=file]').setInputFiles('public/images/bread.png')
+  await ui.getByText('Send photo').click()
+  await expect(ui.getByRole('alert')).toContainText('Invalid photo result')
+  await expect(ui.getByRole('log').locator('article')).toHaveCount(1)
+  await expect(ui.getByRole('region', { name: 'Photo matches' })).toHaveCount(0)
+  await ui.getByText('Discard', { exact: true }).click()
+  await expect(ui.getByText('Bag total ₹93')).toBeVisible()
+  await expect(ui.getByText('View bag')).toHaveCount(0)
+})
+
+for (const scenario of ['delayed reply', 'invalid removal', 'cancelled reply']) {
+  test('breakfast transcript with ' + scenario, async ({ page }) => {
+    const ui = page.locator('.assistant')
+    const turns = []
+    const breakfast = { ...suggestion, intent: 'search_products',
+      items: [...suggestion.items, { productId: 'eggs', quantity: 1 }] }
+    const correction = scenario === 'invalid removal'
+      ? { ...suggestion, items: [], operations: [{ op: 'remove', productId: 'bread', quantity: 1 }] }
+      : { ...breakfast, intent: 'build_cart', message: 'Updated breakfast',
+        items: [breakfast.items[0], breakfast.items[2]] }
+    let release
+    const pending = new Promise(resolve => { release = resolve })
+    await page.route('**/api/ai', async route => {
+      const req = route.request()
+      const header = req.headers()['x-ai-input']
+      turns.push(header ? JSON.parse(Buffer.from(header, 'base64').toString()) : req.postDataJSON())
+      const index = turns.length - 1
+      if (index === 2) await pending
+      await route.fulfill({ json: [breakfast, detectedBread, correction, suggestion][index] })
+    })
+    const send = ui.getByLabel('Send request')
+    const box = ui.getByRole('textbox')
+    await box.fill('Breakfast for two under ₹300.')
+    await send.click()
+    expect(await waitForAssistantTurn(ui, 1)).toBe('message')
+    await expect(ui.getByText('Bag total ₹169')).toBeVisible()
+    await ui.locator('input[type=file]').setInputFiles('public/images/bread.png')
+    await ui.getByText('Send photo').click()
+    expect(await waitForAssistantTurn(ui, 2)).toBe('message')
+    await expect(ui.getByRole('group', { name: 'Brown Bread' })).toBeVisible()
+    await expect(ui.getByText('Bag total ₹169')).toBeVisible()
+    await expect(ui.getByText('Pantry · Nothing selected')).toBeVisible()
+    await page.evaluate(() => {
+      window.SpeechRecognition = class {
+        start() { this.onresult({ results: [[{ transcript: 'Remove bread, I already have it.' }]] }) }
+        abort() {}
+      }
+    })
+    await ui.getByText('Speak', { exact: true }).click()
+    await expect(box).toHaveValue('Remove bread, I already have it.')
+    await send.click()
+    await expect.poll(() => turns.length).toBe(3)
+    expect(turns[0].context.pendingProposal).toEqual([])
+    for (const turn of turns.slice(1)) {
+      expect(turn.context.pendingProposal).toEqual(breakfast.items.map(line => ({ ...line, op: 'add' })))
+    }
+    expect(turns[2]).toMatchObject({ source: 'voice', context: { cart: [], session: {
+      budget: 30000, peopleCount: 2, pantryItems: ['bread'], history: [
+        { source: 'text', productIds: ['milk', 'bread', 'eggs'] }, { source: 'image', productIds: ['bread'] },
+      ],
+    } } })
+    const log = ui.getByRole('log')
+    await expect(log.locator('article')).toHaveCount(2)
+    if (scenario === 'cancelled reply') {
+      await ui.getByText('Cancel', { exact: true }).filter({ visible: true }).click()
+      release()
+      await box.fill('Milk')
+      await send.click()
+      expect(await waitForAssistantTurn(ui, 3)).toBe('message')
+      await expect(log.locator('article').last()).toContainText('Breakfast ideas')
+      await expect(log).not.toContainText('Updated breakfast')
+      expect(turns[3].context.session.history).toHaveLength(2)
+      return
+    }
+    const response = page.waitForResponse(r => r.url().endsWith('/api/ai'))
+    if (scenario === 'delayed reply') await expect(ui.getByText(/Still working/)).toBeVisible({ timeout: 6000 })
+    release()
+    expect((await response).status()).toBe(200)
+    const outcome = await waitForAssistantTurn(ui, 3)
+    if (scenario === 'invalid removal') {
+      expect(outcome).toBe('removal-exceeds-cart')
+      await expect(log.locator('article')).toHaveCount(2)
+      await expect(ui.getByText('Confirm bag changes')).toHaveCount(0)
+      return
+    }
+    expect(outcome).toBe('message')
+    await expect(log.locator('article').last()).toContainText('Updated breakfast')
+    await expect(ui.getByText('2 people · ₹300 including fees', { exact: true })).toBeVisible()
+    await expect(ui.locator('.ai-card')).not.toContainText('Brown Bread')
+    await expect(ui.getByText('Bag subtotal ₹99 · Delivery ₹25')).toBeVisible()
+    await expect(ui.getByText('Bag total ₹124')).toBeVisible()
+    await expect(ui.getByText('View bag')).toHaveCount(0)
+    await ui.getByText('Confirm bag changes').click()
+    await expect(ui.getByText('View bag')).toBeVisible()
+    await box.fill('Milk')
+    await send.click()
+    await expect.poll(() => turns.length).toBe(4)
+    expect(turns[3].context.cart).toEqual([breakfast.items[0], breakfast.items[2]])
+    expect(turns[3].context.pendingProposal).toEqual([])
+  })
+}
+
+test('edited quantities survive clarification and dismissal clears pending changes', async ({ page }) => {
+  const ui = page.locator('.assistant')
+  const turns = []
+  await page.route('**/api/ai', route => {
+    turns.push(route.request().postDataJSON())
+    const revised = { ...suggestion, items: [{ productId: 'milk', quantity: 2 }] }
+    return route.fulfill({ json: turns.length === 3 ? revised : suggestion })
+  })
+  const send = async text => {
+    await ui.getByRole('textbox').fill(text)
+    await ui.getByLabel('Send request').click()
+  }
+  await send('Milk and bread')
+  await ui.getByText('Confirm bag changes').click()
+  await expect(ui.getByText('View bag')).toBeVisible()
+  await send('More milk and bread')
+  await ui.getByLabel('Increase Fresh Milk').click()
+  await send('Remove bread')
+  await expect(ui.getByRole('alert')).toContainText('proposed basket or your actual bag')
+  expect(turns).toHaveLength(2)
+  await send('Remove bread from the proposal')
+  await expect(ui.locator('.ai-card')).not.toContainText('Brown Bread')
+  await expect(ui.locator('.ai-line b')).toHaveText('2')
+  await ui.getByText('Dismiss', { exact: true }).click()
+  expect(turns[2].context.cart).toEqual(suggestion.items)
+  expect(turns[2].context.pendingProposal).toEqual([
+    { op: 'add', productId: 'milk', quantity: 2 },
+    { op: 'add', productId: 'bread', quantity: 1 },
+  ])
+  await send('Milk')
+  await expect.poll(() => turns.length).toBe(4)
+  expect(turns[3].context.pendingProposal).toEqual([])
+  expect(turns[3].context.cart).toEqual(suggestion.items)
+})
+
+test('punctuated breakfast budget survives bread photo and voice correction until changed or reset', async ({ page }) => {
+  const ui = page.locator('.assistant')
+  const turns = []
+  await page.route('**/api/ai', route => {
+    const req = route.request()
+    const header = req.headers()['x-ai-input']
+    turns.push(header ? JSON.parse(Buffer.from(header, 'base64').toString()) : req.postDataJSON())
+    return route.fulfill({ json: header ? detectedBread : suggestion })
+  })
+  const send = ui.getByLabel('Send request')
+  const box = ui.getByRole('textbox')
+  await box.fill('Breakfast for two under ₹300.')
+  await send.click()
+  await expect(ui.getByText('2 people · ₹300 including fees', { exact: true })).toBeVisible()
+  await ui.locator('input[type=file]').setInputFiles('public/images/bread.png')
+  await ui.getByText('Send photo').click()
+  await ui.getByRole('button', { name: 'Already have it' }).click()
+  await page.evaluate(() => {
+    window.SpeechRecognition = class {
+      start() { this.onresult({ results: [[{ transcript: 'Remove bread, I already have it.' }]] }) }
+      abort() {}
+    }
+  })
+  await ui.getByText('Speak', { exact: true }).click()
+  await expect(box).toHaveValue('Remove bread, I already have it.')
+  await send.click()
+  await expect(ui.getByText('Bag subtotal ₹34 · Delivery ₹25')).toBeVisible()
+  await expect(ui.getByText('Bag total ₹59')).toBeVisible()
+  expect(turns.map(t => t.source)).toEqual(['text', 'image', 'voice'])
+  for (const { context } of turns) {
+    expect(context.session).toMatchObject({ budget: 30000, peopleCount: 2 })
+    expect(context.cart).toEqual([])
+  }
+  expect(turns[2].context.session.pantryItems).toEqual(['bread'])
+  expect(turns[2].context.session.history.map(t => t.source)).toEqual(['text', 'image'])
+  await expect(ui.locator('.ai-card')).not.toContainText('Bread')
+  await box.fill('Milk under ₹200.')
+  await send.click()
+  await expect(ui.getByText('2 people · ₹200 including fees', { exact: true })).toBeVisible()
+  expect(turns[3].context.cart).toEqual([])
+  await ui.getByText('Confirm bag changes').click()
+  await expect(ui.getByText('View bag')).toBeVisible()
+  await ui.getByRole('button', { name: 'New conversation' }).click()
+  await box.fill('Milk')
+  await send.click()
+  await expect.poll(() => turns.length).toBe(5)
+  expect(turns[4].context.session).toMatchObject({ budget: null, pantryItems: [], history: [] })
+  expect(turns[4].context.cart).toEqual([{ productId: 'milk', quantity: 1 }])
+})
+
 test('edited speech and photo preview share validated history', async ({ page }) => {
   const ui = page.locator('.assistant')
   const turns = []
@@ -77,7 +327,7 @@ test('edited speech and photo preview share validated history', async ({ page })
     const req = route.request()
     const header = req.headers()['x-ai-input']
     turns.push(header ? JSON.parse(Buffer.from(header, 'base64').toString()) : req.postDataJSON())
-    return route.fulfill({ json: header ? { ...suggestion, items: suggestion.items.slice(1) } : suggestion })
+    return route.fulfill({ json: header ? detectedBread : suggestion })
   })
   await page.evaluate(() => {
     window.SpeechRecognition = class {
@@ -96,7 +346,7 @@ test('edited speech and photo preview share validated history', async ({ page })
   await ui.getByText('Send photo').click()
   await expect(ui.getByRole('log')).toContainText('image')
   expect(turns[1].context.session).toMatchObject({ budget: 30000, peopleCount: 2, history: [{ source: 'voice' }] })
-  await ui.getByRole('button', { name: 'Brown Bread' }).click()
+  await ui.getByRole('button', { name: 'Already have it' }).click()
   await ui.getByRole('button', { name: /Skip what/ }).click()
   await ui.getByLabel('Send request').click()
   await expect(ui.getByText('Bag total ₹59')).toBeVisible()
@@ -130,7 +380,7 @@ test('fee guard, keyboard, responsive review and screenshots', async ({ page }) 
     expect(await ui.evaluate(el => [el, ...el.querySelectorAll('div,section,article,button')].every(
       node => node.scrollWidth <= node.clientWidth + 1)), 'width ' + width).toBe(true)
     const confirm = ui.getByText('Confirm bag changes')
-    await ui.getByLabel('Alternatives for Brown Bread').focus()
+    await ui.locator('.ai-card button').filter({ hasText: /^\+/ }).last().focus()
     await page.keyboard.press('Tab')
     await expect(confirm).toBeFocused()
     await expect(confirm).toBeInViewport({ ratio: 1 })
@@ -190,6 +440,7 @@ test('timeout aborts pending request and retry is explicit', async ({ page }) =>
   await page.clock.fastForward(15000)
   release()
   await expect(ui.getByRole('alert')).toContainText('timed out')
+  await expect(ui.getByText('Use Catalogue Match')).toBeVisible()
   await expect(ui.getByAltText('Photo to submit')).toBeVisible()
   await expect(ui.getByText('Retry')).toBeEnabled()
   await expect(ui.getByRole('log')).toBeEmpty()

@@ -516,12 +516,40 @@ export function computeBill(lines) {
   }
 }
 
-export function findAlternatives(productId, limit = 3) {
-  const target = ITEMS_BY_ID[productId]
-  if (!target) return []
-  return ITEMS.filter((entry) => entry.id !== productId && entry.aisle === target.aisle && entry.stock > 0)
-    .sort((a, b) => b.rating - a.rating)
-    .slice(0, limit)
+// A group certifies interchangeable products, never just membership in an aisle.
+// The current catalogue has one variant per function.
+const equivalentGroups = []
+const pairs = [
+  ['milk', 'bread'], ['milk', 'coffee'], ['milk', 'almonds'],
+  ['bread', 'eggs'], ['bread', 'paneer'], ['eggs', 'onions'],
+  ['paneer', 'tomatoes'], ['paneer', 'rice'], ['tomatoes', 'onions'],
+  ['rice', 'onions'], ['coffee', 'chocolate'], ['chocolate', 'almonds'],
+  ['facewash', 'sunscreen'], ['proteinbar', 'electrolyte'],
+]
+
+function relatedItems(id, groups, limit) {
+  if (!Object.hasOwn(ITEMS_BY_ID, id)) return []
+  const ids = new Set(groups.filter(group => group.includes(id)).flat())
+  ids.delete(id)
+  return [...ids].filter(key => Object.hasOwn(ITEMS_BY_ID, key))
+    .map(key => ITEMS_BY_ID[key]).filter(item => item.stock > 0).slice(0, limit)
+}
+
+export function findAlternatives(id, limit = 3) {
+  return relatedItems(id, equivalentGroups, limit)
+}
+
+export function complements(id) {
+  return ITEMS_BY_ID[id]?.stock > 0 ? relatedItems(id, pairs, 3) : []
+}
+
+// Normalize only measurable pack sizes. Watts and cable length are specifications.
+export function unitPrice(item) {
+  const match = item.unit.match(/^(\d+) (ml|l|g|kg|pcs)$/)
+  if (!match || !Number(match[1])) return null
+  const scale = { ml: 100, l: 0.1, g: 100, kg: 0.1, pcs: 1 }
+  const unit = { ml: '100 ml', l: '100 ml', g: '100 g', kg: '100 g', pcs: 'piece' }
+  return { amount: Math.round(item.price * scale[match[2]] / Number(match[1])), unit: unit[match[2]] }
 }
 
 export function makeOrderId() {

@@ -1,4 +1,19 @@
+import { ChevronDown } from 'lucide-react'
 import { available, dates, dayLabel, deliveryLabel, deliverySnapshot, hours, windowLabel } from '../lib/delivery'
+
+// Keep native keyboard and touch selection while the value wraps at large text sizes.
+export function CheckoutSelect({ label, value, display = value, onChange, children }) {
+  return <label className="block font-semibold">{label}
+    <span className="relative mt-1 flex min-h-12 items-center justify-between gap-2 rounded-xl border border-[var(--color-text-secondary)] px-3 py-2 text-sm font-normal">
+      <span aria-hidden="true">{display}</span>
+      <ChevronDown size={20} className="shrink-0" />
+      <select aria-label={label} className="absolute inset-0 size-full cursor-pointer opacity-0"
+        value={value} onChange={event => onChange(event.target.value)}>
+        {children}
+      </select>
+    </span>
+  </label>
+}
 
 function Choice({ selected, children, ...props }) {
   return <button type="button" aria-pressed={selected}
@@ -19,27 +34,26 @@ export default function DeliveryPicker({ value, now, onChange }) {
   const expired = !hours.some(hour => available(date, hour, now))
   return <fieldset className="min-w-0 space-y-3">
     <legend className="mb-2 font-semibold">Delivery preference</legend>
-    <div className="grid grid-cols-1 gap-1 min-[370px]:grid-cols-3">
+    <div className="delivery-options grid grid-cols-1 gap-1 min-[370px]:grid-cols-3">
       {['Standard', 'Later today', 'Scheduled'].map(type =>
         <Choice key={type} selected={value.type === type} onClick={() => {
           if (type !== value.type) onChange({ type, date: type === 'Scheduled' ? future[0] : today, start: null })
         }}>{type}</Choice>)}
     </div>
-    {scheduled && <label className="block">Delivery date
-      <select className="mt-1 block min-h-11 w-full rounded-xl border px-2" value={date}
-        onChange={event => onChange({ ...value, date: event.target.value, start: null })}>
-        {!future.includes(date) && <option value={date} disabled>Choose a future date</option>}
-        {future.map(day => <option key={day} value={day}>{dayLabel(day)}</option>)}
-      </select>
-    </label>}
-    {value.type !== 'Standard' && <div className="grid grid-cols-2 gap-2 tabular-nums" role="group" aria-label="Local time windows">
+    {scheduled && <CheckoutSelect label="Delivery date" value={date}
+      display={future.includes(date) ? dayLabel(date) : 'Choose a future date'}
+      onChange={date => onChange({ ...value, date, start: null })}>
+      {!future.includes(date) && <option value={date} disabled>Choose a future date</option>}
+      {future.map(day => <option key={day} value={day}>{dayLabel(day)}</option>)}
+    </CheckoutSelect>}
+    {value.type !== 'Standard' && <div className="delivery-options grid grid-cols-2 gap-2 tabular-nums" role="group" aria-label="Local time windows">
       {hours.map(hour => <Choice key={hour} selected={!!valid && value.start === hour}
         disabled={!available(date, hour, now) || (scheduled && !future.includes(date))}
         onClick={() => onChange({ ...value, date, start: hour })}>
         {windowLabel(hour, hour + 2)}
       </Choice>)}
     </div>}
-    <p role="status" className="text-sm font-medium tabular-nums">{valid ? deliveryLabel(valid) :
+    <p role="status" tabIndex={-1} className={`text-sm font-medium tabular-nums ${valid ? "" : "text-[var(--color-error)]"}`}>{valid ? deliveryLabel(valid) :
       !scheduled && expired ? 'No windows left today. Choose Standard or Scheduled.' :
       value.start != null ? 'Window expired. Choose another.' : 'Choose a delivery window.'}</p>
     <p className="text-xs">Simulated scheduling in local time. No delivery is guaranteed.</p>
